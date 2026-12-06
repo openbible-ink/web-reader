@@ -32,6 +32,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { getBookGradient } from '@/lib/book-gradients';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
 import { serialiseStructuredData } from '@/lib/seo';
@@ -43,7 +44,7 @@ import NoteTagsInput from '@/components/note-tags-input';
 import CustomSelect from '@/components/custom-select';
 import { useReaderScripture } from '@/features/reader/use-reader-scripture';
 import { useReaderPreferences } from '@/features/reader/use-reader-preferences';
-import { ReaderBrand, ReaderLibrary } from '@/features/reader/reader-library';
+import { ReaderLibrary } from '@/features/reader/reader-library';
 import {
     FilledHighlighter,
     NoteMarker,
@@ -2210,10 +2211,7 @@ export default function Reader({
                     />
                 </aside>
 
-                <header className="absolute top-0 right-0 left-0 z-30 flex items-center justify-between px-6 py-5 lg:left-[15rem] lg:justify-end lg:px-12">
-                    <div className="lg:hidden">
-                        <ReaderBrand />
-                    </div>
+                <header className="fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b border-stone-200/70 bg-[#f7f3eb] px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-[15rem] lg:px-12">
                     <div className="flex items-center gap-5 text-stone-950">
                         <Link
                             href="/search"
@@ -2466,7 +2464,7 @@ export default function Reader({
                         className={`mx-auto px-7 pb-24 sm:px-12 lg:px-14 ${comparison ? 'max-w-[86rem]' : 'max-w-[52rem]'}`}
                     >
                         <div
-                            className={`sticky top-0 z-20 -mx-2 flex h-[5.4rem] items-center justify-between border-b px-2 backdrop-blur-[2px] ${readerHeaderSurface}`}
+                            className={`sticky top-[3.75rem] z-20 -mx-2 flex h-[5.4rem] items-center justify-between border-b px-2 backdrop-blur-[2px] ${readerHeaderSurface}`}
                         >
                             <div className="flex items-center gap-3">
                                 <a
@@ -2498,205 +2496,216 @@ export default function Reader({
                                     className="font-serif text-lg font-semibold"
                                     triggerClassName="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] focus-visible:ring-0"
                                 />
-                                <div
-                                    className={
-                                        comparison
-                                            ? `flex items-center gap-0.5 rounded-full p-0.5 ${typography.theme === 'dark' ? 'bg-white/10' : 'bg-[#f3eadf]'}`
-                                            : undefined
-                                    }
-                                    style={
-                                        comparison
-                                            ? {
-                                                  viewTransitionName:
-                                                      'comparison-tabs',
-                                              }
-                                            : undefined
-                                    }
-                                >
-                                    <div
-                                        ref={translationRef}
-                                        className="relative"
-                                    >
-                                        <button
-                                            type="button"
-                                            aria-label={`Translation ${edition.abbreviation}: ${edition.name}`}
-                                            aria-haspopup="dialog"
-                                            aria-expanded={translationOpen}
-                                            onClick={() => {
-                                                setTranslationOpen(
-                                                    (open) => !open,
-                                                );
-                                                setTypographyOpen(false);
-                                                setOutlineOpen(false);
-                                                setEditionPreferencesOpen(
-                                                    false,
-                                                );
-                                                setHighlightOpen(false);
-                                            }}
-                                            className={`flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-2 text-xs font-semibold tracking-[0.08em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] sm:px-3 ${readerPanelControlState(translationOpen)} ${comparison ? (typography.theme === 'dark' ? 'border-transparent bg-stone-800 text-stone-100 shadow-sm hover:bg-stone-700' : 'border-transparent bg-[#fffdf9] text-stone-800 shadow-sm hover:bg-white') : typography.theme === 'dark' ? 'border-stone-600 text-stone-200 hover:bg-white/12' : 'border-stone-300 text-stone-700 hover:bg-black/6'}`}
+                                {typeof window !== 'undefined' &&
+                                    createPortal(
+                                        <div
+                                            className={`fixed top-2.5 left-4 z-40 flex h-10 items-center rounded-full border border-stone-400 bg-[#f7f3eb] p-1 lg:left-[16.5rem] ${comparison ? 'gap-0.5' : ''}`}
+                                            style={
+                                                comparison
+                                                    ? {
+                                                          viewTransitionName:
+                                                              'comparison-tabs',
+                                                      }
+                                                    : undefined
+                                            }
                                         >
-                                            {edition.abbreviation}
-                                            <ChevronDown
-                                                className={`size-3.5 transition-transform ${translationOpen ? 'rotate-180' : ''}`}
-                                            />
-                                        </button>
-                                        {translationOpen && (
-                                            <section
-                                                role="dialog"
-                                                aria-label="Choose translation"
-                                                className={`fixed top-[5rem] right-4 left-4 z-50 overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] sm:absolute sm:top-12 sm:right-auto sm:left-0 sm:w-[23rem] ${outlineSurface}`}
+                                            <div
+                                                ref={translationRef}
+                                                className="relative"
                                             >
-                                                <div
-                                                    className={`border-b px-5 py-4 ${readerDivider}`}
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Translation ${edition.abbreviation}: ${edition.name}`}
+                                                    aria-haspopup="dialog"
+                                                    aria-expanded={
+                                                        translationOpen
+                                                    }
+                                                    onClick={() => {
+                                                        setTranslationOpen(
+                                                            (open) => !open,
+                                                        );
+                                                        setTypographyOpen(
+                                                            false,
+                                                        );
+                                                        setOutlineOpen(false);
+                                                        setEditionPreferencesOpen(
+                                                            false,
+                                                        );
+                                                        setHighlightOpen(false);
+                                                    }}
+                                                    className={`flex h-8 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-semibold tracking-[0.08em] text-stone-800 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] sm:px-3 ${readerPanelControlState(translationOpen)} ${comparison ? (typography.theme === 'dark' ? 'border-transparent bg-stone-800 text-stone-100 shadow-sm hover:bg-stone-700' : 'border-transparent bg-[#f7f3eb] text-stone-800 hover:bg-black/5') : 'border-transparent hover:bg-black/6'}`}
                                                 >
-                                                    <h2 className="font-serif text-xl font-semibold">
-                                                        Bible translation
-                                                    </h2>
-                                                    <p
-                                                        className={`mt-1 text-xs ${readerMutedText}`}
+                                                    {edition.abbreviation}
+                                                    <ChevronDown
+                                                        className={`size-3.5 transition-transform ${translationOpen ? 'rotate-180' : ''}`}
+                                                    />
+                                                </button>
+                                                {translationOpen && (
+                                                    <section
+                                                        role="dialog"
+                                                        aria-label="Choose translation"
+                                                        className={`fixed top-[5rem] right-4 left-4 z-50 overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] sm:absolute sm:top-12 sm:right-auto sm:left-0 sm:w-[23rem] ${outlineSurface}`}
                                                     >
-                                                        Switch this reading
-                                                        session without changing
-                                                        your default.
-                                                    </p>
-                                                </div>
-                                                <div className="grid gap-1 p-2">
-                                                    {availableEditions.map(
-                                                        (available) => {
-                                                            const selected =
-                                                                available.slug ===
-                                                                edition.slug;
-                                                            return (
-                                                                <button
-                                                                    key={
-                                                                        available.slug
-                                                                    }
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        switchTranslation(
-                                                                            available.slug,
-                                                                        )
-                                                                    }
-                                                                    className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--reader-accent)] ${selected ? (typography.theme === 'dark' ? 'bg-white/10' : 'bg-[#f4eadc]') : outlineItemHover}`}
-                                                                >
-                                                                    <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-current/15 font-serif text-xs font-bold">
-                                                                        {
-                                                                            available.abbreviation
-                                                                        }
-                                                                    </span>
-                                                                    <span className="min-w-0 flex-1">
-                                                                        <span className="block font-serif text-sm font-semibold">
-                                                                            {
-                                                                                available.name
-                                                                            }
-                                                                        </span>
-                                                                        <span
-                                                                            className={`mt-0.5 block text-[0.68rem] ${readerMutedText}`}
-                                                                        >
-                                                                            {
-                                                                                available.language
-                                                                            }
-                                                                            {available.slug ===
-                                                                            defaultEditionSlug
-                                                                                ? ' · Default'
-                                                                                : ''}
-                                                                        </span>
-                                                                    </span>
-                                                                    {selected && (
-                                                                        <Check className="size-4 shrink-0" />
-                                                                    )}
-                                                                </button>
-                                                            );
-                                                        },
-                                                    )}
-                                                </div>
-                                                {!comparison &&
-                                                    availableEditions.some(
-                                                        (available) =>
-                                                            available.slug !==
-                                                            edition.slug,
-                                                    ) && (
                                                         <div
-                                                            className={`border-t px-4 py-3 ${readerDivider}`}
+                                                            className={`border-b px-5 py-4 ${readerDivider}`}
                                                         >
+                                                            <h2 className="font-serif text-xl font-semibold">
+                                                                Bible
+                                                                translation
+                                                            </h2>
                                                             <p
-                                                                className={`px-2 pb-2 text-[0.65rem] font-semibold tracking-[0.18em] uppercase ${readerMutedText}`}
+                                                                className={`mt-1 text-xs ${readerMutedText}`}
                                                             >
-                                                                Compare with
+                                                                Switch this
+                                                                reading session
+                                                                without changing
+                                                                your default.
                                                             </p>
-                                                            <div className="flex flex-wrap gap-2">
-                                                                {availableEditions
-                                                                    .filter(
-                                                                        (
-                                                                            available,
-                                                                        ) =>
-                                                                            available.slug !==
-                                                                            edition.slug,
-                                                                    )
-                                                                    .map(
-                                                                        (
-                                                                            available,
-                                                                        ) => (
-                                                                            <button
-                                                                                key={
-                                                                                    available.slug
-                                                                                }
-                                                                                type="button"
-                                                                                onClick={() =>
-                                                                                    startComparison(
-                                                                                        available.slug,
-                                                                                    )
-                                                                                }
-                                                                                className={`cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-[var(--reader-accent)] ${readerBorderedControl}`}
-                                                                            >
+                                                        </div>
+                                                        <div className="grid gap-1 p-2">
+                                                            {availableEditions.map(
+                                                                (available) => {
+                                                                    const selected =
+                                                                        available.slug ===
+                                                                        edition.slug;
+                                                                    return (
+                                                                        <button
+                                                                            key={
+                                                                                available.slug
+                                                                            }
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                switchTranslation(
+                                                                                    available.slug,
+                                                                                )
+                                                                            }
+                                                                            className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--reader-accent)] ${selected ? (typography.theme === 'dark' ? 'bg-white/10' : 'bg-[#f4eadc]') : outlineItemHover}`}
+                                                                        >
+                                                                            <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-current/15 font-serif text-xs font-bold">
                                                                                 {
                                                                                     available.abbreviation
                                                                                 }
-                                                                            </button>
-                                                                        ),
-                                                                    )}
-                                                            </div>
+                                                                            </span>
+                                                                            <span className="min-w-0 flex-1">
+                                                                                <span className="block font-serif text-sm font-semibold">
+                                                                                    {
+                                                                                        available.name
+                                                                                    }
+                                                                                </span>
+                                                                                <span
+                                                                                    className={`mt-0.5 block text-[0.68rem] ${readerMutedText}`}
+                                                                                >
+                                                                                    {
+                                                                                        available.language
+                                                                                    }
+                                                                                    {available.slug ===
+                                                                                    defaultEditionSlug
+                                                                                        ? ' · Default'
+                                                                                        : ''}
+                                                                                </span>
+                                                                            </span>
+                                                                            {selected && (
+                                                                                <Check className="size-4 shrink-0" />
+                                                                            )}
+                                                                        </button>
+                                                                    );
+                                                                },
+                                                            )}
                                                         </div>
-                                                    )}
-                                                {auth.user &&
-                                                    edition.slug !==
-                                                        defaultEditionSlug && (
-                                                        <div
-                                                            className={`border-t px-4 py-3 ${readerDivider}`}
-                                                        >
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    makeDefaultTranslation(
-                                                                        edition.slug,
-                                                                    )
-                                                                }
-                                                                className="w-full cursor-pointer rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--reader-accent)] transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-[var(--reader-accent)]"
-                                                            >
-                                                                Make{' '}
-                                                                {
-                                                                    edition.abbreviation
-                                                                }{' '}
-                                                                my default
-                                                                translation
-                                                            </button>
-                                                        </div>
-                                                    )}
-                                            </section>
-                                        )}
-                                    </div>
-                                    {comparison && (
-                                        <button
-                                            type="button"
-                                            onClick={closeComparison}
-                                            aria-label={`${comparison.edition.abbreviation}: Close ${comparison.edition.name} comparison`}
-                                            className={`flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-2.5 py-2 text-xs font-semibold tracking-[0.08em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] ${typography.theme === 'dark' ? 'text-stone-100 hover:bg-white/10' : 'text-stone-800 hover:bg-white/55'}`}
-                                        >
-                                            {comparison.edition.abbreviation}
-                                            <X className="size-3.5" />
-                                        </button>
+                                                        {!comparison &&
+                                                            availableEditions.some(
+                                                                (available) =>
+                                                                    available.slug !==
+                                                                    edition.slug,
+                                                            ) && (
+                                                                <div
+                                                                    className={`border-t px-4 py-3 ${readerDivider}`}
+                                                                >
+                                                                    <p
+                                                                        className={`px-2 pb-2 text-[0.65rem] font-semibold tracking-[0.18em] uppercase ${readerMutedText}`}
+                                                                    >
+                                                                        Compare
+                                                                        with
+                                                                    </p>
+                                                                    <div className="flex flex-wrap gap-2">
+                                                                        {availableEditions
+                                                                            .filter(
+                                                                                (
+                                                                                    available,
+                                                                                ) =>
+                                                                                    available.slug !==
+                                                                                    edition.slug,
+                                                                            )
+                                                                            .map(
+                                                                                (
+                                                                                    available,
+                                                                                ) => (
+                                                                                    <button
+                                                                                        key={
+                                                                                            available.slug
+                                                                                        }
+                                                                                        type="button"
+                                                                                        onClick={() =>
+                                                                                            startComparison(
+                                                                                                available.slug,
+                                                                                            )
+                                                                                        }
+                                                                                        className={`cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-[var(--reader-accent)] ${readerBorderedControl}`}
+                                                                                    >
+                                                                                        {
+                                                                                            available.abbreviation
+                                                                                        }
+                                                                                    </button>
+                                                                                ),
+                                                                            )}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        {auth.user &&
+                                                            edition.slug !==
+                                                                defaultEditionSlug && (
+                                                                <div
+                                                                    className={`border-t px-4 py-3 ${readerDivider}`}
+                                                                >
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            makeDefaultTranslation(
+                                                                                edition.slug,
+                                                                            )
+                                                                        }
+                                                                        className="w-full cursor-pointer rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--reader-accent)] transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-[var(--reader-accent)]"
+                                                                    >
+                                                                        Make{' '}
+                                                                        {
+                                                                            edition.abbreviation
+                                                                        }{' '}
+                                                                        my
+                                                                        default
+                                                                        translation
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                    </section>
+                                                )}
+                                            </div>
+                                            {comparison && (
+                                                <button
+                                                    type="button"
+                                                    onClick={closeComparison}
+                                                    aria-label={`${comparison.edition.abbreviation}: Close ${comparison.edition.name} comparison`}
+                                                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-2.5 py-2 text-xs font-semibold tracking-[0.08em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] ${typography.theme === 'dark' ? 'text-stone-100 hover:bg-white/10' : 'text-stone-800 hover:bg-white/55'}`}
+                                                >
+                                                    {
+                                                        comparison.edition
+                                                            .abbreviation
+                                                    }
+                                                    <X className="size-3.5" />
+                                                </button>
+                                            )}
+                                        </div>,
+                                        window.document.body,
                                     )}
-                                </div>
                             </div>
                             <div className="flex items-center gap-1">
                                 <button
@@ -2747,7 +2756,7 @@ export default function Reader({
                                     </button>
                                     {typographyOpen && (
                                         <section className="absolute top-12 right-0 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-[#fffdf9] p-5 font-sans text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.2)]">
-                                            <p className="mb-5 font-serif text-xl font-semibold">
+                                            <p className="sr-only">
                                                 Reading appearance
                                             </p>
                                             <div className="grid gap-5">
@@ -2939,568 +2948,609 @@ export default function Reader({
                                         </section>
                                     )}
                                 </div>
-                                <div ref={highlightRef} className="relative">
-                                    <button
-                                        type="button"
-                                        aria-label={
-                                            highlights.length
-                                                ? `${highlights.length} highlights in this chapter`
-                                                : 'Highlights'
-                                        }
-                                        aria-expanded={highlightOpen}
-                                        onPointerDown={(event) => {
-                                            if (pendingHighlight)
-                                                event.preventDefault();
-                                        }}
-                                        onClick={openHighlights}
-                                        className={`relative grid size-11 place-items-center rounded-full ${readerControl}`}
-                                    >
-                                        {highlights.length ? (
-                                            <FilledHighlighter className="size-5" />
-                                        ) : (
-                                            <Highlighter className="size-5" />
-                                        )}
-                                        {highlights.length > 0 && (
-                                            <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full bg-[var(--reader-accent)] font-sans text-[0.62rem] font-bold text-white">
-                                                {highlights.length}
-                                            </span>
-                                        )}
-                                    </button>
-
-                                    {highlightOpen && (
-                                        <section
-                                            aria-labelledby="highlights-panel-title"
-                                            className={`absolute top-12 right-0 z-50 w-[min(25rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                {typeof window !== 'undefined' &&
+                                    createPortal(
+                                        <div
+                                            ref={highlightRef}
+                                            className="fixed top-2.5 left-[7.25rem] z-40 flex h-10 items-center rounded-full bg-[#f7f3eb] lg:left-[22.75rem]"
                                         >
-                                            <div
-                                                className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
+                                            <button
+                                                type="button"
+                                                aria-label={
+                                                    highlights.length
+                                                        ? `${highlights.length} highlights in this chapter`
+                                                        : 'Highlights'
+                                                }
+                                                aria-expanded={highlightOpen}
+                                                onPointerDown={(event) => {
+                                                    if (pendingHighlight)
+                                                        event.preventDefault();
+                                                }}
+                                                onClick={openHighlights}
+                                                className="relative grid size-10 place-items-center rounded-full text-stone-800 hover:bg-black/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)]"
                                             >
-                                                <div>
-                                                    <h2
-                                                        id="highlights-panel-title"
-                                                        className="font-serif text-xl font-semibold"
-                                                    >
-                                                        {pendingHighlight
-                                                            ? 'Highlight selection'
-                                                            : 'Highlights'}
-                                                    </h2>
-                                                    <p
-                                                        className={`mt-1 text-xs ${readerMutedText}`}
-                                                    >
-                                                        {book.name} · Chapter{' '}
-                                                        {chapter}
-                                                    </p>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    aria-label="Close highlights"
-                                                    onClick={() =>
-                                                        setHighlightOpen(false)
-                                                    }
-                                                    className={`grid size-9 cursor-pointer place-items-center rounded-full ${readerControl}`}
-                                                >
-                                                    <X className="size-4" />
-                                                </button>
-                                            </div>
-
-                                            {pendingHighlight && (
-                                                <div
-                                                    className={`border-b p-5 ${readerDivider}`}
-                                                >
-                                                    <p className="line-clamp-3 font-serif text-sm italic">
-                                                        “
-                                                        {
-                                                            pendingHighlight.selectedText
-                                                        }
-                                                        ”
-                                                    </p>
-                                                    <p
-                                                        className={`mt-4 text-xs font-semibold tracking-[0.16em] uppercase ${readerMutedText}`}
-                                                    >
-                                                        Choose a colour to save
-                                                    </p>
-                                                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                                                        {highlightColors.map(
-                                                            (color) => (
-                                                                <button
-                                                                    key={
-                                                                        color.value
-                                                                    }
-                                                                    type="button"
-                                                                    disabled={
-                                                                        highlightProcessing
-                                                                    }
-                                                                    onPointerDown={(
-                                                                        event,
-                                                                    ) =>
-                                                                        event.preventDefault()
-                                                                    }
-                                                                    onClick={() =>
-                                                                        saveHighlight(
-                                                                            color.value,
-                                                                        )
-                                                                    }
-                                                                    aria-label={`Save as ${highlightLabel(color.value)}`}
-                                                                    className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] disabled:opacity-50 ${readerDivider}`}
-                                                                >
-                                                                    <span
-                                                                        aria-hidden="true"
-                                                                        className={`size-6 shrink-0 rounded-full border-2 border-white shadow-sm ring-1 ring-black/20 ${color.className}`}
-                                                                    />
-                                                                    <span className="truncate">
-                                                                        {highlightLabel(
-                                                                            color.value,
-                                                                        )}
-                                                                    </span>
-                                                                </button>
-                                                            ),
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            <div className="max-h-[min(27rem,55vh)] overflow-y-auto p-2">
                                                 {highlights.length ? (
-                                                    highlights.map(
-                                                        (highlight) => {
-                                                            const first =
-                                                                highlight
-                                                                    .segments[0];
-                                                            const last =
-                                                                highlight.segments.at(
-                                                                    -1,
-                                                                );
-                                                            const reference =
-                                                                first?.verse ===
-                                                                last?.verse
-                                                                    ? `${book.name} ${chapter}:${first?.verse}`
-                                                                    : `${book.name} ${chapter}:${first?.verse}–${last?.verse}`;
+                                                    <FilledHighlighter className="size-5" />
+                                                ) : (
+                                                    <Highlighter className="size-5" />
+                                                )}
+                                                {highlights.length > 0 && (
+                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full bg-[var(--reader-accent)] font-sans text-[0.62rem] font-bold text-white">
+                                                        {highlights.length}
+                                                    </span>
+                                                )}
+                                            </button>
 
-                                                            return (
-                                                                <article
-                                                                    key={
-                                                                        highlight.id
-                                                                    }
-                                                                    className={`rounded-xl p-3 ${outlineItemHover}`}
-                                                                >
-                                                                    <p className="line-clamp-2 font-serif text-sm leading-relaxed">
-                                                                        “
-                                                                        {
-                                                                            highlight.selectedText
-                                                                        }
-                                                                        ”
-                                                                    </p>
-                                                                    {highlightLabels[
-                                                                        highlight
-                                                                            .color
-                                                                    ]?.trim() && (
-                                                                        <span
-                                                                            className={`mt-2 inline-flex rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold ${readerDivider}`}
-                                                                        >
-                                                                            {highlightLabel(
-                                                                                highlight.color,
-                                                                            )}
-                                                                        </span>
-                                                                    )}
-                                                                    <div className="mt-3 flex items-center gap-2">
-                                                                        <span
-                                                                            className={`mr-auto text-xs ${readerMutedText}`}
-                                                                        >
-                                                                            {
-                                                                                reference
+                                            {highlightOpen && (
+                                                <section
+                                                    aria-labelledby="highlights-panel-title"
+                                                    className={`absolute top-12 left-0 z-50 w-[min(25rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                                >
+                                                    <div
+                                                        className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
+                                                    >
+                                                        <div>
+                                                            <h2
+                                                                id="highlights-panel-title"
+                                                                className="font-serif text-xl font-semibold"
+                                                            >
+                                                                {pendingHighlight
+                                                                    ? 'Highlight selection'
+                                                                    : 'Highlights'}
+                                                            </h2>
+                                                            <p
+                                                                className={`mt-1 text-xs ${readerMutedText}`}
+                                                            >
+                                                                {book.name} ·
+                                                                Chapter{' '}
+                                                                {chapter}
+                                                            </p>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            aria-label="Close highlights"
+                                                            onClick={() =>
+                                                                setHighlightOpen(
+                                                                    false,
+                                                                )
+                                                            }
+                                                            className={`grid size-9 cursor-pointer place-items-center rounded-full ${readerControl}`}
+                                                        >
+                                                            <X className="size-4" />
+                                                        </button>
+                                                    </div>
+
+                                                    {pendingHighlight && (
+                                                        <div
+                                                            className={`border-b p-5 ${readerDivider}`}
+                                                        >
+                                                            <p className="line-clamp-3 font-serif text-sm italic">
+                                                                “
+                                                                {
+                                                                    pendingHighlight.selectedText
+                                                                }
+                                                                ”
+                                                            </p>
+                                                            <p
+                                                                className={`mt-4 text-xs font-semibold tracking-[0.16em] uppercase ${readerMutedText}`}
+                                                            >
+                                                                Choose a colour
+                                                                to save
+                                                            </p>
+                                                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                                                {highlightColors.map(
+                                                                    (color) => (
+                                                                        <button
+                                                                            key={
+                                                                                color.value
                                                                             }
-                                                                        </span>
-                                                                        {highlightColors.map(
-                                                                            (
-                                                                                color,
-                                                                            ) => (
-                                                                                <button
-                                                                                    key={
-                                                                                        color.value
+                                                                            type="button"
+                                                                            disabled={
+                                                                                highlightProcessing
+                                                                            }
+                                                                            onPointerDown={(
+                                                                                event,
+                                                                            ) =>
+                                                                                event.preventDefault()
+                                                                            }
+                                                                            onClick={() =>
+                                                                                saveHighlight(
+                                                                                    color.value,
+                                                                                )
+                                                                            }
+                                                                            aria-label={`Save as ${highlightLabel(color.value)}`}
+                                                                            className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] disabled:opacity-50 ${readerDivider}`}
+                                                                        >
+                                                                            <span
+                                                                                aria-hidden="true"
+                                                                                className={`size-6 shrink-0 rounded-full border-2 border-white shadow-sm ring-1 ring-black/20 ${color.className}`}
+                                                                            />
+                                                                            <span className="truncate">
+                                                                                {highlightLabel(
+                                                                                    color.value,
+                                                                                )}
+                                                                            </span>
+                                                                        </button>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="max-h-[min(27rem,55vh)] overflow-y-auto p-2">
+                                                        {highlights.length ? (
+                                                            highlights.map(
+                                                                (highlight) => {
+                                                                    const first =
+                                                                        highlight
+                                                                            .segments[0];
+                                                                    const last =
+                                                                        highlight.segments.at(
+                                                                            -1,
+                                                                        );
+                                                                    const reference =
+                                                                        first?.verse ===
+                                                                        last?.verse
+                                                                            ? `${book.name} ${chapter}:${first?.verse}`
+                                                                            : `${book.name} ${chapter}:${first?.verse}–${last?.verse}`;
+
+                                                                    return (
+                                                                        <article
+                                                                            key={
+                                                                                highlight.id
+                                                                            }
+                                                                            className={`rounded-xl p-3 ${outlineItemHover}`}
+                                                                        >
+                                                                            <p className="line-clamp-2 font-serif text-sm leading-relaxed">
+                                                                                “
+                                                                                {
+                                                                                    highlight.selectedText
+                                                                                }
+
+                                                                                ”
+                                                                            </p>
+                                                                            {highlightLabels[
+                                                                                highlight
+                                                                                    .color
+                                                                            ]?.trim() && (
+                                                                                <span
+                                                                                    className={`mt-2 inline-flex rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold ${readerDivider}`}
+                                                                                >
+                                                                                    {highlightLabel(
+                                                                                        highlight.color,
+                                                                                    )}
+                                                                                </span>
+                                                                            )}
+                                                                            <div className="mt-3 flex items-center gap-2">
+                                                                                <span
+                                                                                    className={`mr-auto text-xs ${readerMutedText}`}
+                                                                                >
+                                                                                    {
+                                                                                        reference
                                                                                     }
+                                                                                </span>
+                                                                                {highlightColors.map(
+                                                                                    (
+                                                                                        color,
+                                                                                    ) => (
+                                                                                        <button
+                                                                                            key={
+                                                                                                color.value
+                                                                                            }
+                                                                                            type="button"
+                                                                                            onClick={() =>
+                                                                                                updateHighlightColor(
+                                                                                                    highlight,
+                                                                                                    color.value,
+                                                                                                )
+                                                                                            }
+                                                                                            aria-label={`Change to ${highlightLabel(color.value)}`}
+                                                                                            title={highlightLabel(
+                                                                                                color.value,
+                                                                                            )}
+                                                                                            aria-pressed={
+                                                                                                highlight.color ===
+                                                                                                color.value
+                                                                                            }
+                                                                                            className={`size-5 rounded-full ${color.className} ${highlight.color === color.value ? 'ring-2 ring-[var(--reader-accent)] ring-offset-2' : 'ring-1 ring-black/20'}`}
+                                                                                        />
+                                                                                    ),
+                                                                                )}
+                                                                                <button
                                                                                     type="button"
                                                                                     onClick={() =>
-                                                                                        updateHighlightColor(
+                                                                                        removeHighlight(
                                                                                             highlight,
-                                                                                            color.value,
                                                                                         )
                                                                                     }
-                                                                                    aria-label={`Change to ${highlightLabel(color.value)}`}
-                                                                                    title={highlightLabel(
-                                                                                        color.value,
-                                                                                    )}
-                                                                                    aria-pressed={
-                                                                                        highlight.color ===
-                                                                                        color.value
-                                                                                    }
-                                                                                    className={`size-5 rounded-full ${color.className} ${highlight.color === color.value ? 'ring-2 ring-[var(--reader-accent)] ring-offset-2' : 'ring-1 ring-black/20'}`}
-                                                                                />
-                                                                            ),
-                                                                        )}
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                removeHighlight(
-                                                                                    highlight,
-                                                                                )
-                                                                            }
-                                                                            aria-label={`Remove highlight: ${highlight.selectedText}`}
-                                                                            className="ml-1 grid size-7 place-items-center rounded-full text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/50"
-                                                                        >
-                                                                            <Trash2 className="size-3.5" />
-                                                                        </button>
-                                                                    </div>
-                                                                </article>
-                                                            );
-                                                        },
-                                                    )
-                                                ) : (
-                                                    <p
-                                                        className={`px-3 py-6 text-center text-sm leading-6 ${readerMutedText}`}
-                                                    >
-                                                        Select words in the
-                                                        reading text, then
-                                                        choose a colour to save
-                                                        your first highlight.
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </section>
+                                                                                    aria-label={`Remove highlight: ${highlight.selectedText}`}
+                                                                                    className="ml-1 grid size-7 place-items-center rounded-full text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/50"
+                                                                                >
+                                                                                    <Trash2 className="size-3.5" />
+                                                                                </button>
+                                                                            </div>
+                                                                        </article>
+                                                                    );
+                                                                },
+                                                            )
+                                                        ) : (
+                                                            <p
+                                                                className={`px-3 py-6 text-center text-sm leading-6 ${readerMutedText}`}
+                                                            >
+                                                                Select words in
+                                                                the reading
+                                                                text, then
+                                                                choose a colour
+                                                                to save your
+                                                                first highlight.
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </section>
+                                            )}
+                                        </div>,
+                                        window.document.body,
                                     )}
-                                </div>
-                                <div ref={bookmarkRef} className="relative">
-                                    <button
-                                        type="button"
-                                        aria-label={
-                                            bookmarks.length
-                                                ? `${bookmarks.length} bookmarks in this chapter`
-                                                : 'Save a passage'
-                                        }
-                                        aria-expanded={bookmarkOpen}
-                                        onClick={openBookmarks}
-                                        className={`relative grid size-11 place-items-center rounded-full ${readerControl}`}
-                                    >
-                                        <Bookmark
-                                            className={`size-5 ${bookmarks.length ? 'fill-current' : ''}`}
-                                        />
-                                        {bookmarks.length > 1 && (
-                                            <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full bg-[var(--reader-accent)] font-sans text-[0.62rem] font-bold text-white">
-                                                {bookmarks.length}
-                                            </span>
-                                        )}
-                                    </button>
-
-                                    {bookmarkOpen && (
-                                        <section
-                                            aria-labelledby="bookmark-panel-title"
-                                            className={`absolute top-12 right-0 z-50 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                {typeof window !== 'undefined' &&
+                                    createPortal(
+                                        <div
+                                            ref={bookmarkRef}
+                                            className="fixed top-2.5 left-[9.875rem] z-40 flex h-10 items-center rounded-full bg-[#f7f3eb] lg:left-[25.375rem]"
                                         >
-                                            <div
-                                                className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
+                                            <button
+                                                type="button"
+                                                aria-label={
+                                                    bookmarks.length
+                                                        ? `${bookmarks.length} bookmarks in this chapter`
+                                                        : 'Save a passage'
+                                                }
+                                                aria-expanded={bookmarkOpen}
+                                                onClick={openBookmarks}
+                                                className="relative grid size-10 place-items-center rounded-full text-stone-800 hover:bg-black/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)]"
                                             >
-                                                <div>
-                                                    <h2
-                                                        id="bookmark-panel-title"
-                                                        className="font-serif text-xl font-semibold"
-                                                    >
-                                                        {bookmarkMode === 'list'
-                                                            ? `Bookmarks in ${book.name} ${chapter}`
-                                                            : bookmarkMode ===
-                                                                'edit'
-                                                              ? 'Edit bookmark'
-                                                              : 'Save passage'}
-                                                    </h2>
-                                                    {bookmarkMode !==
-                                                        'list' && (
-                                                        <p
-                                                            className={`mt-1 text-xs ${readerMutedText}`}
-                                                        >
-                                                            {book.name} ·
-                                                            Chapter {chapter}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    aria-label="Close bookmarks"
-                                                    onClick={() =>
-                                                        setBookmarkOpen(false)
-                                                    }
-                                                    className={`grid size-9 place-items-center rounded-full ${readerControl}`}
-                                                >
-                                                    <X className="size-4" />
-                                                </button>
-                                            </div>
+                                                <Bookmark
+                                                    className={`size-5 ${bookmarks.length ? 'fill-current' : ''}`}
+                                                />
+                                                {bookmarks.length > 1 && (
+                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full bg-[var(--reader-accent)] font-sans text-[0.62rem] font-bold text-white">
+                                                        {bookmarks.length}
+                                                    </span>
+                                                )}
+                                            </button>
 
-                                            {bookmarkMode === 'list' ? (
-                                                <div className="max-h-[min(30rem,65vh)] overflow-y-auto p-3">
-                                                    <div className="grid gap-2">
-                                                        {bookmarks.map(
-                                                            (bookmark) => (
-                                                                <article
-                                                                    key={
-                                                                        bookmark.id
-                                                                    }
-                                                                    className={`rounded-xl border p-4 ${readerDivider}`}
+                                            {bookmarkOpen && (
+                                                <section
+                                                    aria-labelledby="bookmark-panel-title"
+                                                    className={`absolute top-12 left-0 z-50 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                                >
+                                                    <div
+                                                        className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
+                                                    >
+                                                        <div>
+                                                            <h2
+                                                                id="bookmark-panel-title"
+                                                                className="font-serif text-xl font-semibold"
+                                                            >
+                                                                {bookmarkMode ===
+                                                                'list'
+                                                                    ? `Bookmarks in ${book.name} ${chapter}`
+                                                                    : bookmarkMode ===
+                                                                        'edit'
+                                                                      ? 'Edit bookmark'
+                                                                      : 'Save passage'}
+                                                            </h2>
+                                                            {bookmarkMode !==
+                                                                'list' && (
+                                                                <p
+                                                                    className={`mt-1 text-xs ${readerMutedText}`}
                                                                 >
-                                                                    <p className="font-serif text-base font-semibold">
-                                                                        {bookmark.title ||
-                                                                            bookmarkReference(
-                                                                                bookmark,
-                                                                            )}
-                                                                    </p>
-                                                                    <p
-                                                                        className={`mt-1 text-xs ${readerMutedText}`}
+                                                                    {book.name}{' '}
+                                                                    · Chapter{' '}
+                                                                    {chapter}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            aria-label="Close bookmarks"
+                                                            onClick={() =>
+                                                                setBookmarkOpen(
+                                                                    false,
+                                                                )
+                                                            }
+                                                            className={`grid size-9 place-items-center rounded-full ${readerControl}`}
+                                                        >
+                                                            <X className="size-4" />
+                                                        </button>
+                                                    </div>
+
+                                                    {bookmarkMode === 'list' ? (
+                                                        <div className="max-h-[min(30rem,65vh)] overflow-y-auto p-3">
+                                                            <div className="grid gap-2">
+                                                                {bookmarks.map(
+                                                                    (
+                                                                        bookmark,
+                                                                    ) => (
+                                                                        <article
+                                                                            key={
+                                                                                bookmark.id
+                                                                            }
+                                                                            className={`rounded-xl border p-4 ${readerDivider}`}
+                                                                        >
+                                                                            <p className="font-serif text-base font-semibold">
+                                                                                {bookmark.title ||
+                                                                                    bookmarkReference(
+                                                                                        bookmark,
+                                                                                    )}
+                                                                            </p>
+                                                                            <p
+                                                                                className={`mt-1 text-xs ${readerMutedText}`}
+                                                                            >
+                                                                                {bookmarkReference(
+                                                                                    bookmark,
+                                                                                )}
+                                                                            </p>
+                                                                            <div className="mt-3 flex gap-2">
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() =>
+                                                                                        beginEditBookmark(
+                                                                                            bookmark,
+                                                                                        )
+                                                                                    }
+                                                                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${outlineItemHover}`}
+                                                                                >
+                                                                                    Edit
+                                                                                </button>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() =>
+                                                                                        removeBookmark(
+                                                                                            bookmark,
+                                                                                        )
+                                                                                    }
+                                                                                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                                                                >
+                                                                                    Remove
+                                                                                </button>
+                                                                            </div>
+                                                                        </article>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={
+                                                                    beginCreateBookmark
+                                                                }
+                                                                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-positive px-4 py-3 text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
+                                                            >
+                                                                <Plus className="size-4" />
+                                                                Save another
+                                                                passage
+                                                            </button>
+                                                            <Link
+                                                                href="/bookmarks"
+                                                                className={`mt-2 block rounded-lg py-2 text-center text-xs font-semibold ${readerMutedText}`}
+                                                            >
+                                                                View all
+                                                                bookmarks
+                                                            </Link>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="grid gap-4 p-5">
+                                                            <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                                                                <span
+                                                                    className={
+                                                                        readerMutedText
+                                                                    }
+                                                                >
+                                                                    Title{' '}
+                                                                    <span className="normal-case">
+                                                                        (optional)
+                                                                    </span>
+                                                                </span>
+                                                                <input
+                                                                    value={
+                                                                        bookmarkTitle
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        setBookmarkTitle(
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                        )
+                                                                    }
+                                                                    maxLength={
+                                                                        120
+                                                                    }
+                                                                    placeholder={`${book.name} ${chapter}`}
+                                                                    className={`rounded-xl border bg-transparent px-3 py-2.5 text-sm font-normal tracking-normal normal-case outline-none focus:border-[var(--reader-accent)] focus:ring-2 focus:ring-[var(--reader-accent)]/20 ${readerDivider}`}
+                                                                />
+                                                            </label>
+                                                            <div className="grid grid-cols-2 gap-3">
+                                                                <div className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                                                                    <span
+                                                                        className={
+                                                                            readerMutedText
+                                                                        }
                                                                     >
-                                                                        {bookmarkReference(
-                                                                            bookmark,
+                                                                        From
+                                                                        verse
+                                                                    </span>
+                                                                    <CustomSelect
+                                                                        label="From verse"
+                                                                        value={
+                                                                            bookmarkVerseStart
+                                                                        }
+                                                                        onChange={(
+                                                                            value,
+                                                                        ) => {
+                                                                            setBookmarkVerseStart(
+                                                                                value,
+                                                                            );
+                                                                            if (
+                                                                                !value
+                                                                            )
+                                                                                setBookmarkVerseEnd(
+                                                                                    '',
+                                                                                );
+                                                                            else if (
+                                                                                !bookmarkVerseEnd
+                                                                            )
+                                                                                setBookmarkVerseEnd(
+                                                                                    value,
+                                                                                );
+                                                                        }}
+                                                                        options={[
+                                                                            {
+                                                                                value: '',
+                                                                                label: 'Whole chapter',
+                                                                            },
+                                                                            ...verseNumbers.map(
+                                                                                (
+                                                                                    verse,
+                                                                                ) => ({
+                                                                                    value: verse,
+                                                                                    label: verse,
+                                                                                }),
+                                                                            ),
+                                                                        ]}
+                                                                        theme={
+                                                                            typography.theme
+                                                                        }
+                                                                        triggerClassName="text-sm font-normal tracking-normal normal-case"
+                                                                    />
+                                                                </div>
+                                                                <div className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
+                                                                    <span
+                                                                        className={
+                                                                            readerMutedText
+                                                                        }
+                                                                    >
+                                                                        To verse
+                                                                    </span>
+                                                                    <CustomSelect
+                                                                        label="To verse"
+                                                                        value={
+                                                                            bookmarkVerseEnd
+                                                                        }
+                                                                        disabled={
+                                                                            !bookmarkVerseStart
+                                                                        }
+                                                                        onChange={(
+                                                                            value,
+                                                                        ) =>
+                                                                            setBookmarkVerseEnd(
+                                                                                value,
+                                                                            )
+                                                                        }
+                                                                        options={verseNumbers.map(
+                                                                            (
+                                                                                verse,
+                                                                            ) => ({
+                                                                                value: verse,
+                                                                                label: verse,
+                                                                            }),
                                                                         )}
-                                                                    </p>
-                                                                    <div className="mt-3 flex gap-2">
+                                                                        theme={
+                                                                            typography.theme
+                                                                        }
+                                                                        triggerClassName="text-sm font-normal tracking-normal normal-case"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                            {bookmarkError && (
+                                                                <p
+                                                                    role="alert"
+                                                                    className="text-sm text-red-700"
+                                                                >
+                                                                    {
+                                                                        bookmarkError
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                            <div className="flex gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={
+                                                                        bookmarkProcessing
+                                                                    }
+                                                                    onClick={
+                                                                        saveBookmark
+                                                                    }
+                                                                    className="flex-1 rounded-xl bg-positive px-4 py-3 text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive disabled:opacity-60"
+                                                                >
+                                                                    {bookmarkProcessing
+                                                                        ? 'Saving…'
+                                                                        : bookmarkMode ===
+                                                                            'edit'
+                                                                          ? 'Save changes'
+                                                                          : 'Save bookmark'}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        bookmarks.length >
+                                                                        1
+                                                                            ? setBookmarkMode(
+                                                                                  'list',
+                                                                              )
+                                                                            : setBookmarkOpen(
+                                                                                  false,
+                                                                              )
+                                                                    }
+                                                                    className={`rounded-xl px-4 py-3 text-sm font-semibold ${outlineItemHover}`}
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                            {bookmarkMode ===
+                                                                'edit' &&
+                                                                editingBookmark && (
+                                                                    <div className="grid gap-2 border-t border-[var(--reader-border)] pt-4 sm:grid-cols-2">
                                                                         <button
                                                                             type="button"
-                                                                            onClick={() =>
-                                                                                beginEditBookmark(
-                                                                                    bookmark,
-                                                                                )
+                                                                            onClick={
+                                                                                beginCreateBookmark
                                                                             }
-                                                                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${outlineItemHover}`}
+                                                                            className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${outlineItemHover}`}
                                                                         >
-                                                                            Edit
+                                                                            <Plus className="size-4" />
+                                                                            Save
+                                                                            another
+                                                                            passage
                                                                         </button>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() =>
                                                                                 removeBookmark(
-                                                                                    bookmark,
+                                                                                    editingBookmark,
                                                                                 )
                                                                             }
-                                                                            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                                                            className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 dark:text-red-300 dark:hover:bg-red-950/50"
                                                                         >
+                                                                            <Trash2 className="size-4" />
                                                                             Remove
+                                                                            bookmark
                                                                         </button>
                                                                     </div>
-                                                                </article>
-                                                            ),
-                                                        )}
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={
-                                                            beginCreateBookmark
-                                                        }
-                                                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-positive px-4 py-3 text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
-                                                    >
-                                                        <Plus className="size-4" />
-                                                        Save another passage
-                                                    </button>
-                                                    <Link
-                                                        href="/bookmarks"
-                                                        className={`mt-2 block rounded-lg py-2 text-center text-xs font-semibold ${readerMutedText}`}
-                                                    >
-                                                        View all bookmarks
-                                                    </Link>
-                                                </div>
-                                            ) : (
-                                                <div className="grid gap-4 p-5">
-                                                    <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                                                        <span
-                                                            className={
-                                                                readerMutedText
-                                                            }
-                                                        >
-                                                            Title{' '}
-                                                            <span className="normal-case">
-                                                                (optional)
-                                                            </span>
-                                                        </span>
-                                                        <input
-                                                            value={
-                                                                bookmarkTitle
-                                                            }
-                                                            onChange={(event) =>
-                                                                setBookmarkTitle(
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            maxLength={120}
-                                                            placeholder={`${book.name} ${chapter}`}
-                                                            className={`rounded-xl border bg-transparent px-3 py-2.5 text-sm font-normal tracking-normal normal-case outline-none focus:border-[var(--reader-accent)] focus:ring-2 focus:ring-[var(--reader-accent)]/20 ${readerDivider}`}
-                                                        />
-                                                    </label>
-                                                    <div className="grid grid-cols-2 gap-3">
-                                                        <div className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                                                            <span
-                                                                className={
-                                                                    readerMutedText
-                                                                }
-                                                            >
-                                                                From verse
-                                                            </span>
-                                                            <CustomSelect
-                                                                label="From verse"
-                                                                value={
-                                                                    bookmarkVerseStart
-                                                                }
-                                                                onChange={(
-                                                                    value,
-                                                                ) => {
-                                                                    setBookmarkVerseStart(
-                                                                        value,
-                                                                    );
-                                                                    if (!value)
-                                                                        setBookmarkVerseEnd(
-                                                                            '',
-                                                                        );
-                                                                    else if (
-                                                                        !bookmarkVerseEnd
-                                                                    )
-                                                                        setBookmarkVerseEnd(
-                                                                            value,
-                                                                        );
-                                                                }}
-                                                                options={[
-                                                                    {
-                                                                        value: '',
-                                                                        label: 'Whole chapter',
-                                                                    },
-                                                                    ...verseNumbers.map(
-                                                                        (
-                                                                            verse,
-                                                                        ) => ({
-                                                                            value: verse,
-                                                                            label: verse,
-                                                                        }),
-                                                                    ),
-                                                                ]}
-                                                                theme={
-                                                                    typography.theme
-                                                                }
-                                                                triggerClassName="text-sm font-normal tracking-normal normal-case"
-                                                            />
-                                                        </div>
-                                                        <div className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                                                            <span
-                                                                className={
-                                                                    readerMutedText
-                                                                }
-                                                            >
-                                                                To verse
-                                                            </span>
-                                                            <CustomSelect
-                                                                label="To verse"
-                                                                value={
-                                                                    bookmarkVerseEnd
-                                                                }
-                                                                disabled={
-                                                                    !bookmarkVerseStart
-                                                                }
-                                                                onChange={(
-                                                                    value,
-                                                                ) =>
-                                                                    setBookmarkVerseEnd(
-                                                                        value,
-                                                                    )
-                                                                }
-                                                                options={verseNumbers.map(
-                                                                    (
-                                                                        verse,
-                                                                    ) => ({
-                                                                        value: verse,
-                                                                        label: verse,
-                                                                    }),
                                                                 )}
-                                                                theme={
-                                                                    typography.theme
-                                                                }
-                                                                triggerClassName="text-sm font-normal tracking-normal normal-case"
-                                                            />
                                                         </div>
-                                                    </div>
-                                                    {bookmarkError && (
-                                                        <p
-                                                            role="alert"
-                                                            className="text-sm text-red-700"
-                                                        >
-                                                            {bookmarkError}
-                                                        </p>
                                                     )}
-                                                    <div className="flex gap-2">
-                                                        <button
-                                                            type="button"
-                                                            disabled={
-                                                                bookmarkProcessing
-                                                            }
-                                                            onClick={
-                                                                saveBookmark
-                                                            }
-                                                            className="flex-1 rounded-xl bg-positive px-4 py-3 text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive disabled:opacity-60"
-                                                        >
-                                                            {bookmarkProcessing
-                                                                ? 'Saving…'
-                                                                : bookmarkMode ===
-                                                                    'edit'
-                                                                  ? 'Save changes'
-                                                                  : 'Save bookmark'}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                bookmarks.length >
-                                                                1
-                                                                    ? setBookmarkMode(
-                                                                          'list',
-                                                                      )
-                                                                    : setBookmarkOpen(
-                                                                          false,
-                                                                      )
-                                                            }
-                                                            className={`rounded-xl px-4 py-3 text-sm font-semibold ${outlineItemHover}`}
-                                                        >
-                                                            Cancel
-                                                        </button>
-                                                    </div>
-                                                    {bookmarkMode === 'edit' &&
-                                                        editingBookmark && (
-                                                            <div className="grid gap-2 border-t border-[var(--reader-border)] pt-4 sm:grid-cols-2">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={
-                                                                        beginCreateBookmark
-                                                                    }
-                                                                    className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${outlineItemHover}`}
-                                                                >
-                                                                    <Plus className="size-4" />
-                                                                    Save another
-                                                                    passage
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        removeBookmark(
-                                                                            editingBookmark,
-                                                                        )
-                                                                    }
-                                                                    className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 dark:text-red-300 dark:hover:bg-red-950/50"
-                                                                >
-                                                                    <Trash2 className="size-4" />
-                                                                    Remove
-                                                                    bookmark
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                </div>
+                                                </section>
                                             )}
-                                        </section>
+                                        </div>,
+                                        window.document.body,
                                     )}
-                                </div>
                             </div>
                         </div>
 
                         {focusedPassage && (
                             <div
-                                className={`sticky top-[5.4rem] z-20 -mx-2 flex flex-col gap-3 border-b px-3 py-4 font-sans backdrop-blur-[2px] sm:flex-row sm:items-center sm:justify-between ${readerDivider} ${readerHeaderSurface}`}
+                                className={`sticky top-[9.15rem] z-20 -mx-2 flex flex-col gap-3 border-b px-3 py-4 font-sans backdrop-blur-[2px] sm:flex-row sm:items-center sm:justify-between ${readerDivider} ${readerHeaderSurface}`}
                             >
                                 <div className="flex min-w-0 items-center gap-3">
                                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--reader-accent)_14%,transparent)] text-[var(--reader-accent)]">
@@ -3561,7 +3611,7 @@ export default function Reader({
 
                         {comparison && (
                             <div
-                                className={`sticky z-20 -mx-2 border-b px-2 py-3 font-sans backdrop-blur-[2px] ${focusedPassage ? 'top-[12.75rem] sm:top-[9.65rem]' : 'top-[5.4rem]'} ${readerDivider} ${readerHeaderSurface}`}
+                                className={`sticky z-20 -mx-2 border-b px-2 py-3 font-sans backdrop-blur-[2px] ${focusedPassage ? 'top-[16.5rem] sm:top-[13.4rem]' : 'top-[9.15rem]'} ${readerDivider} ${readerHeaderSurface}`}
                                 aria-label="Compared translations"
                             >
                                 <div
@@ -3682,7 +3732,7 @@ export default function Reader({
                                     {comparisonDocument && (
                                         <div className="relative">
                                             <div
-                                                className={`pointer-events-none sticky z-10 h-0 w-16 ${focusedPassage ? 'top-[17rem] sm:top-[13.9rem]' : 'top-[9.65rem]'}`}
+                                                className={`pointer-events-none sticky z-10 h-0 w-16 ${focusedPassage ? 'top-[20.75rem] sm:top-[17.65rem]' : 'top-[13.4rem]'}`}
                                             >
                                                 <span
                                                     className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-[2.75rem]' : 'text-[3.5rem]'}`}
@@ -3947,7 +3997,7 @@ export default function Reader({
                                                     item.number ===
                                                         focusedPassage.verseStart)) && (
                                                 <div
-                                                    className={`pointer-events-none sticky z-10 h-0 w-[4.5rem] ${focusedPassage ? 'top-[13.75rem] sm:top-[10.65rem]' : 'top-[6.4rem]'}`}
+                                                    className={`pointer-events-none sticky z-10 h-0 w-[4.5rem] ${focusedPassage ? 'top-[17.5rem] sm:top-[14.4rem]' : 'top-[10.15rem]'}`}
                                                 >
                                                     <span
                                                         className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-[2.75rem]' : 'text-[3.5rem]'}`}
