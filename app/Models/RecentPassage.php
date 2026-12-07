@@ -24,7 +24,10 @@ class RecentPassage extends Model
 
     protected function casts(): array
     {
-        return ['last_viewed_at' => 'datetime'];
+        return [
+            'last_viewed_at' => 'datetime',
+            'visit_count' => 'integer',
+        ];
     }
 
     /** @return BelongsTo<User, $this> */

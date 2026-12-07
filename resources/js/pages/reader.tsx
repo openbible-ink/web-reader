@@ -672,6 +672,7 @@ export default function Reader({
     const resolvedVerseTargetRef = useRef<string | null>(null);
     const readerMainRef = useRef<HTMLElement>(null);
     const readerArticleRef = useRef<HTMLElement>(null);
+    const recordedHistoryKeysRef = useRef(new Set<string>());
     const closeWordStudy = useCallback(() => {
         if (wordStudyClosing) return;
         const duration = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -1054,6 +1055,103 @@ export default function Reader({
             ),
         [outline, targetSectionKey],
     );
+    useEffect(() => {
+        if (!auth.user || !document || loadError || !readerMainRef.current)
+            return;
+
+        const sectionKey = focusedPassage
+            ? null
+            : (targetSection?.slug ?? focusedSectionKey ?? null);
+        const historyKey = [
+            book.code,
+            chapter,
+            focusedPassage?.verseStart ?? '',
+            focusedPassage?.verseEnd ?? '',
+            sectionKey ?? '',
+        ].join(':');
+        if (recordedHistoryKeysRef.current.has(historyKey)) return;
+
+        const reader = readerMainRef.current;
+        let readerVisible = false;
+        let timer: number | undefined;
+
+        const cancelTimer = () => {
+            if (timer !== undefined) window.clearTimeout(timer);
+            timer = undefined;
+        };
+        const recordPassage = () => {
+            recordedHistoryKeysRef.current.add(historyKey);
+            const csrfToken = window.document
+                .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+            if (!csrfToken) {
+                recordedHistoryKeysRef.current.delete(historyKey);
+                return;
+            }
+
+            void fetch('/api/v1/reading-history', {
+                method: 'POST',
+                credentials: 'same-origin',
+                keepalive: true,
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({
+                    book_code: book.code,
+                    chapter,
+                    verse_start: focusedPassage?.verseStart ?? null,
+                    verse_end: focusedPassage?.verseEnd ?? null,
+                    section_key: sectionKey,
+                }),
+            })
+                .then((response) => {
+                    if (!response.ok) throw new Error('History unavailable');
+                })
+                .catch(() => recordedHistoryKeysRef.current.delete(historyKey));
+        };
+        const scheduleIfReading = () => {
+            cancelTimer();
+            if (
+                !readerVisible ||
+                window.document.visibilityState !== 'visible'
+            ) {
+                return;
+            }
+            timer = window.setTimeout(recordPassage, 4000);
+        };
+        const observer = new IntersectionObserver(([entry]) => {
+            readerVisible = entry?.isIntersecting ?? false;
+            scheduleIfReading();
+        });
+        const onVisibilityChange = () => scheduleIfReading();
+
+        observer.observe(reader);
+        window.document.addEventListener(
+            'visibilitychange',
+            onVisibilityChange,
+        );
+
+        return () => {
+            cancelTimer();
+            observer.disconnect();
+            window.document.removeEventListener(
+                'visibilitychange',
+                onVisibilityChange,
+            );
+        };
+    }, [
+        auth.user,
+        book.code,
+        chapter,
+        document,
+        focusedPassage,
+        focusedSectionKey,
+        loadError,
+        targetSection?.slug,
+    ]);
     const verseNumbers = useMemo(
         () =>
             fullContent.flatMap((item) =>

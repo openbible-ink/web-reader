@@ -1,0 +1,136 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BibleEdition;
+use App\Models\RecentPassage;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class ReadingHistoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_authenticated_reading_history_is_canonical_and_deduplicated(): void
+    {
+        [$user] = $this->library();
+
+        $payload = [
+            'book_code' => 'JHN',
+            'chapter' => '1',
+            'verse_start' => '1',
+            'verse_end' => '5',
+        ];
+
+        $this->actingAs($user)->postJson(route('reading-history.store'), $payload)
+            ->assertOk()
+            ->assertJsonPath('visitCount', 1);
+        $this->actingAs($user)->postJson(route('reading-history.store'), $payload)
+            ->assertOk()
+            ->assertJsonPath('visitCount', 2);
+
+        $this->assertDatabaseCount('recent_passages', 1);
+        $this->assertDatabaseHas('recent_passages', [
+            'user_id' => $user->id,
+            'book_code' => 'JHN',
+            'chapter' => '1',
+            'verse_start' => '1',
+            'verse_end' => '5',
+            'visit_count' => 2,
+        ]);
+    }
+
+    public function test_dashboard_surfaces_recent_passages_with_canonical_reader_links(): void
+    {
+        [$user] = $this->library();
+
+        $this->actingAs($user)->postJson(route('reading-history.store'), [
+            'book_code' => 'JHN',
+            'chapter' => '1',
+            'section_key' => 'the-word-became-flesh',
+        ])->assertOk();
+        $this->travel(1)->seconds();
+        $this->actingAs($user)->postJson(route('reading-history.store'), [
+            'book_code' => 'JHN',
+            'chapter' => '3',
+            'verse_start' => '16',
+            'verse_end' => '16',
+        ])->assertOk();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('recentPassages', 2)
+                ->where('recentPassages.0.reference', 'John 3:16')
+                ->where('recentPassages.0.detail', 'Verse 16')
+                ->where('recentPassages.0.readerUrl', '/read/JHN/3?verses=16')
+                ->where('recentPassages.1.reference', 'John 1')
+                ->where('recentPassages.1.detail', 'The Word Became Flesh')
+                ->where('recentPassages.1.readerUrl', '/read/JHN/1?section=the-word-became-flesh'));
+    }
+
+    public function test_history_keeps_only_the_latest_one_hundred_passages(): void
+    {
+        [$user] = $this->library();
+
+        foreach (range(1, 100) as $index) {
+            RecentPassage::query()->create([
+                'user_id' => $user->id,
+                'book_code' => 'JHN',
+                'chapter' => '1',
+                'section_key' => "section-{$index}",
+                'last_viewed_at' => now()->subMinutes(101 - $index),
+                'visit_count' => 1,
+            ]);
+        }
+
+        $oldest = $user->recentPassages()->oldest('last_viewed_at')->firstOrFail();
+
+        $this->actingAs($user)->postJson(route('reading-history.store'), [
+            'book_code' => 'JHN',
+            'chapter' => '2',
+        ])->assertOk();
+
+        $this->assertSame(100, $user->recentPassages()->count());
+        $this->assertDatabaseMissing('recent_passages', ['id' => $oldest->id]);
+    }
+
+    public function test_history_rejects_unavailable_passages_and_guests(): void
+    {
+        [$user] = $this->library();
+
+        $this->postJson(route('reading-history.store'), [
+            'book_code' => 'JHN',
+            'chapter' => '1',
+        ])->assertUnauthorized();
+
+        $this->actingAs($user)->postJson(route('reading-history.store'), [
+            'book_code' => 'JHN',
+            'chapter' => '99',
+        ])->assertUnprocessable();
+    }
+
+    /** @return array{User, BibleEdition} */
+    private function library(): array
+    {
+        $user = User::factory()->create();
+        $edition = BibleEdition::query()->create([
+            'slug' => 'oeb',
+            'name' => 'Open English Bible',
+            'abbreviation' => 'OEB',
+            'language' => 'en',
+            'source_format' => 'usfm',
+        ]);
+        $edition->books()->create([
+            'book_code' => 'JHN',
+            'name' => 'John',
+            'source_path' => '/bibles/oeb/43-John.usfm.db',
+            'chapter_count' => 21,
+            'canon_position' => 43,
+        ]);
+
+        return [$user, $edition];
+    }
+}

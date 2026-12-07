@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\ReaderController;
+use App\Http\Controllers\RecentPassageController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Http\Request;
@@ -57,6 +58,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('notes', [NoteController::class, 'store'])->name('notes.store');
     Route::patch('notes/{note}', [NoteController::class, 'update'])->name('notes.update');
     Route::delete('notes/{note}', [NoteController::class, 'destroy'])->name('notes.destroy');
+    Route::post('api/v1/reading-history', [RecentPassageController::class, 'store'])
+        ->middleware('throttle:60,1')
+        ->name('reading-history.store');
 });
 
 require __DIR__.'/settings.php';

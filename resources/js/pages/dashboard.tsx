@@ -23,6 +23,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import CustomSelect from '@/components/custom-select';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
+import { getBookGradient } from '@/lib/book-gradients';
 
 const savedTabs = [
     { label: 'Notes', slug: 'notes', icon: FileText },
@@ -56,6 +57,17 @@ interface DashboardProps {
     highlightLabels: Record<DashboardHighlight['color'], string>;
     redLetterWords: boolean;
     originalLanguageTools: boolean;
+    recentPassages: DashboardRecentPassage[];
+}
+
+interface DashboardRecentPassage {
+    id: string;
+    bookCode: string;
+    reference: string;
+    detail: string;
+    readerUrl: string;
+    lastViewedAt?: string | null;
+    visitCount: number;
 }
 
 interface PaginatedSavedItems {
@@ -144,6 +156,7 @@ export default function Dashboard({
     highlightLabels,
     redLetterWords,
     originalLanguageTools,
+    recentPassages,
 }: DashboardProps) {
     const { auth } = usePage().props;
     const { appearance, resolvedAppearance } = useAppearance();
@@ -698,31 +711,77 @@ export default function Dashboard({
                                     <SectionHeading
                                         action={
                                             <span className="font-serif text-sm text-[#6f685f]">
-                                                No history yet
+                                                {recentPassages.length
+                                                    ? `${recentPassages.length} recent ${recentPassages.length === 1 ? 'passage' : 'passages'}`
+                                                    : 'No history yet'}
                                             </span>
                                         }
                                     >
                                         Recently viewed
                                     </SectionHeading>
-                                    <Link
-                                        href="/read/JHN/1"
-                                        className="mt-5 flex items-center gap-4 rounded-xl border border-[#e5ded4] p-3 transition hover:bg-[#f5eee4] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
-                                    >
-                                        <img
-                                            src="/images/scripture/john-olive-branch.png"
-                                            alt=""
-                                            className="h-16 w-24 rounded-lg object-cover"
-                                        />
-                                        <div className="min-w-0 font-serif">
-                                            <p className="text-base">
-                                                Begin with John
-                                            </p>
-                                            <p className="mt-1 truncate text-sm text-[#6f685f]">
-                                                The Word becomes flesh
-                                            </p>
+                                    {recentPassages.length ? (
+                                        <div className="mt-4 divide-y divide-[#e5ded4]">
+                                            {recentPassages.map((passage) => {
+                                                const gradient =
+                                                    getBookGradient(
+                                                        passage.bookCode,
+                                                    );
+
+                                                return (
+                                                    <Link
+                                                        key={passage.id}
+                                                        href={passage.readerUrl}
+                                                        className="group flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-[#f5eee4] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                                                    >
+                                                        <span
+                                                            aria-hidden="true"
+                                                            className="h-12 w-16 shrink-0 rounded-lg shadow-sm"
+                                                            style={{
+                                                                backgroundColor:
+                                                                    gradient.backgroundColor,
+                                                                backgroundImage:
+                                                                    gradient.backgroundImage,
+                                                            }}
+                                                        />
+                                                        <span className="min-w-0 flex-1 font-serif">
+                                                            <span className="block truncate text-base font-semibold text-[#25211d] group-hover:underline">
+                                                                {
+                                                                    passage.reference
+                                                                }
+                                                            </span>
+                                                            <span className="mt-0.5 block truncate text-sm text-[#6f685f]">
+                                                                {passage.detail}
+                                                                {passage.lastViewedAt
+                                                                    ? ` · ${passage.lastViewedAt}`
+                                                                    : ''}
+                                                            </span>
+                                                        </span>
+                                                        <ChevronRight className="size-4 shrink-0 text-[#71695e]" />
+                                                    </Link>
+                                                );
+                                            })}
                                         </div>
-                                        <ChevronRight className="ml-auto size-4 shrink-0" />
-                                    </Link>
+                                    ) : (
+                                        <Link
+                                            href="/read/JHN/1"
+                                            className="mt-5 flex items-center gap-4 rounded-xl border border-[#e5ded4] p-3 transition hover:bg-[#f5eee4] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                                        >
+                                            <img
+                                                src="/images/scripture/john-olive-branch.png"
+                                                alt=""
+                                                className="h-16 w-24 rounded-lg object-cover"
+                                            />
+                                            <div className="min-w-0 font-serif">
+                                                <p className="text-base">
+                                                    Begin with John
+                                                </p>
+                                                <p className="mt-1 truncate text-sm text-[#6f685f]">
+                                                    The Word becomes flesh
+                                                </p>
+                                            </div>
+                                            <ChevronRight className="ml-auto size-4 shrink-0" />
+                                        </Link>
+                                    )}
                                 </Panel>
 
                                 <Panel id="preferences" className="p-6">
