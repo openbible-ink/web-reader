@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\ReaderController;
+use App\Http\Controllers\ReadingHistoryController;
 use App\Http\Controllers\RecentPassageController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
@@ -44,6 +45,7 @@ Route::get('/api/v1/word-study/{strong}', WordStudyController::class)
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('history', ReadingHistoryController::class)->name('history.index');
     Route::get('bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
     Route::post('bookmarks', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::patch('bookmarks/{bookmark}', [BookmarkController::class, 'update'])->name('bookmarks.update');

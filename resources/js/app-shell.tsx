@@ -14,6 +14,7 @@ export function pageLayout(name: string) {
             name === 'book-overview' ||
             name === 'books' ||
             name === 'dashboard' ||
+            name === 'history' ||
             name === 'bookmarks' ||
             name === 'highlights' ||
             name === 'notes' ||

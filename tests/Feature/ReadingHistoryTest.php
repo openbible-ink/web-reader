@@ -97,6 +97,45 @@ class ReadingHistoryTest extends TestCase
         $this->assertDatabaseMissing('recent_passages', ['id' => $oldest->id]);
     }
 
+    public function test_history_index_is_paginated_newest_first_with_canonical_links(): void
+    {
+        [$user] = $this->library();
+
+        foreach (range(1, 21) as $index) {
+            RecentPassage::query()->create([
+                'user_id' => $user->id,
+                'book_code' => 'JHN',
+                'chapter' => '1',
+                'section_key' => "section-{$index}",
+                'last_viewed_at' => now()->addSeconds($index),
+                'visit_count' => $index,
+            ]);
+        }
+
+        $this->actingAs($user)->get(route('history.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('history')
+                ->where('history.total', 21)
+                ->where('history.perPage', 20)
+                ->where('history.currentPage', 1)
+                ->has('history.data', 20)
+                ->where('history.data.0.detail', 'Section 21')
+                ->where('history.data.0.readerUrl', '/read/JHN/1?section=section-21'));
+
+        $this->actingAs($user)->get(route('history.index', ['page' => 2]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('history.currentPage', 2)
+                ->has('history.data', 1)
+                ->where('history.data.0.detail', 'Section 1'));
+    }
+
+    public function test_history_index_requires_authentication(): void
+    {
+        $this->get(route('history.index'))->assertRedirect(route('login'));
+    }
+
     public function test_history_rejects_unavailable_passages_and_guests(): void
     {
         [$user] = $this->library();

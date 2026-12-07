@@ -9,9 +9,9 @@ use App\Models\Highlight;
 use App\Models\Note;
 use App\Models\RecentPassage;
 use App\Support\HighlightLabels;
+use App\Support\RecentPassagePresenter;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -77,55 +77,15 @@ class DashboardController extends Controller
             'highlightLabels' => HighlightLabels::forUser($request->user()),
             'redLetterWords' => (bool) $request->user()->red_letter_words,
             'originalLanguageTools' => (bool) $request->user()->original_language_tools,
+            'recentPassageCount' => $request->user()->recentPassages()->count(),
             'recentPassages' => $recentPassages
-                ->map(fn (RecentPassage $passage) => $this->serializeRecentPassage(
+                ->map(fn (RecentPassage $passage) => RecentPassagePresenter::serialize(
                     $passage,
                     $recentBooks->get($passage->book_code),
                 ))
                 ->filter()
                 ->values(),
         ]);
-    }
-
-    /** @return array<string, mixed>|null */
-    private function serializeRecentPassage(RecentPassage $passage, ?BibleBook $book): ?array
-    {
-        if ($book === null) {
-            return null;
-        }
-
-        $reference = "{$book->name} {$passage->chapter}";
-        $detail = 'Full chapter';
-        $routeParameters = [
-            'book' => $book->book_code,
-            'chapter' => $passage->chapter,
-        ];
-
-        if ($passage->verse_start !== null) {
-            $verses = $passage->verse_start === $passage->verse_end
-                ? $passage->verse_start
-                : "{$passage->verse_start}–{$passage->verse_end}";
-            $reference .= ":{$verses}";
-            $detail = $passage->verse_start === $passage->verse_end
-                ? "Verse {$passage->verse_start}"
-                : "Verses {$verses}";
-            $routeParameters['verses'] = $passage->verse_start === $passage->verse_end
-                ? $passage->verse_start
-                : "{$passage->verse_start}-{$passage->verse_end}";
-        } elseif ($passage->section_key !== null) {
-            $detail = Str::headline($passage->section_key);
-            $routeParameters['section'] = $passage->section_key;
-        }
-
-        return [
-            'id' => $passage->id,
-            'bookCode' => $book->book_code,
-            'reference' => $reference,
-            'detail' => $detail,
-            'readerUrl' => route('reader.show', $routeParameters, absolute: false),
-            'lastViewedAt' => $passage->last_viewed_at?->diffForHumans(),
-            'visitCount' => $passage->visit_count,
-        ];
     }
 
     /**

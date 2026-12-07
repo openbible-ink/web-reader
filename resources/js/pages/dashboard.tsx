@@ -58,6 +58,7 @@ interface DashboardProps {
     redLetterWords: boolean;
     originalLanguageTools: boolean;
     recentPassages: DashboardRecentPassage[];
+    recentPassageCount: number;
 }
 
 interface DashboardRecentPassage {
@@ -157,6 +158,7 @@ export default function Dashboard({
     redLetterWords,
     originalLanguageTools,
     recentPassages,
+    recentPassageCount,
 }: DashboardProps) {
     const { auth } = usePage().props;
     const { appearance, resolvedAppearance } = useAppearance();
@@ -710,11 +712,27 @@ export default function Dashboard({
                                 <Panel className="p-6">
                                     <SectionHeading
                                         action={
-                                            <span className="font-serif text-sm text-[#6f685f]">
-                                                {recentPassages.length
-                                                    ? `${recentPassages.length} recent ${recentPassages.length === 1 ? 'passage' : 'passages'}`
-                                                    : 'No history yet'}
-                                            </span>
+                                            recentPassageCount ? (
+                                                <div className="flex items-center gap-4 font-serif text-sm">
+                                                    <span className="text-[#6f685f]">
+                                                        {recentPassageCount}{' '}
+                                                        {recentPassageCount ===
+                                                        1
+                                                            ? 'passage'
+                                                            : 'passages'}
+                                                    </span>
+                                                    <Link
+                                                        href="/history"
+                                                        className="font-semibold text-[#8f4b27] underline decoration-[#c99a78] underline-offset-4 hover:text-[#6f351c]"
+                                                    >
+                                                        View all
+                                                    </Link>
+                                                </div>
+                                            ) : (
+                                                <span className="font-serif text-sm text-[#6f685f]">
+                                                    No history yet
+                                                </span>
+                                            )
                                         }
                                     >
                                         Recently viewed
