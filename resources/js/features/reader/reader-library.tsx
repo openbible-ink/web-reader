@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Bookmark, BookOpen, Highlighter, NotebookPen, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { ReaderProps } from './types';
 
 function DashboardIcon({
@@ -58,6 +59,41 @@ export function ReaderLibrary({
     books: ReaderProps['libraryBooks'];
     close?: () => void;
 }) {
+    const booksViewportRef = useRef<HTMLDivElement>(null);
+    const activeBookRef = useRef<HTMLAnchorElement>(null);
+
+    useEffect(() => {
+        const viewport = booksViewportRef.current;
+        const activeBook = activeBookRef.current;
+        if (!viewport || !activeBook) return;
+
+        const frame = window.requestAnimationFrame(() => {
+            const viewportRect = viewport.getBoundingClientRect();
+            const activeBookRect = activeBook.getBoundingClientRect();
+            const safeTop = viewportRect.top + 32;
+            const safeBottom = viewportRect.bottom - 24;
+
+            if (
+                activeBookRect.top >= safeTop &&
+                activeBookRect.bottom <= safeBottom
+            ) {
+                return;
+            }
+
+            const centredOffset =
+                viewport.scrollTop +
+                activeBookRect.top -
+                viewportRect.top -
+                (viewport.clientHeight - activeBook.offsetHeight) / 2;
+            viewport.scrollTo({
+                top: Math.max(0, centredOffset),
+                behavior: 'auto',
+            });
+        });
+
+        return () => window.cancelAnimationFrame(frame);
+    }, [activeBookCode]);
+
     const navItems = [
         { icon: DashboardIcon, label: 'Dashboard', href: '/dashboard' },
         { icon: BookOpen, label: 'Read' },
@@ -106,7 +142,10 @@ export function ReaderLibrary({
                 })}
             </nav>
             <div className="mx-10 my-5 border-t border-stone-200" />
-            <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-10">
+            <div
+                ref={booksViewportRef}
+                className="min-h-0 flex-1 overflow-y-auto px-8 pb-10"
+            >
                 {(['old', 'new'] as const).map((testament) => {
                     const testamentBooks = books.filter(
                         (book) => book.testament === testament,
@@ -124,6 +163,11 @@ export function ReaderLibrary({
                                 {testamentBooks.map((book) => (
                                     <Link
                                         key={book.code}
+                                        ref={
+                                            book.code === activeBookCode
+                                                ? activeBookRef
+                                                : undefined
+                                        }
                                         href={book.readerUrl}
                                         onClick={close}
                                         className={`block w-full rounded-lg px-1 text-left ${book.code === activeBookCode ? 'font-semibold text-stone-950' : 'hover:text-stone-950'}`}

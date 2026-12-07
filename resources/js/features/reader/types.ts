@@ -145,6 +145,10 @@ export interface ReaderProps {
         attribution?: string | null;
         sourceFormat: string;
         variantProfile?: string | null;
+        capabilities: {
+            originalLanguageTools: boolean;
+            redLetterWords: boolean;
+        };
     };
     book: {
         id: string;

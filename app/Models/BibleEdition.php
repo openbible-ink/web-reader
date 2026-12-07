@@ -39,6 +39,16 @@ class BibleEdition extends Model
         return 'slug';
     }
 
+    public function supportsOriginalLanguageTools(): bool
+    {
+        return $this->slug === 'webp';
+    }
+
+    public function supportsRedLetterWords(): bool
+    {
+        return $this->slug === 'webp';
+    }
+
     /** @return HasMany<BibleBook, $this> */
     public function books(): HasMany
     {

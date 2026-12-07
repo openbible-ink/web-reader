@@ -171,6 +171,10 @@ class ReaderController extends Controller
                 'attribution' => $edition->attribution,
                 'sourceFormat' => $edition->source_format,
                 'variantProfile' => $edition->variant_profile,
+                'capabilities' => [
+                    'originalLanguageTools' => $edition->supportsOriginalLanguageTools(),
+                    'redLetterWords' => $edition->supportsRedLetterWords(),
+                ],
             ],
             'book' => [
                 'id' => $book->id,

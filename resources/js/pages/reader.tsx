@@ -16,6 +16,7 @@ import {
     Plus,
     Save,
     Search,
+    Settings,
     Trash2,
     X,
 } from 'lucide-react';
@@ -527,6 +528,13 @@ export default function Reader({
     const { auth } = usePage().props;
     const bookGradient = getBookGradient(book.code);
     const bookMetadata = getCanonicalBookMetadata(book.code);
+    const [redLetterWordsEnabled, setRedLetterWordsEnabled] =
+        useState(redLetterWords);
+    const [redLetterWordsSaving, setRedLetterWordsSaving] = useState(false);
+    const [originalLanguageToolsEnabled, setOriginalLanguageToolsEnabled] =
+        useState(originalLanguageTools);
+    const [originalLanguageToolsSaving, setOriginalLanguageToolsSaving] =
+        useState(false);
     const [bookReadingTransition, setBookReadingTransition] = useState(
         () =>
             typeof window !== 'undefined' &&
@@ -601,6 +609,7 @@ export default function Reader({
     const { document: comparisonDocument, loadError: comparisonLoadError } =
         useReaderScripture(comparisonScripture);
     const [editionPreferencesOpen, setEditionPreferencesOpen] = useState(false);
+    const [readerToolsOpen, setReaderToolsOpen] = useState(false);
     const [translationOpen, setTranslationOpen] = useState(false);
     const [typographyOpen, setTypographyOpen] = useState(false);
     const [outlineOpen, setOutlineOpen] = useState(false);
@@ -649,6 +658,7 @@ export default function Reader({
     const [noteProcessing, setNoteProcessing] = useState(false);
     const [noteError, setNoteError] = useState<string>();
     const editionPreferencesRef = useRef<HTMLDivElement>(null);
+    const readerToolsRef = useRef<HTMLDivElement>(null);
     const translationRef = useRef<HTMLDivElement>(null);
     const typographyRef = useRef<HTMLDivElement>(null);
     const outlineRef = useRef<HTMLDivElement>(null);
@@ -718,6 +728,7 @@ export default function Reader({
     useEffect(() => {
         if (
             !editionPreferencesOpen &&
+            !readerToolsOpen &&
             !translationOpen &&
             !typographyOpen &&
             !outlineOpen &&
@@ -740,6 +751,7 @@ export default function Reader({
                 return;
             }
             setEditionPreferencesOpen(false);
+            setReaderToolsOpen(false);
             setTranslationOpen(false);
             setTypographyOpen(false);
             setOutlineOpen(false);
@@ -758,6 +770,9 @@ export default function Reader({
                 !editionPreferencesRef.current?.contains(target)
             ) {
                 setEditionPreferencesOpen(false);
+            }
+            if (readerToolsOpen && !readerToolsRef.current?.contains(target)) {
+                setReaderToolsOpen(false);
             }
             if (translationOpen && !translationRef.current?.contains(target)) {
                 setTranslationOpen(false);
@@ -809,6 +824,7 @@ export default function Reader({
         noteExpanded,
         noteReferenceOpen,
         outlineOpen,
+        readerToolsOpen,
         typographyOpen,
         translationOpen,
         wordStudyPreview,
@@ -1621,6 +1637,46 @@ export default function Reader({
             setBookmarkMode('list');
             setBookmarkOpen(true);
         }
+    };
+    const toggleOriginalLanguageTools = () => {
+        if (!auth.user) {
+            router.visit('/login');
+            return;
+        }
+        if (originalLanguageToolsSaving) return;
+
+        const enabled = !originalLanguageToolsEnabled;
+        setOriginalLanguageToolsEnabled(enabled);
+        router.patch(
+            '/settings/original-language-tools',
+            { enabled },
+            {
+                preserveScroll: true,
+                onStart: () => setOriginalLanguageToolsSaving(true),
+                onError: () => setOriginalLanguageToolsEnabled(!enabled),
+                onFinish: () => setOriginalLanguageToolsSaving(false),
+            },
+        );
+    };
+    const toggleRedLetterWords = () => {
+        if (!auth.user) {
+            router.visit('/login');
+            return;
+        }
+        if (redLetterWordsSaving) return;
+
+        const enabled = !redLetterWordsEnabled;
+        setRedLetterWordsEnabled(enabled);
+        router.patch(
+            '/settings/red-letter-words',
+            { enabled },
+            {
+                preserveScroll: true,
+                onStart: () => setRedLetterWordsSaving(true),
+                onError: () => setRedLetterWordsEnabled(!enabled),
+                onFinish: () => setRedLetterWordsSaving(false),
+            },
+        );
     };
     const saveBookmark = () => {
         const data = {
@@ -2442,7 +2498,9 @@ export default function Reader({
                 <main
                     ref={readerMainRef}
                     data-reader-main
-                    data-red-letter-words={redLetterWords ? 'true' : undefined}
+                    data-red-letter-words={
+                        redLetterWordsEnabled ? 'true' : undefined
+                    }
                     className={`relative z-20 -mt-7 min-h-screen rounded-t-[2rem] shadow-[0_-8px_30px_rgba(62,49,30,0.06)] lg:rounded-t-[1.8rem] ${readerSurface}`}
                     style={
                         {
@@ -2975,7 +3033,7 @@ export default function Reader({
                                                     <Highlighter className="size-5" />
                                                 )}
                                                 {highlights.length > 0 && (
-                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full bg-[var(--reader-accent)] font-sans text-[0.62rem] font-bold text-white">
+                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full border border-[#f7f3eb] bg-[#a64f24] font-sans text-[0.62rem] font-bold text-white shadow-sm">
                                                         {highlights.length}
                                                     </span>
                                                 )}
@@ -3212,7 +3270,7 @@ export default function Reader({
                                                     className={`size-5 ${bookmarks.length ? 'fill-current' : ''}`}
                                                 />
                                                 {bookmarks.length > 1 && (
-                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full bg-[var(--reader-accent)] font-sans text-[0.62rem] font-bold text-white">
+                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full border border-[#f7f3eb] bg-[#a64f24] font-sans text-[0.62rem] font-bold text-white shadow-sm">
                                                         {bookmarks.length}
                                                     </span>
                                                 )}
@@ -3545,6 +3603,139 @@ export default function Reader({
                                         </div>,
                                         window.document.body,
                                     )}
+                                {(edition.capabilities.originalLanguageTools ||
+                                    edition.capabilities.redLetterWords) &&
+                                    typeof window !== 'undefined' &&
+                                    createPortal(
+                                        <div
+                                            ref={readerToolsRef}
+                                            className="fixed top-2.5 left-[12.5rem] z-40 lg:left-[28rem]"
+                                        >
+                                            <button
+                                                type="button"
+                                                aria-label="Translation tools settings"
+                                                aria-expanded={readerToolsOpen}
+                                                onClick={() => {
+                                                    setReaderToolsOpen(
+                                                        (open) => !open,
+                                                    );
+                                                    setEditionPreferencesOpen(
+                                                        false,
+                                                    );
+                                                    setTranslationOpen(false);
+                                                    setTypographyOpen(false);
+                                                    setOutlineOpen(false);
+                                                    setHighlightOpen(false);
+                                                    setBookmarkOpen(false);
+                                                }}
+                                                className={`grid size-10 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] ${readerToolsOpen ? 'border-[#c9b69e] bg-[#eee4d6] text-stone-950' : 'border-transparent text-stone-800 hover:bg-black/6'}`}
+                                            >
+                                                <Settings className="size-5" />
+                                            </button>
+
+                                            {readerToolsOpen && (
+                                                <section
+                                                    aria-labelledby="translation-tools-title"
+                                                    className="absolute top-12 left-0 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-stone-200 bg-[#fffdf9] font-sans text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.22)]"
+                                                >
+                                                    <div className="border-b border-stone-200 px-5 py-4">
+                                                        <h2
+                                                            id="translation-tools-title"
+                                                            className="font-serif text-xl font-semibold"
+                                                        >
+                                                            Translation tools
+                                                        </h2>
+                                                        <p className="mt-1 text-xs leading-5 text-stone-500">
+                                                            Features available
+                                                            in {edition.name}
+                                                        </p>
+                                                    </div>
+                                                    <div className="grid gap-1 p-2">
+                                                        {edition.capabilities
+                                                            .originalLanguageTools && (
+                                                            <button
+                                                                type="button"
+                                                                role="switch"
+                                                                aria-checked={
+                                                                    originalLanguageToolsEnabled
+                                                                }
+                                                                disabled={
+                                                                    originalLanguageToolsSaving
+                                                                }
+                                                                onClick={
+                                                                    toggleOriginalLanguageTools
+                                                                }
+                                                                className="flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2 text-left transition hover:bg-[#f4eadc] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36] disabled:cursor-wait disabled:opacity-60"
+                                                            >
+                                                                <span className="min-w-0 flex-1">
+                                                                    <span className="block font-serif text-sm font-semibold">
+                                                                        Original-language
+                                                                        tools
+                                                                    </span>
+                                                                    <span className="mt-0.5 block text-xs leading-4 text-stone-500">
+                                                                        Explore
+                                                                        Hebrew
+                                                                        and
+                                                                        Greek
+                                                                        word
+                                                                        data.
+                                                                    </span>
+                                                                </span>
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    className={`relative h-7 w-12 shrink-0 rounded-full border transition ${originalLanguageToolsEnabled ? 'border-[#704827] bg-[#805a36]' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
+                                                                >
+                                                                    <span
+                                                                        className={`absolute top-1/2 left-0.5 size-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform ${originalLanguageToolsEnabled ? 'translate-x-[1.375rem]' : 'translate-x-0'}`}
+                                                                    />
+                                                                </span>
+                                                            </button>
+                                                        )}
+                                                        {edition.capabilities
+                                                            .redLetterWords && (
+                                                            <button
+                                                                type="button"
+                                                                role="switch"
+                                                                aria-checked={
+                                                                    redLetterWordsEnabled
+                                                                }
+                                                                disabled={
+                                                                    redLetterWordsSaving
+                                                                }
+                                                                onClick={
+                                                                    toggleRedLetterWords
+                                                                }
+                                                                className="flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2 text-left transition hover:bg-[#f4eadc] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#a33a32] disabled:cursor-wait disabled:opacity-60"
+                                                            >
+                                                                <span className="min-w-0 flex-1">
+                                                                    <span className="block font-serif text-sm font-semibold">
+                                                                        Words of
+                                                                        Jesus
+                                                                    </span>
+                                                                    <span className="mt-0.5 block text-xs leading-4 text-stone-500">
+                                                                        Show
+                                                                        tagged
+                                                                        words of
+                                                                        Jesus in
+                                                                        red.
+                                                                    </span>
+                                                                </span>
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    className={`relative h-7 w-12 shrink-0 rounded-full border transition ${redLetterWordsEnabled ? 'border-[#8f302b] bg-[#a33a32]' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
+                                                                >
+                                                                    <span
+                                                                        className={`absolute top-1/2 left-0.5 size-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform ${redLetterWordsEnabled ? 'translate-x-[1.375rem]' : 'translate-x-0'}`}
+                                                                    />
+                                                                </span>
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </section>
+                                            )}
+                                        </div>,
+                                        window.document.body,
+                                    )}
                             </div>
                         </div>
 
@@ -3838,7 +4029,7 @@ export default function Reader({
                                                                             ? renderStyledVerseContent(
                                                                                   row.primary,
                                                                                   openFootnote,
-                                                                                  originalLanguageTools &&
+                                                                                  originalLanguageToolsEnabled &&
                                                                                       edition.slug ===
                                                                                           'webp'
                                                                                       ? openWordStudy
@@ -3904,7 +4095,7 @@ export default function Reader({
                                                                             ? renderStyledVerseContent(
                                                                                   row.secondary,
                                                                                   openFootnote,
-                                                                                  originalLanguageTools &&
+                                                                                  originalLanguageToolsEnabled &&
                                                                                       comparison
                                                                                           .edition
                                                                                           .slug ===
@@ -3983,7 +4174,7 @@ export default function Reader({
                                                     item.content,
                                                     item.segments,
                                                     openFootnote,
-                                                    originalLanguageTools &&
+                                                    originalLanguageToolsEnabled &&
                                                         edition.slug === 'webp'
                                                         ? openWordStudy
                                                         : undefined,
@@ -4024,7 +4215,7 @@ export default function Reader({
                                                     {renderStyledVerseContent(
                                                         item,
                                                         openFootnote,
-                                                        originalLanguageTools &&
+                                                        originalLanguageToolsEnabled &&
                                                             edition.slug ===
                                                                 'webp'
                                                             ? openWordStudy
