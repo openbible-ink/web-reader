@@ -30,6 +30,10 @@ class EndToEndSeeder extends Seeder
             'attribution' => 'Open English Bible',
             'source_format' => 'usfm',
             'variant_profile' => 'oeb',
+            'capabilities' => [
+                'original_language_tools' => false,
+                'red_letter_words' => true,
+            ],
         ]);
 
         foreach (File::glob(public_path('bibles/oeb/*.usfm.db')) as $path) {
@@ -64,6 +68,7 @@ class EndToEndSeeder extends Seeder
 
         $webSourcePath = public_path('bibles/webp/43-JHN.usfm');
         if (File::exists($webSourcePath)) {
+            $webSource = File::get($webSourcePath);
             $web = BibleEdition::query()->create([
                 'slug' => 'webp',
                 'name' => 'World English Bible, Protestant Edition',
@@ -71,8 +76,11 @@ class EndToEndSeeder extends Seeder
                 'language' => 'en',
                 'licence' => 'Public Domain',
                 'source_format' => 'usfm',
+                'capabilities' => [
+                    'original_language_tools' => str_contains($webSource, 'strong="'),
+                    'red_letter_words' => str_contains($webSource, '\\wj'),
+                ],
             ]);
-            $webSource = File::get($webSourcePath);
             preg_match_all('/^\\\\c\s+([0-9]+)/m', $webSource, $webChapters);
             $webChapterNumbers = array_map('intval', $webChapters[1]);
             if ($webChapterNumbers === []) {

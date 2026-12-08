@@ -21,6 +21,10 @@ class RedLetterWordsTest extends TestCase
             'abbreviation' => 'OEB',
             'language' => 'en',
             'source_format' => 'usfm',
+            'capabilities' => [
+                'original_language_tools' => false,
+                'red_letter_words' => true,
+            ],
         ]);
         $edition->books()->create([
             'book_code' => 'JHN',
@@ -43,6 +47,7 @@ class RedLetterWordsTest extends TestCase
 
         $this->get(route('reader.show', ['book' => 'JHN', 'chapter' => '1']))
             ->assertInertia(fn (Assert $page) => $page
+                ->where('edition.capabilities.redLetterWords', true)
                 ->where('redLetterWords', true));
 
         $this->from('/dashboard#preferences')
@@ -50,5 +55,28 @@ class RedLetterWordsTest extends TestCase
             ->assertRedirect('/dashboard#preferences');
 
         $this->assertFalse($user->refresh()->red_letter_words);
+    }
+
+    public function test_red_letter_support_comes_from_edition_capabilities_not_its_slug(): void
+    {
+        $supported = BibleEdition::query()->create([
+            'slug' => 'custom-supported',
+            'name' => 'Custom Supported Edition',
+            'abbreviation' => 'CSE',
+            'language' => 'en',
+            'source_format' => 'usfm',
+            'capabilities' => ['red_letter_words' => true],
+        ]);
+        $unsupported = BibleEdition::query()->create([
+            'slug' => 'webp',
+            'name' => 'Edition Without Markers',
+            'abbreviation' => 'EWM',
+            'language' => 'en',
+            'source_format' => 'usfm',
+            'capabilities' => ['red_letter_words' => false],
+        ]);
+
+        $this->assertTrue($supported->supportsRedLetterWords());
+        $this->assertFalse($unsupported->supportsRedLetterWords());
     }
 }

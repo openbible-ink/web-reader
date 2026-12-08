@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $attribution
  * @property string $source_format
  * @property string|null $variant_profile
+ * @property array<string, bool>|null $capabilities
  * @property-read Collection<int, BibleBook> $books
  */
 class BibleEdition extends Model
@@ -32,7 +33,15 @@ class BibleEdition extends Model
         'attribution',
         'source_format',
         'variant_profile',
+        'capabilities',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'capabilities' => 'array',
+        ];
+    }
 
     public function getRouteKeyName(): string
     {
@@ -41,12 +50,12 @@ class BibleEdition extends Model
 
     public function supportsOriginalLanguageTools(): bool
     {
-        return $this->slug === 'webp';
+        return (bool) ($this->capabilities['original_language_tools'] ?? false);
     }
 
     public function supportsRedLetterWords(): bool
     {
-        return $this->slug === 'webp';
+        return (bool) ($this->capabilities['red_letter_words'] ?? false);
     }
 
     /** @return HasMany<BibleBook, $this> */

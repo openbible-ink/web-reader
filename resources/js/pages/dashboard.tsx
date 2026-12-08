@@ -8,7 +8,6 @@ import {
     FileText,
     Globe2,
     Highlighter,
-    Languages,
     LogOut,
     Pencil,
     Quote,
@@ -24,6 +23,25 @@ import { edit as editProfile } from '@/routes/profile';
 import CustomSelect from '@/components/custom-select';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import { getBookGradient } from '@/lib/book-gradients';
+
+function AlephIcon({ className = '' }: { className?: string }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={className}
+            aria-hidden="true"
+        >
+            <path d="M6.25 3.75 17.75 20.25" />
+            <path d="M17.75 3.75v3.4c0 1.72-.65 3.08-2.05 4.28l-2.62 2.25" />
+            <path d="M6.25 20.25v-3.4c0-1.72.65-3.08 2.05-4.28l2.62-2.25" />
+        </svg>
+    );
+}
 
 const savedTabs = [
     { label: 'Notes', slug: 'notes', icon: FileText },
@@ -907,7 +925,7 @@ export default function Dashboard({
                                         </button>
                                     </div>
                                     <div className="flex items-center gap-3 border-t border-[#e1d9ce] py-4">
-                                        <Languages className="size-6 shrink-0 stroke-[1.4] text-[#805a36]" />
+                                        <AlephIcon className="size-6 shrink-0 text-[#805a36]" />
                                         <div className="min-w-0 flex-1 font-serif">
                                             <p className="text-sm">
                                                 Original-language tools

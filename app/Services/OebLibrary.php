@@ -57,6 +57,7 @@ class OebLibrary
         $suppliedPositions = [];
         $incomplete = [];
         $appliedPatches = [];
+        $redLetterWords = false;
         $edition = $this->edition();
 
         foreach (File::glob(rtrim($sourceDirectory, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'*.usfm.db') as $sourcePath) {
@@ -75,6 +76,7 @@ class OebLibrary
             $source = File::get($sourcePath);
             $patched = $this->patcher->apply($filename, $source);
             $source = $patched['source'];
+            $redLetterWords = $redLetterWords || str_contains($source, '\\wj');
             array_push($appliedPatches, ...$patched['applied']);
             try {
                 $metadata = $this->metadata($source, $position);
@@ -104,6 +106,12 @@ class OebLibrary
         }
 
         $missing = array_diff_key(self::CANON, array_flip($suppliedPositions));
+        $edition->update([
+            'capabilities' => [
+                'original_language_tools' => false,
+                'red_letter_words' => $redLetterWords,
+            ],
+        ]);
 
         return [
             'imported' => count($importedPositions),

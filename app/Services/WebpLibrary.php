@@ -83,10 +83,18 @@ class WebpLibrary
         }
 
         uasort($books, fn (array $left, array $right): int => self::BOOKS[$left['code']]['position'] <=> self::BOOKS[$right['code']]['position']);
+        $capabilities = [
+            'original_language_tools' => collect($books)->contains(
+                fn (array $book): bool => str_contains($book['source'], 'strong="'),
+            ),
+            'red_letter_words' => collect($books)->contains(
+                fn (array $book): bool => str_contains($book['source'], '\\wj'),
+            ),
+        ];
         $destination = public_path('bibles/webp');
         File::ensureDirectoryExists($destination);
 
-        return DB::transaction(function () use ($books, $destination, $ignored): array {
+        return DB::transaction(function () use ($books, $capabilities, $destination, $ignored): array {
             $edition = BibleEdition::query()->updateOrCreate(
                 ['slug' => 'webp'],
                 [
@@ -97,6 +105,7 @@ class WebpLibrary
                     'attribution' => 'World English Bible, Public Domain. “World English Bible” is a trademark of eBible.org.',
                     'source_format' => 'usfm',
                     'variant_profile' => null,
+                    'capabilities' => $capabilities,
                 ],
             );
 
