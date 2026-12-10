@@ -113,8 +113,47 @@ class ReaderController extends Controller
             ]);
 
         $comparison = null;
+        $comparisonPassage = $request->string('compare_passage')->limit(32)->toString();
         $comparisonSlug = $request->string('compare')->toString();
-        if ($comparisonSlug !== '' && $comparisonSlug !== $edition->slug) {
+        if ($comparisonPassage !== '' && preg_match('/^([A-Za-z0-9]{3}):(\d{1,3})(?::(\d{1,3}[a-z]?)(?:-(\d{1,3}[a-z]?))?)?$/i', $comparisonPassage, $comparisonMatch)) {
+            $comparisonBook = BibleBook::query()
+                ->with('edition')
+                ->where('edition_id', $edition->id)
+                ->where('book_code', strtoupper($comparisonMatch[1]))
+                ->first();
+            $comparisonChapter = (int) $comparisonMatch[2];
+            $comparisonVerseStart = $comparisonMatch[3] ?? null;
+            $comparisonVerseEnd = $comparisonMatch[4] ?? $comparisonVerseStart;
+
+            if ($comparisonBook && $comparisonChapter >= 1 && $comparisonChapter <= $comparisonBook->chapter_count && ($comparisonVerseStart === null || (int) $comparisonVerseEnd >= (int) $comparisonVerseStart)) {
+                $comparisonLabel = $comparisonBook->name.' '.$comparisonChapter;
+                if ($comparisonVerseStart !== null) {
+                    $comparisonLabel .= ':'.$comparisonVerseStart.($comparisonVerseEnd !== $comparisonVerseStart ? '–'.$comparisonVerseEnd : '');
+                }
+                $comparison = [
+                    'mode' => 'passage',
+                    'label' => $comparisonLabel,
+                    'verseStart' => $comparisonVerseStart,
+                    'verseEnd' => $comparisonVerseEnd,
+                    'edition' => [
+                        'slug' => $edition->slug,
+                        'name' => $edition->name,
+                        'abbreviation' => $edition->abbreviation,
+                        'language' => $edition->language,
+                        'sourceFormat' => $edition->source_format,
+                        'variantProfile' => $edition->variant_profile,
+                    ],
+                    'book' => [
+                        'code' => $comparisonBook->book_code,
+                        'name' => $comparisonBook->name,
+                        'sourceUrl' => asset($comparisonBook->source_path),
+                        'chapterUrl' => $chapters->url($comparisonBook, $comparisonChapter),
+                        'initialDocument' => null,
+                    ],
+                    'chapter' => (string) $comparisonChapter,
+                ];
+            }
+        } elseif ($comparisonSlug !== '' && $comparisonSlug !== $edition->slug) {
             $comparisonBook = BibleBook::query()
                 ->with('edition')
                 ->where('book_code', $book->book_code)
@@ -123,6 +162,10 @@ class ReaderController extends Controller
 
             if ($comparisonBook && (int) $chapter <= $comparisonBook->chapter_count) {
                 $comparison = [
+                    'mode' => 'translation',
+                    'label' => $comparisonBook->name.' '.$chapter,
+                    'verseStart' => null,
+                    'verseEnd' => null,
                     'edition' => [
                         'slug' => $comparisonBook->edition->slug,
                         'name' => $comparisonBook->edition->name,
@@ -133,10 +176,12 @@ class ReaderController extends Controller
                     ],
                     'book' => [
                         'code' => $comparisonBook->book_code,
+                        'name' => $comparisonBook->name,
                         'sourceUrl' => asset($comparisonBook->source_path),
                         'chapterUrl' => $chapters->url($comparisonBook, $chapter),
-                        'initialDocument' => $chapters->payload($comparisonBook, $chapter)['document'] ?? null,
+                        'initialDocument' => null,
                     ],
+                    'chapter' => $chapter,
                 ];
             }
         }

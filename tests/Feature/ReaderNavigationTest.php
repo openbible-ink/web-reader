@@ -183,9 +183,41 @@ class ReaderNavigationTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('edition.slug', 'oeb')
+                ->where('comparison.mode', 'translation')
                 ->where('comparison.edition.slug', 'webp')
+                ->where('comparison.chapter', '1')
                 ->where('comparison.book.sourceUrl', url('/webp-john.usfm'))
                 ->where('comparison.book.chapterUrl', fn (string $url) => str_contains($url, '/api/v1/editions/webp/books/JHN/chapters/1?v=')));
+    }
+
+    public function test_reader_can_compare_two_passages_in_the_same_translation(): void
+    {
+        $oeb = BibleEdition::query()->create([
+            'slug' => 'oeb', 'name' => 'Open English Bible', 'abbreviation' => 'OEB',
+            'language' => 'en', 'source_format' => 'usfm',
+        ]);
+        $oeb->books()->create([
+            'book_code' => 'JHN', 'name' => 'John',
+            'source_path' => '/oeb-john.usfm', 'chapter_count' => 21,
+        ]);
+        $oeb->books()->create([
+            'book_code' => 'GEN', 'name' => 'Genesis',
+            'source_path' => '/oeb-genesis.usfm', 'chapter_count' => 50,
+        ]);
+
+        $this->get(route('reader.show', [
+            'book' => 'JHN',
+            'chapter' => '1',
+            'compare_passage' => 'GEN:1',
+        ]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('comparison.mode', 'passage')
+                ->where('comparison.edition.slug', 'oeb')
+                ->where('comparison.book.code', 'GEN')
+                ->where('comparison.book.name', 'Genesis')
+                ->where('comparison.chapter', '1')
+                ->where('comparison.book.chapterUrl', fn (string $url) => str_contains($url, '/api/v1/editions/oeb/books/GEN/chapters/1?v=')));
     }
 
     public function test_user_can_explicitly_change_their_default_translation(): void

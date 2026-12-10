@@ -65,8 +65,8 @@ test('compares two translations in verse-aligned reader rows', async ({
 }) => {
     await page.goto('/read/JHN/1');
 
-    await page.getByRole('button', { name: /Translation OEB:/ }).click();
-    await page.getByRole('button', { name: 'WEB', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare passages' }).click();
+    await page.getByRole('button', { name: /World English Bible/i }).click();
 
     await expect(page).toHaveURL(/\/read\/JHN\/1\?compare=webp/);
     await expect(page.getByLabel('Compared translations')).toContainText(
@@ -75,12 +75,67 @@ test('compares two translations in verse-aligned reader rows', async ({
     await expect(page.getByLabel('Compared translations')).toContainText(
         'World English Bible',
     );
-    await expect(
-        page.getByRole('button', {
-            name: /WEB: Close World English Bible.*comparison/i,
-        }),
-    ).toBeVisible();
     await expect(page.locator('[data-verse-number="1"]')).toHaveCount(2);
+    const primaryVerse = page.locator(
+        '[data-verse-number="1"][data-edition="oeb"]',
+    );
+    const comparisonVerse = page.locator(
+        '[data-verse-number="1"][data-edition="webp"]',
+    );
+    const linkedVerseWidth = await primaryVerse.evaluate(
+        (verse) => verse.getBoundingClientRect().width,
+    );
+    const linkedComparisonVerseWidth = await comparisonVerse.evaluate(
+        (verse) => verse.getBoundingClientRect().width,
+    );
+
+    await page.evaluate(() => {
+        const reader =
+            document.querySelector<HTMLElement>('[data-reader-main]');
+        window.scrollTo({ top: (reader?.offsetTop ?? 0) - 60 + 240 });
+    });
+
+    await page.getByRole('button', { name: 'Unlink column scrolling' }).click();
+    const primaryPane = page.locator('[data-comparison-scroll-pane="primary"]');
+    const comparisonPane = page.locator(
+        '[data-comparison-scroll-pane="comparison"]',
+    );
+    await expect(primaryPane).toBeVisible();
+    await expect(comparisonPane).toBeVisible();
+    await expect(
+        page.locator('[data-comparison-chapter-number]'),
+    ).toContainText('1');
+    await expect
+        .poll(() =>
+            primaryVerse.evaluate(
+                (verse) => verse.getBoundingClientRect().width,
+            ),
+        )
+        .toBeCloseTo(linkedVerseWidth, 0);
+    await expect
+        .poll(() =>
+            comparisonVerse.evaluate(
+                (verse) => verse.getBoundingClientRect().width,
+            ),
+        )
+        .toBeCloseTo(linkedComparisonVerseWidth, 0);
+    await expect
+        .poll(() => primaryPane.evaluate((pane) => pane.scrollTop))
+        .toBeGreaterThan(200);
+    const comparisonScrollTop = await comparisonPane.evaluate(
+        (pane) => pane.scrollTop,
+    );
+    await primaryPane.evaluate((pane) => {
+        pane.scrollTop += 250;
+    });
+    await expect
+        .poll(() => comparisonPane.evaluate((pane) => pane.scrollTop))
+        .toBe(comparisonScrollTop);
+    await expect
+        .poll(() => primaryPane.evaluate((pane) => pane.scrollTop))
+        .toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Link column scrolling' }).click();
+    await expect(primaryPane).toHaveCount(0);
 
     await page
         .getByRole('button', {
@@ -93,9 +148,75 @@ test('compares two translations in verse-aligned reader rows', async ({
         page.getByRole('button', { name: /Translation WEB:/ }),
     ).toBeVisible();
 
-    await page.getByRole('button', { name: 'Next chapter' }).click();
-    await expect(page).toHaveURL(/\/read\/JHN\/2/);
+    await expect(
+        page.getByRole('button', { name: 'Next chapter' }),
+    ).toBeDisabled();
+    await expect(
+        page.getByRole('button', { name: /Chapter: John 1/ }),
+    ).toBeDisabled();
+
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(page).toHaveURL(/\/read\/JHN\/1/);
     await expect(page).toHaveURL(/translation=webp/);
     await expect(page).toHaveURL(/compare=oeb/);
-    await expect(page.locator('[data-verse-number="1"]')).toHaveCount(2);
+});
+
+test('compares two passages in the active translation', async ({ page }) => {
+    await page.goto('/read/MAT/6?verses=33-34');
+
+    await page.getByRole('button', { name: 'Compare passages' }).click();
+    await page.getByRole('button', { name: 'Passage', exact: true }).click();
+    await page.getByPlaceholder('Genesis 1').fill('luke 2');
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+
+    await expect(page).toHaveURL(/compare_passage=LUK%3A2/);
+    await expect(page.getByLabel('Compared passages')).toContainText(
+        'Matthew 6',
+    );
+    await expect(page.getByLabel('Compared passages')).toContainText('Luke 2');
+    const primaryPane = page.locator('[data-comparison-scroll-pane="primary"]');
+    const comparisonPane = page.locator(
+        '[data-comparison-scroll-pane="comparison"]',
+    );
+    await expect(primaryPane.locator('[data-verse-number]')).toHaveCount(2);
+    await expect(primaryPane.locator('[data-verse-number="33"]')).toBeVisible();
+    await expect(primaryPane.locator('[data-verse-number="34"]')).toBeVisible();
+    await expect(primaryPane.locator('[data-verse-number="1"]')).toHaveCount(0);
+    await expect(
+        comparisonPane.locator('[data-verse-number="1"]'),
+    ).toBeVisible();
+    await expect(
+        page.getByRole('button', {
+            name: 'Passage comparisons scroll independently',
+        }),
+    ).toBeDisabled();
+    await expect(
+        page.getByRole('button', { name: 'Close comparison' }),
+    ).toBeVisible();
+    await expect
+        .poll(() =>
+            page
+                .locator('[data-reader-main]')
+                .evaluate((reader) => reader.getBoundingClientRect().top),
+        )
+        .toBeGreaterThan(58);
+    await expect
+        .poll(() =>
+            page
+                .locator('[data-reader-main]')
+                .evaluate((reader) => reader.getBoundingClientRect().top),
+        )
+        .toBeLessThan(62);
+
+    await page
+        .getByRole('button', { name: /Swap passages: show Luke 2 first/i })
+        .click();
+    await expect(page).toHaveURL(/\/read\/LUK\/2/);
+    await expect(page).toHaveURL(/compare_passage=MAT%3A6/);
+
+    await page.getByRole('button', { name: 'Close comparison' }).click();
+    await expect(page).not.toHaveURL(/compare_passage=/);
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeLessThan(2);
 });

@@ -175,6 +175,10 @@ export interface ReaderProps {
     redLetterWords: boolean;
     originalLanguageTools: boolean;
     comparison?: {
+        mode: 'translation' | 'passage';
+        label: string;
+        verseStart?: string | null;
+        verseEnd?: string | null;
         edition: {
             slug: string;
             name: string;
@@ -185,10 +189,12 @@ export interface ReaderProps {
         };
         book: {
             code: string;
+            name: string;
             sourceUrl: string;
             chapterUrl: string;
             initialDocument?: BibleDocument | null;
         };
+        chapter: string;
     } | null;
     libraryBooks: Array<{
         code: string;
