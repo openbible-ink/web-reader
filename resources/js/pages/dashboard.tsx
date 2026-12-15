@@ -16,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useReaderPreferences } from '@/features/reader/use-reader-preferences';
+import AppearanceTabs from '@/components/appearance-tabs';
 import { logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import CustomSelect from '@/components/custom-select';
@@ -183,8 +184,7 @@ export default function Dashboard({
     recentPassageCount,
 }: DashboardProps) {
     const { auth } = usePage().props;
-    const { appearance, resolvedAppearance, updateAppearance } =
-        useAppearance();
+    const { appearance, resolvedAppearance } = useAppearance();
     const { typography, updateTypography } =
         useReaderPreferences(defaultEditionSlug);
     const [savedItemsLoading, setSavedItemsLoading] = useState(false);
@@ -944,31 +944,7 @@ export default function Dashboard({
                                             <Settings2 className="size-6 stroke-[1.4]" />
                                             <div className="min-w-0 flex-1 font-serif">
                                                 <p className="text-sm">Theme</p>
-                                                <CustomSelect
-                                                    label="Site theme"
-                                                    value={appearance}
-                                                    options={[
-                                                        {
-                                                            value: 'system',
-                                                            label: 'System',
-                                                        },
-                                                        {
-                                                            value: 'light',
-                                                            label: 'Light',
-                                                        },
-                                                        {
-                                                            value: 'dark',
-                                                            label: 'Dark',
-                                                        },
-                                                    ]}
-                                                    onChange={(value) =>
-                                                        updateAppearance(
-                                                            value as typeof appearance,
-                                                        )
-                                                    }
-                                                    className="mt-1"
-                                                    triggerClassName="!border-0 !bg-transparent !p-0 !text-xs !text-[var(--ob-muted)] !shadow-none focus-visible:!ring-0"
-                                                />
+                                                <AppearanceTabs className="mt-2" />
                                             </div>
                                         </div>
                                     </div>

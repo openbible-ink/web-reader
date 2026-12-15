@@ -2917,10 +2917,10 @@ export default function Reader({
                 {comparisonSwapStyles && <style>{comparisonSwapStyles}</style>}
             </Head>
             <div
-                className={`min-h-screen lg:pl-[15rem] ${typography.theme === 'dark' ? 'bg-[#141512] text-stone-100' : 'bg-[#eee9df] text-[#25221e]'}`}
+                className={`min-h-screen lg:pl-(--ob-nav-width) ${typography.theme === 'dark' ? 'bg-[#141512] text-stone-100' : 'bg-[#eee9df] text-[#25221e]'}`}
             >
                 <aside
-                    className={`fixed inset-y-0 left-0 z-40 hidden w-[15rem] border-r lg:block ${typography.theme === 'dark' ? 'border-white/12' : 'border-stone-200'}`}
+                    className={`fixed inset-y-0 left-0 z-40 hidden w-(--ob-nav-width) border-r lg:block ${typography.theme === 'dark' ? 'border-white/12' : 'border-stone-200'}`}
                 >
                     <ReaderLibrary
                         activeBookCode={book.code}
@@ -2930,7 +2930,7 @@ export default function Reader({
                 </aside>
 
                 <header
-                    className={`fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-[15rem] lg:px-12 ${typography.theme === 'dark' ? 'border-white/12 bg-[#191a17]' : 'border-stone-200/70 bg-[#f7f3eb]'}`}
+                    className={`fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-(--ob-nav-width) lg:px-12 ${typography.theme === 'dark' ? 'border-white/12 bg-[#191a17]' : 'border-stone-200/70 bg-[#f7f3eb]'}`}
                 >
                     <div
                         className={`flex items-center gap-5 ${typography.theme === 'dark' ? 'text-stone-100' : 'text-stone-950'}`}

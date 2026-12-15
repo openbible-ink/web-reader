@@ -116,7 +116,7 @@ export default function SavedItemsPageShell({
 
     return (
         <div className="ob-theme min-h-svh bg-[var(--ob-page)] text-[var(--ob-ink)] dark:bg-[#191916] dark:text-stone-100">
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-[184px] border-r border-[#ddd5c9] dark:border-stone-700 lg:block">
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--ob-nav-width) border-r border-[#ddd5c9] dark:border-stone-700 lg:block">
                 <SavedItemsNavigation active={active} />
             </aside>
 
@@ -145,7 +145,7 @@ export default function SavedItemsPageShell({
                 </div>
             )}
 
-            <div className="lg:pl-[184px]">
+            <div className="lg:pl-(--ob-nav-width)">
                 <header className="flex h-20 items-center justify-between border-b border-[#ddd4c7] bg-[#faf7f0] px-5 dark:border-stone-700 dark:bg-[#22221e] sm:px-8 lg:hidden">
                     <button
                         type="button"

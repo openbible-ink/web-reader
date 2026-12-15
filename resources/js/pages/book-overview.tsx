@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import { getBookGradient } from '@/lib/book-gradients';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
@@ -30,12 +30,11 @@ export default function BookOverview({
     book,
     canonicalUrl,
 }: BookOverviewProps) {
-    const [selectionStep, setSelectionStep] = useState<'chapter' | 'verse'>(
-        'chapter',
-    );
     const [selectedChapter, setSelectedChapter] = useState(1);
     const [selectedVerse, setSelectedVerse] = useState(1);
     const [openingReader, setOpeningReader] = useState(false);
+    const chapterGridRef = useRef<HTMLDivElement>(null);
+    const verseGridRef = useRef<HTMLDivElement>(null);
     const metadata = getCanonicalBookMetadata(book.code);
     const gradient = getBookGradient(book.code);
     const visualStyle = metadata.artworkUrl
@@ -112,7 +111,6 @@ export default function BookOverview({
     const chooseChapter = (chapter: number) => {
         setSelectedChapter(chapter);
         setSelectedVerse(1);
-        setSelectionStep('verse');
     };
     const finishReadingTransition = () => {
         delete window.document.documentElement.dataset.bookReadingTransition;
@@ -128,6 +126,49 @@ export default function BookOverview({
     useEffect(() => {
         void loadScriptureChapter(book.firstChapterUrl).catch(() => undefined);
     }, [book.firstChapterUrl]);
+    useEffect(() => {
+        const verseGrid = verseGridRef.current;
+
+        if (!verseGrid) return;
+
+        const handOverscrollToChapters = (event: WheelEvent) => {
+            const chapterGrid = chapterGridRef.current;
+
+            if (!chapterGrid || event.deltaY === 0) return;
+
+            const tolerance = 1;
+            const verseAtStart = verseGrid.scrollTop <= tolerance;
+            const verseAtEnd =
+                verseGrid.scrollTop + verseGrid.clientHeight >=
+                verseGrid.scrollHeight - tolerance;
+            const leavingVerseGrid =
+                (event.deltaY < 0 && verseAtStart) ||
+                (event.deltaY > 0 && verseAtEnd);
+
+            if (!leavingVerseGrid) return;
+
+            const chapterAtStart = chapterGrid.scrollTop <= tolerance;
+            const chapterAtEnd =
+                chapterGrid.scrollTop + chapterGrid.clientHeight >=
+                chapterGrid.scrollHeight - tolerance;
+            const chaptersCanScroll =
+                (event.deltaY < 0 && !chapterAtStart) ||
+                (event.deltaY > 0 && !chapterAtEnd);
+
+            if (!chaptersCanScroll) return;
+
+            event.preventDefault();
+            chapterGrid.scrollTop += event.deltaY;
+        };
+
+        verseGrid.addEventListener('wheel', handOverscrollToChapters, {
+            passive: false,
+        });
+
+        return () => {
+            verseGrid.removeEventListener('wheel', handOverscrollToChapters);
+        };
+    }, []);
     const openReader = (verse = selectedVerse) => {
         if (openingReader) return;
 
@@ -146,7 +187,6 @@ export default function BookOverview({
         setSelectedVerse(verse);
         if (verse !== 1) openReader(verse);
     };
-
     return (
         <>
             <Head title={title}>
@@ -259,88 +299,86 @@ export default function BookOverview({
                                 {metadata.description}
                             </p>
 
-                            <div className="mt-9 rounded-[1.5rem] border border-white/35 bg-[var(--ob-panel)]/92 p-6 text-[var(--ob-ink)] shadow-[0_18px_45px_-30px_rgba(0,0,0,0.75)] backdrop-blur-md sm:p-8">
-                                {selectionStep === 'chapter' ? (
-                                    <section aria-labelledby="chapter-picker-heading">
-                                        <h2
-                                            id="chapter-picker-heading"
-                                            className="font-serif text-xl font-semibold"
-                                        >
-                                            Chapter
-                                        </h2>
-                                        <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-10">
-                                            {chapterNumbers.map((chapter) => (
-                                                <button
-                                                    key={chapter}
-                                                    type="button"
-                                                    aria-pressed={
-                                                        selectedChapter ===
-                                                        chapter
-                                                    }
-                                                    onClick={() =>
-                                                        chooseChapter(chapter)
-                                                    }
-                                                    className={`grid aspect-square w-full cursor-pointer place-items-center rounded-lg font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none ${selectedChapter === chapter ? 'bg-[#a95624] text-white shadow-sm' : 'bg-[var(--ob-soft)] text-stone-800 hover:bg-[#d9c5ad]'}`}
-                                                >
-                                                    {chapter}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </section>
-                                ) : (
-                                    <section aria-labelledby="verse-picker-heading">
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                type="button"
-                                                aria-label="Return to chapter selection"
-                                                onClick={() =>
-                                                    setSelectionStep('chapter')
-                                                }
-                                                className="grid size-8 cursor-pointer place-items-center rounded-full text-stone-600 transition hover:bg-[var(--ob-soft)] hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none"
-                                            >
-                                                <ArrowLeft className="size-4" />
-                                            </button>
-                                            <h2
-                                                id="verse-picker-heading"
-                                                className="font-serif text-xl font-semibold"
-                                            >
-                                                Verse
-                                            </h2>
-                                        </div>
-                                        <div className="mt-4 grid max-h-[18.5rem] grid-cols-6 gap-2 overflow-y-auto pe-1 pb-1 sm:grid-cols-10">
-                                            {verseNumbers.map((verse) => (
-                                                <button
-                                                    key={verse}
-                                                    type="button"
-                                                    aria-pressed={
-                                                        selectedVerse === verse
-                                                    }
-                                                    disabled={openingReader}
-                                                    onClick={() =>
-                                                        chooseVerse(verse)
-                                                    }
-                                                    className={`grid aspect-square w-full cursor-pointer place-items-center rounded-lg font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none disabled:cursor-wait disabled:opacity-70 ${selectedVerse === verse ? 'bg-[#a95624] text-white shadow-sm' : 'bg-[var(--ob-soft)] text-stone-800 hover:bg-[#d9c5ad]'}`}
-                                                >
-                                                    {verse}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </section>
-                                )}
-                                <button
-                                    type="button"
-                                    disabled={openingReader}
-                                    onClick={() => openReader()}
-                                    onMouseEnter={preloadReader}
-                                    onFocus={preloadReader}
-                                    className="mt-8 inline-flex cursor-pointer items-center gap-3 rounded-full bg-stone-950 px-5 py-3 text-sm font-medium text-white transition hover:bg-[#9f5428] focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-75"
+                            <div className="mt-9 grid h-[22rem] grid-cols-[6.5rem_minmax(0,1fr)] gap-5 overflow-hidden rounded-[1.5rem] border border-black/15 bg-[#f3eee6]/92 p-5 text-[#29251f] shadow-[0_18px_45px_-30px_rgba(0,0,0,0.55)] backdrop-blur-md sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 dark:border-white/30 dark:bg-black/55 dark:text-[#fffaf1] dark:shadow-[0_18px_45px_-30px_rgba(0,0,0,0.85)]">
+                                <section
+                                    aria-labelledby="chapter-picker-heading"
+                                    className="flex min-h-0 flex-col"
                                 >
-                                    {openingReader
-                                        ? 'Opening reader…'
-                                        : `${book.name} ${selectedChapter}:${selectedVerse}`}
-                                    <ArrowRight className="size-4" />
-                                </button>
+                                    <h2
+                                        id="chapter-picker-heading"
+                                        className="font-serif text-lg font-semibold"
+                                    >
+                                        Chapter
+                                    </h2>
+                                    <div
+                                        ref={chapterGridRef}
+                                        className="mt-4 grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto pe-1 pb-1 [overscroll-behavior-y:chain] [scrollbar-color:rgba(45,39,32,0.3)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:rgba(255,255,255,0.28)_transparent]"
+                                    >
+                                        {chapterNumbers.map((chapter) => (
+                                            <button
+                                                key={chapter}
+                                                type="button"
+                                                aria-pressed={
+                                                    selectedChapter === chapter
+                                                }
+                                                onClick={() =>
+                                                    chooseChapter(chapter)
+                                                }
+                                                className={`grid aspect-square w-full cursor-pointer place-items-center rounded-lg border font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#d7783f] focus-visible:outline-none ${selectedChapter === chapter ? 'border-[#b95b25] bg-[#b95b25] text-white shadow-sm' : 'border-black/10 bg-white/65 text-stone-800 hover:border-black/20 hover:bg-[#dfd0bd] dark:border-white/12 dark:bg-white/[0.07] dark:text-white/90 dark:hover:border-white/25 dark:hover:bg-white/[0.14]'}`}
+                                            >
+                                                {chapter}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </section>
+
+                                <section
+                                    aria-labelledby="verse-picker-heading"
+                                    className="flex min-h-0 flex-col overflow-hidden rounded-[1.15rem] border border-black/10 bg-white/50 p-5 dark:border-white/15 dark:bg-white/[0.09]"
+                                >
+                                    <h2
+                                        id="verse-picker-heading"
+                                        className="font-serif text-lg font-semibold"
+                                    >
+                                        Verse
+                                    </h2>
+                                    <div
+                                        ref={verseGridRef}
+                                        className="mt-4 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,2.5rem)] content-start gap-2 overflow-y-auto pe-1 pb-1 [overscroll-behavior-y:chain] [scrollbar-color:rgba(45,39,32,0.3)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:rgba(255,255,255,0.28)_transparent]"
+                                    >
+                                        {verseNumbers.map((verse) => (
+                                            <button
+                                                key={verse}
+                                                type="button"
+                                                aria-pressed={
+                                                    selectedVerse === verse
+                                                }
+                                                disabled={openingReader}
+                                                onClick={() =>
+                                                    chooseVerse(verse)
+                                                }
+                                                className={`grid size-10 cursor-pointer place-items-center rounded-lg border font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#d7783f] focus-visible:outline-none disabled:cursor-wait disabled:opacity-70 ${selectedVerse === verse ? 'border-[#b95b25] bg-[#b95b25] text-white shadow-sm' : 'border-black/10 bg-white/70 text-stone-800 hover:border-black/20 hover:bg-[#dfd0bd] dark:border-white/12 dark:bg-black/15 dark:text-white/90 dark:hover:border-white/25 dark:hover:bg-black/30'}`}
+                                            >
+                                                {verse}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </section>
                             </div>
+
+                            <button
+                                type="button"
+                                disabled={openingReader}
+                                onClick={() => openReader()}
+                                onMouseEnter={preloadReader}
+                                onFocus={preloadReader}
+                                className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-[1.15rem] border border-white/20 bg-black/75 px-5 py-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#9f5428] focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none disabled:cursor-wait disabled:opacity-75"
+                            >
+                                {openingReader
+                                    ? 'Opening reader…'
+                                    : `Read ${book.name} ${selectedChapter}:${selectedVerse}`}
+                                <ArrowRight className="size-4" />
+                            </button>
                         </div>
                     </section>
                 </main>

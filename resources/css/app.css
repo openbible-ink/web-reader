@@ -347,6 +347,7 @@ html[data-translation-swap='true'] {
 }
 
 :root {
+    --ob-nav-width: 15rem;
     --ob-page: #f4efe5;
     --ob-panel: #fffdf8;
     --ob-soft: #faf6ef;
