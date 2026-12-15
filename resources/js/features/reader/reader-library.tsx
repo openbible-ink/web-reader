@@ -29,17 +29,17 @@ function DashboardIcon({
     );
 }
 
-export function ReaderBrand() {
+export function ReaderBrand({ dark = false }: { dark?: boolean }) {
     return (
         <Link
             href="/dashboard"
-            className="flex items-center gap-3 rounded-md text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a95624]"
+            className={`flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a95624] ${dark ? 'text-stone-100' : 'text-stone-950'}`}
         >
             <img
                 src="/images/brand/open-bible-mark-dark-128.png"
                 alt=""
                 aria-hidden="true"
-                className="size-8 object-contain"
+                className={`size-8 object-contain ${dark ? 'invert' : ''}`}
                 width="32"
                 height="32"
             />
@@ -53,10 +53,12 @@ export function ReaderBrand() {
 export function ReaderLibrary({
     activeBookCode,
     books,
+    dark = false,
     close,
 }: {
     activeBookCode: string;
     books: ReaderProps['libraryBooks'];
+    dark?: boolean;
     close?: () => void;
 }) {
     const booksViewportRef = useRef<HTMLDivElement>(null);
@@ -103,9 +105,11 @@ export function ReaderLibrary({
     ] as const;
 
     return (
-        <div className="flex h-full flex-col bg-[#faf8f3]">
+        <div
+            className={`flex h-full flex-col ${dark ? 'bg-[#191a17] text-stone-100' : 'bg-[#faf8f3]'}`}
+        >
             <div className="flex items-center justify-between px-8 pt-7 pb-8">
-                <ReaderBrand />
+                <ReaderBrand dark={dark} />
                 {close && (
                     <button
                         type="button"
@@ -116,9 +120,11 @@ export function ReaderLibrary({
                     </button>
                 )}
             </div>
-            <nav className="px-5 font-serif text-[0.98rem] text-stone-700">
+            <nav
+                className={`px-5 font-serif text-[0.98rem] ${dark ? 'text-stone-300' : 'text-stone-700'}`}
+            >
                 {navItems.map(({ icon: Icon, label, ...item }) => {
-                    const className = `mb-1 flex w-full cursor-pointer items-center gap-4 rounded-r-xl border-l-2 px-5 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a95624] ${label === 'Read' ? 'border-[#b85f28] bg-[#f2ece3] text-[#94491e]' : 'border-transparent'}`;
+                    const className = `mb-1 flex w-full cursor-pointer items-center gap-4 rounded-r-xl border-l-2 px-5 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a95624] ${label === 'Read' ? `border-[#b85f28] ${dark ? 'bg-white/8 text-[#e3a06f]' : 'bg-[#f2ece3] text-[#94491e]'}` : 'border-transparent'}`;
                     const content = (
                         <>
                             <Icon className="size-5" strokeWidth={1.6} />
@@ -141,7 +147,9 @@ export function ReaderLibrary({
                     );
                 })}
             </nav>
-            <div className="mx-10 my-5 border-t border-stone-200" />
+            <div
+                className={`mx-10 my-5 border-t ${dark ? 'border-white/12' : 'border-stone-200'}`}
+            />
             <div
                 ref={booksViewportRef}
                 className="min-h-0 flex-1 overflow-y-auto px-8 pb-10"
@@ -154,12 +162,16 @@ export function ReaderLibrary({
 
                     return (
                         <section key={testament}>
-                            <p className="sticky top-0 z-10 mb-2 bg-[#faf8f3] py-2 text-[0.63rem] font-semibold tracking-[0.26em] text-stone-500 uppercase">
+                            <p
+                                className={`sticky top-0 z-10 mb-2 py-2 text-[0.63rem] font-semibold tracking-[0.26em] uppercase ${dark ? 'bg-[#191a17] text-stone-500' : 'bg-[#faf8f3] text-stone-500'}`}
+                            >
                                 {testament === 'old'
                                     ? 'Old Testament'
                                     : 'New Testament'}
                             </p>
-                            <div className="mb-4 font-serif text-[0.93rem] leading-[1.9] text-stone-600">
+                            <div
+                                className={`mb-4 font-serif text-[0.93rem] leading-[1.9] ${dark ? 'text-stone-400' : 'text-stone-600'}`}
+                            >
                                 {testamentBooks.map((book) => (
                                     <Link
                                         key={book.code}
@@ -170,7 +182,7 @@ export function ReaderLibrary({
                                         }
                                         href={book.readerUrl}
                                         onClick={close}
-                                        className={`block w-full rounded-lg px-1 text-left ${book.code === activeBookCode ? 'font-semibold text-stone-950' : 'hover:text-stone-950'}`}
+                                        className={`block w-full rounded-lg px-1 text-left ${book.code === activeBookCode ? `font-semibold ${dark ? 'text-stone-100' : 'text-stone-950'}` : dark ? 'hover:text-stone-100' : 'hover:text-stone-950'}`}
                                     >
                                         {book.name}
                                     </Link>

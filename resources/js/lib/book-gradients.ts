@@ -1,7 +1,30 @@
 export interface BookGradient {
     backgroundColor: string;
     backgroundImage: string;
+    darkBackgroundColor: string;
+    darkBackgroundImage: string;
     rationale: string;
+}
+
+function mixHex(source: string, target: string, targetWeight: number): string {
+    const parse = (value: string) =>
+        value
+            .slice(1)
+            .match(/.{2}/g)!
+            .map((channel) => Number.parseInt(channel, 16));
+    const sourceChannels = parse(source);
+    const targetChannels = parse(target);
+
+    return `#${sourceChannels
+        .map((channel, index) =>
+            Math.round(
+                channel * (1 - targetWeight) +
+                    targetChannels[index] * targetWeight,
+            )
+                .toString(16)
+                .padStart(2, '0'),
+        )
+        .join('')}`;
 }
 
 function gradient(
@@ -11,9 +34,19 @@ function gradient(
     finish: string,
     rationale: string,
 ): BookGradient {
+    // The dark treatment deliberately retains each book's semantic palette,
+    // while moving every stop towards the same ink-black foundation. Varying
+    // the blend by role keeps the glow legible without turning it pastel.
+    const darkBase = mixHex(base, '#10120f', 0.76);
+    const darkGlow = mixHex(glow, '#171913', 0.58);
+    const darkDepth = mixHex(depth, '#090b09', 0.42);
+    const darkFinish = mixHex(finish, '#11130f', 0.69);
+
     return {
         backgroundColor: base,
         backgroundImage: `radial-gradient(circle at 78% 20%, ${glow} 0%, transparent 30%), radial-gradient(circle at 66% 82%, ${depth} 0%, transparent 38%), linear-gradient(118deg, ${base} 0%, ${finish} 52%, ${depth} 100%)`,
+        darkBackgroundColor: darkBase,
+        darkBackgroundImage: `radial-gradient(circle at 78% 20%, ${darkGlow} 0%, transparent 34%), radial-gradient(circle at 66% 82%, ${darkDepth} 0%, transparent 42%), linear-gradient(118deg, ${darkBase} 0%, ${darkFinish} 52%, ${darkDepth} 100%)`,
         rationale,
     };
 }

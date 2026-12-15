@@ -28,33 +28,29 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register()
     {
         $response = $this->post(route('register.store'), [
-            'username' => 'test_user',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'a memorable passphrase',
+            'password_confirmation' => 'a memorable passphrase',
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-        $this->assertDatabaseHas('users', [
-            'username' => 'test_user',
-            'name' => 'test_user',
-            'email' => 'test@example.com',
-        ]);
+        $response->assertRedirect(route('onboarding.show', absolute: false));
+
+        $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+        $this->assertMatchesRegularExpression('/^reader_[a-z0-9]{12}$/', $user->username);
+        $this->assertSame($user->username, $user->name);
+        $this->assertNull($user->profile_completed_at);
     }
 
-    public function test_usernames_are_normalized_and_must_be_unique(): void
+    public function test_registration_rejects_short_passwords(): void
     {
-        User::factory()->create(['username' => 'reader_one']);
-
         $response = $this->post(route('register.store'), [
-            'username' => 'Reader_One',
             'email' => 'another@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'too short',
+            'password_confirmation' => 'too short',
         ]);
 
-        $response->assertSessionHasErrors('username');
+        $response->assertSessionHasErrors('password');
         $this->assertGuest();
     }
 }

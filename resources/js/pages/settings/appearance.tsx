@@ -13,8 +13,8 @@ export default function Appearance() {
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Appearance settings"
-                    description="Update the appearance settings for your account"
+                    title="Site appearance"
+                    description="Choose how Open Bible looks across account and library pages. Reader colours can still be adjusted separately while reading."
                 />
                 <AppearanceTabs />
             </div>

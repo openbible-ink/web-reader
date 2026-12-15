@@ -20,17 +20,18 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
-        $input['username'] = Str::lower($input['username']);
-
         Validator::make($input, [
-            'username' => $this->usernameRules(),
             'email' => $this->emailRules(),
             'password' => $this->passwordRules(),
         ])->validate();
 
+        do {
+            $username = 'reader_'.Str::lower(Str::random(12));
+        } while (User::query()->where('username', $username)->exists());
+
         return User::create([
-            'username' => $input['username'],
-            'name' => $input['username'],
+            'username' => $username,
+            'name' => $username,
             'email' => $input['email'],
             'password' => $input['password'],
         ]);

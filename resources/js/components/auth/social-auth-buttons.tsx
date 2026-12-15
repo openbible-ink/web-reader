@@ -18,7 +18,7 @@ export default function SocialAuthButtons() {
                 type="button"
                 disabled
                 title="Google sign in is coming soon"
-                className="group relative flex h-13 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[#d8d0c5] bg-white/45 px-5 font-serif text-[15px] text-[#24231f] opacity-70"
+                className="group relative flex h-13 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[var(--ob-border)] bg-white/45 px-5 font-serif text-[15px] text-[#24231f] opacity-70 dark:bg-[var(--ob-soft)] dark:text-[var(--ob-ink)]"
             >
                 <span className="absolute left-5 flex size-7 items-center justify-center">
                     <GoogleMark />
@@ -30,7 +30,7 @@ export default function SocialAuthButtons() {
                 type="button"
                 disabled
                 title="Apple sign in is coming soon"
-                className="group relative flex h-13 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[#d8d0c5] bg-white/45 px-5 font-serif text-[15px] text-[#24231f] opacity-70"
+                className="group relative flex h-13 w-full cursor-not-allowed items-center justify-center rounded-xl border border-[var(--ob-border)] bg-white/45 px-5 font-serif text-[15px] text-[#24231f] opacity-70 dark:bg-[var(--ob-soft)] dark:text-[var(--ob-ink)]"
             >
                 <span className="absolute left-5 flex size-7 items-center justify-center">
                     <Apple aria-hidden="true" className="size-5 fill-current" />

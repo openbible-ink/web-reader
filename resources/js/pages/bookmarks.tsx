@@ -38,10 +38,10 @@ export default function Bookmarks({
                             <h1 className="font-serif text-5xl font-black tracking-[-0.045em] sm:text-6xl">
                                 Bookmarks
                             </h1>
-                            <p className="mt-3 font-serif text-lg text-[#7b7368]">
+                            <p className="mt-3 font-serif text-lg text-[var(--ob-muted-soft)]">
                                 Passages you want to return to.
                             </p>
-                            <p className="mt-1.5 font-serif text-sm text-[#8a8277]">
+                            <p className="mt-1.5 font-serif text-sm text-[var(--ob-muted-soft)]">
                                 ({bookmarks.length}{' '}
                                 {bookmarks.length === 1
                                     ? 'bookmark'
@@ -52,13 +52,13 @@ export default function Bookmarks({
                     </div>
 
                     {bookmarks.length ? (
-                        <div className="mt-9 overflow-hidden rounded-2xl border border-[#ded6ca] bg-[#fffdf8]/80 shadow-[0_12px_35px_rgba(69,52,31,0.05)]">
+                        <div className="mt-9 overflow-hidden rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/80 shadow-[0_12px_35px_rgba(69,52,31,0.05)]">
                             {bookmarks.map((bookmark) => (
                                 <article
                                     key={bookmark.id}
-                                    className="flex items-center gap-4 border-b border-[#e4ddd2] p-5 last:border-b-0 sm:p-6"
+                                    className="flex items-center gap-4 border-b border-[var(--ob-border)] p-5 last:border-b-0 sm:p-6"
                                 >
-                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#eee5d8] text-[#775d35]">
+                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--ob-soft)] text-[#775d35] dark:bg-[#4a3b27] dark:text-[#f2c27b]">
                                         <Bookmark className="size-5 fill-current stroke-[1.4]" />
                                     </span>
                                     <Link
@@ -69,7 +69,7 @@ export default function Bookmarks({
                                             {bookmark.title ||
                                                 bookmark.reference}
                                         </h2>
-                                        <p className="mt-1 font-serif text-sm text-[#7e776d]">
+                                        <p className="mt-1 font-serif text-sm text-[#7e776d] dark:text-stone-300">
                                             {bookmark.reference} ·{' '}
                                             {bookmark.edition.abbreviation}
                                         </p>
@@ -77,7 +77,7 @@ export default function Bookmarks({
                                     <button
                                         type="button"
                                         onClick={() => remove(bookmark)}
-                                        className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-[#9b3f29] hover:bg-[#f5e6df] focus-visible:outline-2 focus-visible:outline-[#9b3f29]"
+                                        className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-[#9b3f29] hover:bg-[#f5e6df] focus-visible:outline-2 focus-visible:outline-[#9b3f29] dark:text-[#ef9a84] dark:hover:bg-[#4a2822] dark:hover:text-[#ffd0c3] dark:focus-visible:outline-[#ef9a84]"
                                         aria-label={`Remove ${bookmark.title || bookmark.reference}`}
                                     >
                                         <Trash2 className="size-4" />
@@ -86,12 +86,12 @@ export default function Bookmarks({
                             ))}
                         </div>
                     ) : (
-                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#d4cabd] bg-[#faf6ef]/70 px-6 text-center">
+                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/70 px-6 text-center">
                             <Bookmark className="size-10 stroke-[#927651] stroke-[1.25]" />
                             <h2 className="mt-4 font-serif text-2xl">
                                 No bookmarks yet
                             </h2>
-                            <p className="mt-2 max-w-md font-serif leading-7 text-[#7b7368]">
+                            <p className="mt-2 max-w-md font-serif leading-7 text-[var(--ob-muted-soft)]">
                                 Use the bookmark button in the reader to save a
                                 chapter, section, or verse range.
                             </p>

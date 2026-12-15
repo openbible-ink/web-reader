@@ -15,11 +15,9 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::get('/', fn () => redirect()->route('reader.show', [
-    'book' => 'JHN',
-    'chapter' => '1',
-]))->name('home');
+Route::get('/', fn () => Inertia::render('welcome'))->name('home');
 
 Route::get('/books/john', fn () => redirect()->route('books.show', [
     'book' => 'JHN',

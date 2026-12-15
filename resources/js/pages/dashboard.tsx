@@ -1,12 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
-    Bell,
     Bookmark,
     BookOpen,
     ChevronDown,
     ChevronRight,
     FileText,
-    Globe2,
     Highlighter,
     LogOut,
     Pencil,
@@ -15,14 +13,20 @@ import {
     Save,
     Settings2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppearance } from '@/hooks/use-appearance';
+import { useReaderPreferences } from '@/features/reader/use-reader-preferences';
 import { logout } from '@/routes';
-import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import CustomSelect from '@/components/custom-select';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import { getBookGradient } from '@/lib/book-gradients';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { UserMenuContent } from '@/components/user-menu-content';
 
 function AlephIcon({ className = '' }: { className?: string }) {
     return (
@@ -140,7 +144,7 @@ function Panel({
     return (
         <section
             id={id}
-            className={`rounded-2xl border border-[#e2dbd0] bg-[#fffdf8]/75 shadow-[0_8px_30px_rgba(83,65,37,0.04)] backdrop-blur-sm ${className}`}
+            className={`rounded-2xl border border-[#e2dbd0] bg-[var(--ob-panel)]/75 shadow-[0_8px_30px_rgba(83,65,37,0.04)] backdrop-blur-sm ${className}`}
         >
             {children}
         </section>
@@ -156,7 +160,7 @@ function SectionHeading({
 }) {
     return (
         <div className="flex items-center justify-between gap-4">
-            <h2 className="font-serif text-[1.7rem] leading-tight tracking-[-0.025em] text-[#181914]">
+            <h2 className="font-serif text-[1.7rem] leading-tight tracking-[-0.025em] text-[var(--ob-ink-strong)]">
                 {children}
             </h2>
             {action}
@@ -179,7 +183,10 @@ export default function Dashboard({
     recentPassageCount,
 }: DashboardProps) {
     const { auth } = usePage().props;
-    const { appearance, resolvedAppearance } = useAppearance();
+    const { appearance, resolvedAppearance, updateAppearance } =
+        useAppearance();
+    const { typography, updateTypography } =
+        useReaderPreferences(defaultEditionSlug);
     const [savedItemsLoading, setSavedItemsLoading] = useState(false);
     const [editableHighlightLabels, setEditableHighlightLabels] =
         useState(highlightLabels);
@@ -191,11 +198,26 @@ export default function Dashboard({
         useState(originalLanguageTools);
     const [originalLanguageToolsSaving, setOriginalLanguageToolsSaving] =
         useState(false);
+    const firstHighlightLabelRef = useRef<HTMLInputElement>(null);
     const user = auth.user;
     const themeLabel =
         appearance === 'system'
             ? `System (${resolvedAppearance})`
             : appearance.charAt(0).toUpperCase() + appearance.slice(1);
+
+    useEffect(() => {
+        if (
+            new URLSearchParams(window.location.search).get('focus') !==
+            'highlight-labels'
+        ) {
+            return;
+        }
+
+        window.requestAnimationFrame(() => {
+            firstHighlightLabelRef.current?.focus({ preventScroll: true });
+            firstHighlightLabelRef.current?.select();
+        });
+    }, []);
 
     const savedItemsUrl =
         savedTab === 'bookmarks'
@@ -291,8 +313,8 @@ export default function Dashboard({
         <>
             <Head title="Dashboard" />
             <SavedItemsPageShell active="dashboard">
-                <div className="min-h-svh bg-[#f2ede4] text-[#20211d]">
-                    <header className="relative min-h-[245px] overflow-hidden border-b border-[#ded6ca] bg-[#faf7f1] px-5 pb-12 sm:px-8 lg:px-12">
+                <div className="min-h-svh bg-[var(--ob-page)] text-[var(--ob-ink)]">
+                    <header className="relative min-h-[245px] overflow-hidden border-b border-[var(--ob-border)] bg-[var(--ob-soft)] px-5 pb-12 sm:px-8 lg:px-12">
                         <div
                             className="absolute inset-y-0 right-0 w-[68%] opacity-90"
                             aria-hidden="true"
@@ -302,7 +324,7 @@ export default function Dashboard({
                                 alt=""
                                 className="size-full object-cover object-[67%_42%] mix-blend-multiply"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#faf7f1] via-[#faf7f1]/35 to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-r from-[var(--ob-soft)] via-[var(--ob-soft)]/35 to-transparent" />
                         </div>
 
                         <div className="relative flex h-20 items-center justify-between gap-4">
@@ -311,7 +333,7 @@ export default function Dashboard({
                                 method="get"
                                 className="ml-auto hidden sm:block"
                             >
-                                <label className="flex h-12 w-[min(34vw,310px)] items-center gap-3 rounded-full border border-[#d9d0c4] bg-[#fffaf2]/90 px-5 shadow-sm backdrop-blur-sm focus-within:ring-2 focus-within:ring-[#9a672d]/30">
+                                <label className="flex h-12 w-[min(34vw,310px)] items-center gap-3 rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/90 px-5 shadow-sm backdrop-blur-sm focus-within:ring-2 focus-within:ring-[#9a672d]/30">
                                     <Search
                                         aria-hidden="true"
                                         className="size-5 stroke-[1.6]"
@@ -327,36 +349,77 @@ export default function Dashboard({
                                     />
                                 </label>
                             </form>
-                            <button
-                                type="button"
-                                className="rounded-full p-2.5 transition hover:bg-[#fffaf2] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
-                                aria-label="Notifications"
-                            >
-                                <Bell className="size-5 stroke-[1.6]" />
-                            </button>
-                            <Link
-                                href={editProfile()}
-                                className="flex items-center gap-2 rounded-full p-2 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
-                                aria-label={`Account settings for @${user.username}`}
-                            >
-                                <span className="hidden max-w-28 truncate font-serif text-sm sm:block">
-                                    @{user.username}
-                                </span>
-                                <ChevronDown className="size-4" />
-                            </Link>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <button
+                                        type="button"
+                                        className="flex items-center gap-2 rounded-full px-3 py-2 transition hover:bg-[var(--ob-panel)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none dark:hover:bg-[var(--ob-panel)]/10"
+                                        aria-label={`Open account menu for @${user.username}`}
+                                    >
+                                        <span className="hidden max-w-28 truncate font-serif text-sm sm:block">
+                                            @{user.username}
+                                        </span>
+                                        <ChevronDown className="size-4" />
+                                    </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent
+                                    className="w-64"
+                                    align="end"
+                                >
+                                    <UserMenuContent user={user} />
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
 
                         <div className="relative mt-4">
-                            <h1 className="font-serif text-[clamp(3.2rem,7vw,5.5rem)] leading-none font-black tracking-[-0.06em] text-[#171813]">
+                            <h1 className="font-serif text-[clamp(3.2rem,7vw,5.5rem)] leading-none font-black tracking-[-0.06em] text-[var(--ob-ink-strong)]">
                                 Dashboard
                             </h1>
-                            <p className="mt-3 font-serif text-xl text-[#81786b] sm:text-2xl">
+                            <p className="mt-3 font-serif text-xl text-[var(--ob-muted)] sm:text-2xl">
                                 Your reading, your notes, your place.
                             </p>
                         </div>
                     </header>
 
-                    <main className="relative z-10 mx-auto -mt-2 max-w-[1450px] p-4 sm:p-6 lg:p-7 xl:p-8">
+                    {!user.profile_completed_at && (
+                        <section className="relative z-20 mx-auto -mt-7 max-w-[1450px] px-4 sm:px-6 lg:px-7 xl:px-8">
+                            <div className="flex flex-col gap-4 rounded-2xl border border-[#d8c6b2] bg-[var(--ob-panel)] p-5 shadow-[0_18px_45px_-28px_rgba(70,48,27,0.5)] sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <p className="font-serif text-lg font-semibold text-[var(--ob-ink)]">
+                                        Make your account yours
+                                    </p>
+                                    <p className="mt-1 max-w-2xl font-serif text-sm leading-6 text-[var(--ob-muted)]">
+                                        Add your name now. We’ll introduce more
+                                        optional profile details as onboarding
+                                        develops.
+                                    </p>
+                                </div>
+                                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            router.patch(
+                                                '/settings/onboarding/complete',
+                                            )
+                                        }
+                                        className="rounded-full px-4 py-2 font-serif text-sm text-[var(--ob-muted)] underline decoration-[#b7a28b] underline-offset-4 hover:text-[var(--ob-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d]"
+                                    >
+                                        Skip for now
+                                    </button>
+                                    <Link
+                                        href={editProfile()}
+                                        className="rounded-full bg-[#a95624] px-5 py-2.5 font-serif text-sm font-semibold text-white transition hover:bg-[#8f451e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d]"
+                                    >
+                                        Complete profile
+                                    </Link>
+                                </div>
+                            </div>
+                        </section>
+                    )}
+
+                    <main
+                        className={`relative z-10 mx-auto max-w-[1450px] p-4 sm:p-6 lg:p-7 xl:p-8 ${user.profile_completed_at ? '-mt-2' : 'mt-0'}`}
+                    >
                         <div className="grid gap-4 xl:grid-cols-[1.38fr_1fr]">
                             <div className="grid content-start gap-4">
                                 <Panel id="account" className="p-6 sm:p-7">
@@ -364,7 +427,7 @@ export default function Dashboard({
                                         action={
                                             <Link
                                                 href={editProfile()}
-                                                className="flex items-center gap-2 rounded-md px-2 py-1 font-serif text-sm hover:bg-[#eee5d8] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                                                className="flex items-center gap-2 rounded-md px-2 py-1 font-serif text-sm hover:bg-[var(--ob-soft)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
                                             >
                                                 <Pencil className="size-4 stroke-[1.6]" />
                                                 Edit
@@ -373,25 +436,21 @@ export default function Dashboard({
                                     >
                                         Account details
                                     </SectionHeading>
-                                    <dl className="mt-4 divide-y divide-[#e1d9ce] font-serif text-[15px] sm:text-base">
+                                    <dl className="mt-4 divide-y divide-[var(--ob-border)] font-serif text-[15px] sm:text-base">
                                         {[
                                             ['Username', `@${user.username}`],
                                             ['Email', user.email],
                                             ['Language', 'English (UK)'],
                                             ['Theme', themeLabel],
-                                            [
-                                                'Notifications',
-                                                'Reading reminders, product updates',
-                                            ],
                                         ].map(([label, value]) => (
                                             <div
                                                 key={label}
                                                 className="grid gap-1 py-3 sm:grid-cols-[175px_1fr] sm:gap-0"
                                             >
-                                                <dt className="text-[#3e3c36]">
+                                                <dt className="text-[var(--ob-ink)]">
                                                     {label}
                                                 </dt>
-                                                <dd className="break-words text-[#6f6960]">
+                                                <dd className="break-words text-[var(--ob-muted)]">
                                                     {value}
                                                 </dd>
                                             </div>
@@ -405,7 +464,7 @@ export default function Dashboard({
                                             savedItemsUrl ? (
                                                 <Link
                                                     href={savedItemsUrl}
-                                                    className="flex items-center gap-1 rounded-md px-2 py-1 font-serif text-sm text-[#71695e] hover:bg-[#eee5d8] hover:text-[#181914] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                                                    className="flex items-center gap-1 rounded-md px-2 py-1 font-serif text-sm text-[var(--ob-muted)] hover:bg-[var(--ob-soft)] hover:text-[var(--ob-ink-strong)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
                                                 >
                                                     See all
                                                     <ChevronRight className="size-4" />
@@ -436,7 +495,7 @@ export default function Dashboard({
                                                     className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none ${
                                                         savedTab === slug
                                                             ? 'bg-[#1d1e1a] text-[#fffaf1]'
-                                                            : 'bg-[#eee6da] hover:bg-[#e6dccd]'
+                                                            : 'bg-[var(--ob-soft)] hover:bg-[#e6dccd]'
                                                     }`}
                                                 >
                                                     <Icon className="size-4 stroke-[1.6]" />
@@ -454,7 +513,7 @@ export default function Dashboard({
                                     >
                                         {savedTab === 'bookmarks' &&
                                             (bookmarks.length ? (
-                                                <div className="divide-y divide-[#e1d9ce] border-t border-[#e1d9ce]">
+                                                <div className="divide-y divide-[#e1d9ce] border-t border-[var(--ob-border)]">
                                                     {bookmarks.map(
                                                         (bookmark) => (
                                                             <Link
@@ -464,17 +523,17 @@ export default function Dashboard({
                                                                 href={
                                                                     bookmark.readerUrl
                                                                 }
-                                                                className="group flex items-center gap-4 px-1 py-4 transition hover:bg-[#faf6ef] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none sm:px-2"
+                                                                className="group flex items-center gap-4 px-1 py-4 transition hover:bg-[var(--ob-soft)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none sm:px-2"
                                                             >
-                                                                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eee5d8] text-[#755b34]">
+                                                                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--ob-soft)] text-[#755b34]">
                                                                     <Bookmark className="size-5 fill-current stroke-[1.4]" />
                                                                 </span>
                                                                 <div className="min-w-0 flex-1 font-serif">
-                                                                    <p className="truncate text-lg text-[#20211d]">
+                                                                    <p className="truncate text-lg text-[var(--ob-ink)]">
                                                                         {bookmark.title ||
                                                                             bookmark.reference}
                                                                     </p>
-                                                                    <p className="mt-0.5 truncate text-sm text-[#6f685f]">
+                                                                    <p className="mt-0.5 truncate text-sm text-[var(--ob-muted)]">
                                                                         {
                                                                             bookmark.reference
                                                                         }{' '}
@@ -485,31 +544,31 @@ export default function Dashboard({
                                                                     </p>
                                                                 </div>
                                                                 {bookmark.createdAt && (
-                                                                    <span className="hidden shrink-0 font-serif text-xs text-[#6f685f] sm:block">
+                                                                    <span className="hidden shrink-0 font-serif text-xs text-[var(--ob-muted)] sm:block">
                                                                         {
                                                                             bookmark.createdAt
                                                                         }
                                                                     </span>
                                                                 )}
-                                                                <ChevronRight className="size-4 shrink-0 text-[#8c8377] transition group-hover:translate-x-0.5" />
+                                                                <ChevronRight className="size-4 shrink-0 text-[var(--ob-muted-soft)] transition group-hover:translate-x-0.5" />
                                                             </Link>
                                                         ),
                                                     )}
                                                 </div>
                                             ) : (
-                                                <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[#d9d0c4] bg-[#faf6ef]/55 px-6 text-center">
+                                                <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/55 px-6 text-center">
                                                     <Bookmark className="size-8 stroke-[#9b825d] stroke-[1.25]" />
                                                     <h3 className="mt-3 font-serif text-lg">
                                                         No bookmarks yet
                                                     </h3>
-                                                    <p className="mt-1 max-w-sm font-serif text-sm leading-6 text-[#6f685f]">
+                                                    <p className="mt-1 max-w-sm font-serif text-sm leading-6 text-[var(--ob-muted)]">
                                                         Save a passage from the
                                                         reader and it will
                                                         appear here.
                                                     </p>
                                                     <Link
                                                         href="/read/JHN/1"
-                                                        className="mt-4 rounded-full bg-[#ede4d6] px-5 py-2 font-serif text-sm hover:bg-[#e2d5c3]"
+                                                        className="mt-4 rounded-full bg-[var(--ob-soft)] px-5 py-2 font-serif text-sm hover:bg-[var(--ob-soft)]"
                                                     >
                                                         Start reading
                                                     </Link>
@@ -517,7 +576,7 @@ export default function Dashboard({
                                             ))}
                                         {savedTab === 'highlights' &&
                                             (highlights.length ? (
-                                                <div className="divide-y divide-[#e1d9ce] border-t border-[#e1d9ce]">
+                                                <div className="divide-y divide-[#e1d9ce] border-t border-[var(--ob-border)]">
                                                     {highlights.map(
                                                         (highlight) => (
                                                             <Link
@@ -527,7 +586,7 @@ export default function Dashboard({
                                                                 href={
                                                                     highlight.readerUrl
                                                                 }
-                                                                className="group flex items-center gap-4 px-1 py-4 transition hover:bg-[#faf6ef] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none sm:px-2"
+                                                                className="group flex items-center gap-4 px-1 py-4 transition hover:bg-[var(--ob-soft)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none sm:px-2"
                                                             >
                                                                 <span
                                                                     aria-hidden="true"
@@ -541,14 +600,14 @@ export default function Dashboard({
                                                                     }}
                                                                 />
                                                                 <div className="min-w-0 flex-1 font-serif">
-                                                                    <p className="truncate text-lg text-[#20211d]">
+                                                                    <p className="truncate text-lg text-[var(--ob-ink)]">
                                                                         “
                                                                         {
                                                                             highlight.selectedText
                                                                         }
                                                                         ”
                                                                     </p>
-                                                                    <p className="mt-0.5 truncate text-sm text-[#6f685f]">
+                                                                    <p className="mt-0.5 truncate text-sm text-[var(--ob-muted)]">
                                                                         {
                                                                             highlight.reference
                                                                         }{' '}
@@ -561,7 +620,7 @@ export default function Dashboard({
                                                                         highlight
                                                                             .color
                                                                     ] && (
-                                                                        <span className="mt-2 inline-flex rounded-full bg-[#eee5d8] px-2.5 py-1 font-sans text-[0.65rem] font-semibold text-[#675f55]">
+                                                                        <span className="mt-2 inline-flex rounded-full bg-[var(--ob-soft)] px-2.5 py-1 font-sans text-[0.65rem] font-semibold text-[var(--ob-muted)]">
                                                                             {
                                                                                 highlightLabels[
                                                                                     highlight
@@ -572,24 +631,24 @@ export default function Dashboard({
                                                                     )}
                                                                 </div>
                                                                 {highlight.createdAt && (
-                                                                    <span className="hidden shrink-0 font-serif text-xs text-[#6f685f] sm:block">
+                                                                    <span className="hidden shrink-0 font-serif text-xs text-[var(--ob-muted)] sm:block">
                                                                         {
                                                                             highlight.createdAt
                                                                         }
                                                                     </span>
                                                                 )}
-                                                                <ChevronRight className="size-4 shrink-0 text-[#8c8377] transition group-hover:translate-x-0.5" />
+                                                                <ChevronRight className="size-4 shrink-0 text-[var(--ob-muted-soft)] transition group-hover:translate-x-0.5" />
                                                             </Link>
                                                         ),
                                                     )}
                                                 </div>
                                             ) : (
-                                                <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[#d9d0c4] bg-[#faf6ef]/55 px-6 text-center">
+                                                <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/55 px-6 text-center">
                                                     <Highlighter className="size-8 stroke-[#9b825d] stroke-[1.25]" />
                                                     <h3 className="mt-3 font-serif text-lg">
                                                         No highlights yet
                                                     </h3>
-                                                    <p className="mt-1 max-w-sm font-serif text-sm leading-6 text-[#6f685f]">
+                                                    <p className="mt-1 max-w-sm font-serif text-sm leading-6 text-[var(--ob-muted)]">
                                                         Select words in the
                                                         reader and choose a
                                                         colour to save a
@@ -599,11 +658,11 @@ export default function Dashboard({
                                             ))}
                                         {savedTab === 'notes' &&
                                             (notes.length ? (
-                                                <div className="divide-y divide-[#e1d9ce] border-t border-[#e1d9ce]">
+                                                <div className="divide-y divide-[#e1d9ce] border-t border-[var(--ob-border)]">
                                                     {notes.map((note) => (
                                                         <article
                                                             key={note.id}
-                                                            className="group flex items-center gap-2 px-1 py-1 transition hover:bg-[#faf6ef] sm:px-2"
+                                                            className="group flex items-center gap-2 px-1 py-1 transition hover:bg-[var(--ob-soft)] sm:px-2"
                                                         >
                                                             <Link
                                                                 href={
@@ -611,16 +670,16 @@ export default function Dashboard({
                                                                 }
                                                                 className="flex min-w-0 flex-1 items-center gap-4 rounded-lg py-3 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
                                                             >
-                                                                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#eee5d8] text-[#755b34]">
+                                                                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--ob-soft)] text-[#755b34]">
                                                                     <FileText className="size-5 stroke-[1.4]" />
                                                                 </span>
                                                                 <div className="min-w-0 flex-1 font-serif">
-                                                                    <p className="truncate text-lg text-[#20211d]">
+                                                                    <p className="truncate text-lg text-[var(--ob-ink)]">
                                                                         {
                                                                             note.title
                                                                         }
                                                                     </p>
-                                                                    <p className="mt-0.5 truncate text-sm text-[#6f685f]">
+                                                                    <p className="mt-0.5 truncate text-sm text-[var(--ob-muted)]">
                                                                         {
                                                                             note.reference
                                                                         }{' '}
@@ -631,20 +690,20 @@ export default function Dashboard({
                                                                     </p>
                                                                 </div>
                                                                 {note.updatedAt && (
-                                                                    <span className="hidden shrink-0 font-serif text-xs text-[#6f685f] sm:block">
+                                                                    <span className="hidden shrink-0 font-serif text-xs text-[var(--ob-muted)] sm:block">
                                                                         {
                                                                             note.updatedAt
                                                                         }
                                                                     </span>
                                                                 )}
-                                                                <ChevronRight className="size-4 shrink-0 text-[#8c8377] transition group-hover:translate-x-0.5" />
+                                                                <ChevronRight className="size-4 shrink-0 text-[var(--ob-muted-soft)] transition group-hover:translate-x-0.5" />
                                                             </Link>
                                                             <Link
                                                                 href={
                                                                     note.editUrl
                                                                 }
                                                                 aria-label={`Edit ${note.title}`}
-                                                                className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[#6f6559] hover:bg-[#eee5d8] hover:text-[#211f1b] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                                                                className="inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[var(--ob-muted)] hover:bg-[var(--ob-soft)] hover:text-[var(--ob-ink)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
                                                             >
                                                                 <Pencil className="size-4" />
                                                                 <span className="hidden lg:inline">
@@ -655,12 +714,12 @@ export default function Dashboard({
                                                     ))}
                                                 </div>
                                             ) : (
-                                                <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[#d9d0c4] bg-[#faf6ef]/55 px-6 text-center">
+                                                <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/55 px-6 text-center">
                                                     <FileText className="size-8 stroke-[#9b825d] stroke-[1.25]" />
                                                     <h3 className="mt-3 font-serif text-lg">
                                                         No notes yet
                                                     </h3>
-                                                    <p className="mt-1 max-w-sm font-serif text-sm leading-6 text-[#6f685f]">
+                                                    <p className="mt-1 max-w-sm font-serif text-sm leading-6 text-[var(--ob-muted)]">
                                                         Add a note beside a
                                                         verse or section, or
                                                         attach one to selected
@@ -668,7 +727,7 @@ export default function Dashboard({
                                                     </p>
                                                     <Link
                                                         href="/read/JHN/1"
-                                                        className="mt-4 rounded-full bg-[#ede4d6] px-5 py-2 font-serif text-sm hover:bg-[#e2d5c3]"
+                                                        className="mt-4 rounded-full bg-[var(--ob-soft)] px-5 py-2 font-serif text-sm hover:bg-[var(--ob-soft)]"
                                                     >
                                                         Start reading
                                                     </Link>
@@ -677,7 +736,7 @@ export default function Dashboard({
                                         {savedItems.lastPage > 1 && (
                                             <nav
                                                 aria-label={`${savedTab} pagination`}
-                                                className="mt-5 flex items-center justify-between gap-3 border-t border-[#e1d9ce] pt-4"
+                                                className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--ob-border)] pt-4"
                                             >
                                                 <button
                                                     type="button"
@@ -693,11 +752,11 @@ export default function Dashboard({
                                                                 1,
                                                         )
                                                     }
-                                                    className="cursor-pointer rounded-full bg-[#eee6da] px-4 py-2 font-serif text-sm transition hover:bg-[#e2d6c4] disabled:cursor-not-allowed disabled:opacity-45"
+                                                    className="cursor-pointer rounded-full bg-[var(--ob-soft)] px-4 py-2 font-serif text-sm transition hover:bg-[var(--ob-soft)] disabled:cursor-not-allowed disabled:opacity-45"
                                                 >
                                                     Previous
                                                 </button>
-                                                <span className="font-serif text-sm text-[#71695e]">
+                                                <span className="font-serif text-sm text-[var(--ob-muted)]">
                                                     Page{' '}
                                                     {savedItems.currentPage} of{' '}
                                                     {savedItems.lastPage}
@@ -716,7 +775,7 @@ export default function Dashboard({
                                                                 1,
                                                         )
                                                     }
-                                                    className="cursor-pointer rounded-full bg-[#eee6da] px-4 py-2 font-serif text-sm transition hover:bg-[#e2d6c4] disabled:cursor-not-allowed disabled:opacity-45"
+                                                    className="cursor-pointer rounded-full bg-[var(--ob-soft)] px-4 py-2 font-serif text-sm transition hover:bg-[var(--ob-soft)] disabled:cursor-not-allowed disabled:opacity-45"
                                                 >
                                                     Next
                                                 </button>
@@ -732,13 +791,6 @@ export default function Dashboard({
                                         action={
                                             recentPassageCount ? (
                                                 <div className="flex items-center gap-4 font-serif text-sm">
-                                                    <span className="text-[#6f685f]">
-                                                        {recentPassageCount}{' '}
-                                                        {recentPassageCount ===
-                                                        1
-                                                            ? 'passage'
-                                                            : 'passages'}
-                                                    </span>
                                                     <Link
                                                         href="/history"
                                                         className="font-semibold text-[#8f4b27] underline decoration-[#c99a78] underline-offset-4 hover:text-[#6f351c]"
@@ -747,7 +799,7 @@ export default function Dashboard({
                                                     </Link>
                                                 </div>
                                             ) : (
-                                                <span className="font-serif text-sm text-[#6f685f]">
+                                                <span className="font-serif text-sm text-[var(--ob-muted)]">
                                                     No history yet
                                                 </span>
                                             )
@@ -767,7 +819,7 @@ export default function Dashboard({
                                                     <Link
                                                         key={passage.id}
                                                         href={passage.readerUrl}
-                                                        className="group flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-[#f5eee4] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                                                        className="group flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-[var(--ob-soft)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
                                                     >
                                                         <span
                                                             aria-hidden="true"
@@ -780,19 +832,19 @@ export default function Dashboard({
                                                             }}
                                                         />
                                                         <span className="min-w-0 flex-1 font-serif">
-                                                            <span className="block truncate text-base font-semibold text-[#25211d] group-hover:underline">
+                                                            <span className="block truncate text-base font-semibold text-[var(--ob-ink-strong)] group-hover:underline">
                                                                 {
                                                                     passage.reference
                                                                 }
                                                             </span>
-                                                            <span className="mt-0.5 block truncate text-sm text-[#6f685f]">
+                                                            <span className="mt-0.5 block truncate text-sm text-[var(--ob-muted)]">
                                                                 {passage.detail}
                                                                 {passage.lastViewedAt
                                                                     ? ` · ${passage.lastViewedAt}`
                                                                     : ''}
                                                             </span>
                                                         </span>
-                                                        <ChevronRight className="size-4 shrink-0 text-[#71695e]" />
+                                                        <ChevronRight className="size-4 shrink-0 text-[var(--ob-muted)]" />
                                                     </Link>
                                                 );
                                             })}
@@ -800,7 +852,7 @@ export default function Dashboard({
                                     ) : (
                                         <Link
                                             href="/read/JHN/1"
-                                            className="mt-5 flex items-center gap-4 rounded-xl border border-[#e5ded4] p-3 transition hover:bg-[#f5eee4] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                                            className="mt-5 flex items-center gap-4 rounded-xl border border-[#e5ded4] p-3 transition hover:bg-[var(--ob-soft)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
                                         >
                                             <img
                                                 src="/images/scripture/john-olive-branch.png"
@@ -811,7 +863,7 @@ export default function Dashboard({
                                                 <p className="text-base">
                                                     Begin with John
                                                 </p>
-                                                <p className="mt-1 truncate text-sm text-[#6f685f]">
+                                                <p className="mt-1 truncate text-sm text-[var(--ob-muted)]">
                                                     The Word becomes flesh
                                                 </p>
                                             </div>
@@ -823,7 +875,7 @@ export default function Dashboard({
                                 <Panel id="preferences" className="p-6">
                                     <SectionHeading>Preferences</SectionHeading>
                                     <div className="mt-4 grid sm:grid-cols-2">
-                                        <div className="flex items-center gap-3 border-b border-[#e1d9ce] py-4 pr-3 sm:border-r">
+                                        <div className="flex items-center gap-3 border-b border-[var(--ob-border)] py-4 pr-3 sm:border-r">
                                             <BookOpen className="size-6 stroke-[1.4]" />
                                             <div className="min-w-0 flex-1 font-serif">
                                                 <p className="text-sm">
@@ -848,63 +900,85 @@ export default function Dashboard({
                                                         )
                                                     }
                                                     className="mt-1"
-                                                    triggerClassName="!border-0 !bg-transparent !p-0 !text-xs !text-[#6f685f] !shadow-none focus-visible:!ring-0"
+                                                    triggerClassName="!border-0 !bg-transparent !p-0 !text-xs !text-[var(--ob-muted)] !shadow-none focus-visible:!ring-0"
                                                 />
                                             </div>
                                         </div>
-                                        <a
-                                            href="#saved-items"
-                                            className="flex items-center gap-3 border-b border-[#e1d9ce] py-4 sm:pl-4"
-                                        >
+                                        <div className="flex items-center gap-3 border-b border-[var(--ob-border)] py-4 sm:pl-4">
                                             <span className="font-serif text-2xl">
                                                 Aa
                                             </span>
-                                            <div className="font-serif">
+                                            <div className="min-w-0 flex-1 font-serif">
                                                 <p className="text-sm">
                                                     Text size
                                                 </p>
-                                                <p className="text-xs text-[#6f685f]">
-                                                    Medium
-                                                </p>
+                                                <CustomSelect
+                                                    label="Reader text size"
+                                                    value={typography.fontSize}
+                                                    options={[
+                                                        {
+                                                            value: 'small',
+                                                            label: 'Small',
+                                                        },
+                                                        {
+                                                            value: 'medium',
+                                                            label: 'Medium',
+                                                        },
+                                                        {
+                                                            value: 'large',
+                                                            label: 'Large',
+                                                        },
+                                                    ]}
+                                                    onChange={(value) =>
+                                                        updateTypography(
+                                                            'fontSize',
+                                                            value as typeof typography.fontSize,
+                                                        )
+                                                    }
+                                                    className="mt-1"
+                                                    triggerClassName="!border-0 !bg-transparent !p-0 !text-xs !text-[var(--ob-muted)] !shadow-none focus-visible:!ring-0"
+                                                />
                                             </div>
-                                            <ChevronRight className="ml-auto size-4" />
-                                        </a>
-                                        <Link
-                                            href={editAppearance()}
-                                            className="flex items-center gap-3 py-4 pr-3 sm:border-r sm:border-[#e1d9ce]"
-                                        >
+                                        </div>
+                                        <div className="flex items-center gap-3 py-4 pr-3 sm:border-r sm:border-[var(--ob-border)]">
                                             <Settings2 className="size-6 stroke-[1.4]" />
-                                            <div className="font-serif">
+                                            <div className="min-w-0 flex-1 font-serif">
                                                 <p className="text-sm">Theme</p>
-                                                <p className="text-xs text-[#6f685f] first-letter:uppercase">
-                                                    {appearance}
-                                                </p>
+                                                <CustomSelect
+                                                    label="Site theme"
+                                                    value={appearance}
+                                                    options={[
+                                                        {
+                                                            value: 'system',
+                                                            label: 'System',
+                                                        },
+                                                        {
+                                                            value: 'light',
+                                                            label: 'Light',
+                                                        },
+                                                        {
+                                                            value: 'dark',
+                                                            label: 'Dark',
+                                                        },
+                                                    ]}
+                                                    onChange={(value) =>
+                                                        updateAppearance(
+                                                            value as typeof appearance,
+                                                        )
+                                                    }
+                                                    className="mt-1"
+                                                    triggerClassName="!border-0 !bg-transparent !p-0 !text-xs !text-[var(--ob-muted)] !shadow-none focus-visible:!ring-0"
+                                                />
                                             </div>
-                                            <ChevronRight className="ml-auto size-4" />
-                                        </Link>
-                                        <Link
-                                            href={editProfile()}
-                                            className="flex items-center gap-3 border-t border-[#e1d9ce] py-4 sm:border-t-0 sm:pl-4"
-                                        >
-                                            <Globe2 className="size-6 stroke-[1.4]" />
-                                            <div className="font-serif">
-                                                <p className="text-sm">
-                                                    Language
-                                                </p>
-                                                <p className="text-xs text-[#6f685f]">
-                                                    English (UK)
-                                                </p>
-                                            </div>
-                                            <ChevronRight className="ml-auto size-4" />
-                                        </Link>
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-3 border-t border-[#e1d9ce] py-4">
+                                    <div className="flex items-center gap-3 border-t border-[var(--ob-border)] py-4">
                                         <Quote className="size-6 shrink-0 stroke-[1.4] text-[#a33a32]" />
                                         <div className="min-w-0 flex-1 font-serif">
                                             <p className="text-sm">
                                                 Words of Jesus
                                             </p>
-                                            <p className="mt-0.5 text-xs leading-5 text-[#6f685f]">
+                                            <p className="mt-0.5 text-xs leading-5 text-[var(--ob-muted)]">
                                                 Use red lettering where the
                                                 translation provides it.
                                             </p>
@@ -916,7 +990,7 @@ export default function Dashboard({
                                             aria-label="Show the words of Jesus in red"
                                             disabled={redLetterWordsSaving}
                                             onClick={toggleRedLetterWords}
-                                            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition focus-visible:ring-2 focus-visible:ring-[#a33a32]/45 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 ${redLetterWordsEnabled ? 'border-[#8f302b] bg-[#a33a32]' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
+                                            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition focus-visible:ring-2 focus-visible:ring-[#a33a32]/45 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 ${redLetterWordsEnabled ? 'border-[#8f302b] bg-[#a33a32]' : 'border-[#c8beb1] bg-[var(--ob-border-strong)]'}`}
                                         >
                                             <span
                                                 aria-hidden="true"
@@ -924,13 +998,13 @@ export default function Dashboard({
                                             />
                                         </button>
                                     </div>
-                                    <div className="flex items-center gap-3 border-t border-[#e1d9ce] py-4">
+                                    <div className="flex items-center gap-3 border-t border-[var(--ob-border)] py-4">
                                         <AlephIcon className="size-6 shrink-0 text-[#805a36]" />
                                         <div className="min-w-0 flex-1 font-serif">
                                             <p className="text-sm">
                                                 Original-language tools
                                             </p>
-                                            <p className="mt-0.5 text-xs leading-5 text-[#6f685f]">
+                                            <p className="mt-0.5 text-xs leading-5 text-[var(--ob-muted)]">
                                                 Make words with Hebrew or Greek
                                                 study data interactive.
                                             </p>
@@ -948,7 +1022,7 @@ export default function Dashboard({
                                             onClick={
                                                 toggleOriginalLanguageTools
                                             }
-                                            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition focus-visible:ring-2 focus-visible:ring-[#805a36]/45 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 ${originalLanguageToolsEnabled ? 'border-[#704827] bg-[#805a36]' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
+                                            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition focus-visible:ring-2 focus-visible:ring-[#805a36]/45 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 ${originalLanguageToolsEnabled ? 'border-[#704827] bg-[#805a36]' : 'border-[#c8beb1] bg-[var(--ob-border-strong)]'}`}
                                         >
                                             <span
                                                 aria-hidden="true"
@@ -957,7 +1031,7 @@ export default function Dashboard({
                                         </button>
                                     </div>
                                     <form
-                                        className="mt-2 border-t border-[#e1d9ce] pt-5"
+                                        className="mt-2 border-t border-[var(--ob-border)] pt-5"
                                         onSubmit={(event) => {
                                             event.preventDefault();
                                             saveHighlightLabels();
@@ -968,9 +1042,10 @@ export default function Dashboard({
                                                 <h3 className="font-serif text-base font-semibold">
                                                     Highlight labels
                                                 </h3>
-                                                <p className="mt-1 max-w-md font-serif text-xs leading-5 text-[#6f685f]">
-                                                    Give each colour a personal
-                                                    meaning. These labels appear
+                                                <p className="mt-1 max-w-md font-serif text-xs leading-5 text-[var(--ob-muted)]">
+                                                    Click any label below to
+                                                    give the colour a meaningful
+                                                    name. These names appear
                                                     when choosing and reviewing
                                                     highlights.
                                                 </p>
@@ -987,7 +1062,7 @@ export default function Dashboard({
                                             ).map(([colour, fallback]) => (
                                                 <label
                                                     key={colour}
-                                                    className="flex items-center gap-3 rounded-xl border border-[#e1d9ce] bg-[#fffaf2]/55 px-3 py-2.5"
+                                                    className="flex items-center gap-3 rounded-xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/55 px-3 py-2.5"
                                                 >
                                                     <span
                                                         aria-hidden="true"
@@ -1004,11 +1079,35 @@ export default function Dashboard({
                                                         highlights
                                                     </span>
                                                     <input
+                                                        ref={
+                                                            colour === 'yellow'
+                                                                ? firstHighlightLabelRef
+                                                                : undefined
+                                                        }
                                                         value={
                                                             editableHighlightLabels[
                                                                 colour
                                                             ]
                                                         }
+                                                        onBlur={() => {
+                                                            if (
+                                                                editableHighlightLabels[
+                                                                    colour
+                                                                ].trim() !== ''
+                                                            ) {
+                                                                return;
+                                                            }
+
+                                                            setEditableHighlightLabels(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [colour]:
+                                                                        highlightLabels[
+                                                                            colour
+                                                                        ],
+                                                                }),
+                                                            );
+                                                        }}
                                                         onChange={(event) =>
                                                             setEditableHighlightLabels(
                                                                 (current) => ({

@@ -26,7 +26,7 @@ export default function Profile() {
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Update your username, display name and email address"
                 />
 
                 <Form
@@ -38,6 +38,30 @@ export default function Profile() {
                 >
                     {({ processing, errors }) => (
                         <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="username">Username</Label>
+
+                                <Input
+                                    id="username"
+                                    className="mt-1 block w-full"
+                                    defaultValue={auth.user.username}
+                                    name="username"
+                                    required
+                                    minLength={3}
+                                    maxLength={30}
+                                    autoComplete="username"
+                                    placeholder="Username"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Letters, numbers, hyphens and underscores;
+                                    3–30 characters.
+                                </p>
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.username}
+                                />
+                            </div>
+
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
 

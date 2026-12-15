@@ -64,6 +64,7 @@ type Pagination = {
     next_page_url: string | null;
 };
 type Reference = { label: string; url: string };
+type RecentSearch = { query: string; translation: string };
 type DistributionItem = {
     code?: string;
     key?: string;
@@ -78,6 +79,13 @@ type Distribution = {
     testaments: DistributionItem[];
     total: number;
 };
+
+function withSearchReturn(url: string): string {
+    const [path, hash = ''] = url.split('#', 2);
+    const separator = path.includes('?') ? '&' : '?';
+
+    return `${path}${separator}from_search=1${hash ? `#${hash}` : ''}`;
+}
 
 function DistributionChart({ distribution }: { distribution: Distribution }) {
     const [groupBy, setGroupBy] = useState<'books' | 'testaments'>('books');
@@ -126,13 +134,13 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
 
     return (
         <section
-            className="mt-5 overflow-hidden rounded-3xl border border-[#d8cdbf] bg-[#fbf8f1] shadow-[0_18px_55px_-40px_rgba(48,37,25,0.7)]"
+            className="mt-5 overflow-hidden rounded-3xl border border-[var(--ob-border-strong)] bg-[var(--ob-panel)] shadow-[0_18px_55px_-40px_rgba(48,37,25,0.7)]"
             aria-labelledby="distribution-heading"
         >
-            <div className="border-b border-[#ded4c7] px-6 py-5 sm:px-8">
+            <div className="border-b border-[var(--ob-border)] px-6 py-5 sm:px-8">
                 <div className="flex flex-wrap items-start justify-between gap-5">
-                    <div>
-                        <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-[#8a7968] uppercase">
+                    <div className="max-w-xl min-w-0 flex-1">
+                        <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-[#8a7968] uppercase dark:text-stone-400">
                             Search distribution
                         </p>
                         <h3
@@ -143,7 +151,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                                 ? 'Relative density across scripture'
                                 : 'Occurrences across scripture'}
                         </h3>
-                        <p className="mt-1 font-serif text-sm text-[#766d62]">
+                        <p className="mt-1 font-serif text-sm text-[var(--ob-muted)]">
                             {normaliseByLength ? (
                                 <>
                                     Relative frequency after correcting for
@@ -167,7 +175,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                     <div
                         role="tablist"
                         aria-label="Group distribution by"
-                        className="flex rounded-full bg-[#e9dfd1] p-1"
+                        className="flex rounded-full bg-[var(--ob-soft)] p-1"
                     >
                         {(['books', 'testaments'] as const).map((value) => (
                             <button
@@ -176,7 +184,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                                 role="tab"
                                 aria-selected={groupBy === value}
                                 onClick={() => setGroupBy(value)}
-                                className={`cursor-pointer rounded-full px-4 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${groupBy === value ? 'bg-[#fffdf8] font-semibold text-[#3c342c] shadow-sm' : 'text-[#71665a] hover:text-[#3c342c]'}`}
+                                className={`cursor-pointer rounded-full px-4 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${groupBy === value ? 'bg-[var(--ob-panel)] font-semibold text-[var(--ob-ink)] shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
                             >
                                 {value === 'books' ? 'Book' : 'Testament'}
                             </button>
@@ -198,7 +206,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                                 onChange={setCategory}
                                 label="Book category"
                                 variant="inline"
-                                triggerClassName="w-full bg-[#fffdf8]"
+                                triggerClassName="w-full bg-[var(--ob-panel)]"
                             />
                         </div>
                     )}
@@ -208,7 +216,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                         onClick={() =>
                             setNormaliseByLength((current) => !current)
                         }
-                        className={`cursor-pointer rounded-full border px-4 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:ring-offset-2 focus-visible:outline-none ${normaliseByLength ? 'border-[#8ca8b8] bg-[#e4eef3] font-semibold text-[#315b73]' : 'border-[#d2c4b4] bg-[#fffdf8] text-[#6f6255] hover:border-[#b9a38c] hover:text-[#3c342c]'}`}
+                        className={`cursor-pointer rounded-full border px-4 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:ring-offset-2 focus-visible:outline-none ${normaliseByLength ? 'border-[#8ca8b8] bg-[#e4eef3] font-semibold text-[#315b73] dark:border-[#547a90] dark:bg-[#294756] dark:text-[#dceff9]' : 'border-[#d2c4b4] bg-[var(--ob-panel)] text-[#6f6255] hover:border-[#b9a38c] hover:text-[var(--ob-ink)] dark:border-stone-600 dark:text-stone-200 dark:hover:border-[#b9906c] dark:hover:text-stone-50'}`}
                     >
                         {normaliseByLength
                             ? 'Show raw counts'
@@ -222,7 +230,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                             onClick={() =>
                                 setHideEmptyBooks((current) => !current)
                             }
-                            className="cursor-pointer font-serif text-sm text-[#8f542c] underline decoration-[#caa27f] underline-offset-4 transition hover:text-[#643719] focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:text-[#9d948a] disabled:no-underline disabled:opacity-55"
+                            className="cursor-pointer font-serif text-sm text-[#8f542c] underline decoration-[#caa27f] underline-offset-4 transition hover:text-[#643719] focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:text-[#9d948a] disabled:no-underline disabled:opacity-55 dark:text-[#e3a06f] dark:decoration-[#a66f49] dark:hover:text-[#f2c09a] dark:disabled:text-stone-500"
                         >
                             {hideEmptyBooks
                                 ? 'Show empty books'
@@ -248,12 +256,12 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                             aria-label={`${item.name}: ${valueLabel}`}
                         >
                             <span
-                                className="truncate font-serif text-sm text-[#403830]"
+                                className="truncate font-serif text-sm text-[#403830] dark:text-stone-200"
                                 title={item.name}
                             >
                                 {item.name}
                             </span>
-                            <span className="relative h-7 overflow-hidden rounded-md bg-[#eee7dc]">
+                            <span className="relative h-7 overflow-hidden rounded-md bg-[var(--ob-soft)]">
                                 <span
                                     className="distribution-bar-enter absolute inset-y-0 left-0 rounded-md bg-[linear-gradient(90deg,#79aeca,#356f91)]"
                                     style={{
@@ -262,7 +270,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                                     }}
                                 />
                             </span>
-                            <span className="text-right font-mono text-xs font-semibold text-[#715f50]">
+                            <span className="text-right font-mono text-xs font-semibold text-[#715f50] dark:text-stone-300">
                                 {value.toLocaleString(undefined, {
                                     maximumFractionDigits: 2,
                                 })}
@@ -286,28 +294,28 @@ function SearchResultsSkeleton() {
             <span className="sr-only">Searching scripture…</span>
             <div className="mb-5 flex items-end justify-between gap-6 px-1">
                 <div className="space-y-2">
-                    <div className="h-3 w-32 rounded-full bg-[#cfc3b3]/55" />
-                    <div className="h-8 w-44 rounded-full bg-[#cfc3b3]/45" />
+                    <div className="h-3 w-32 rounded-full bg-[var(--ob-border-strong)]/55" />
+                    <div className="h-8 w-44 rounded-full bg-[var(--ob-border-strong)]/45" />
                 </div>
-                <div className="h-12 w-48 rounded-2xl bg-[#cfc3b3]/35" />
+                <div className="h-12 w-48 rounded-2xl bg-[var(--ob-border-strong)]/35" />
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
                 {Array.from({ length: 6 }, (_, index) => (
                     <div
                         key={index}
-                        className="flex min-h-48 flex-col rounded-2xl border border-[#ded5c9] bg-[#fffdf9] p-6 shadow-[0_10px_35px_-28px_rgba(41,34,25,0.7)]"
+                        className="flex min-h-48 flex-col rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)] p-6 shadow-[0_10px_35px_-28px_rgba(41,34,25,0.7)]"
                     >
                         <div className="flex items-start justify-between gap-5">
                             <div className="space-y-2">
-                                <div className="h-5 w-36 rounded-full bg-[#b8ab9c]/35" />
-                                <div className="h-2.5 w-24 rounded-full bg-[#b8ab9c]/25" />
+                                <div className="h-5 w-36 rounded-full bg-[var(--ob-border-strong)]/35" />
+                                <div className="h-2.5 w-24 rounded-full bg-[var(--ob-border-strong)]/25" />
                             </div>
-                            <div className="h-6 w-11 rounded-full bg-[#b8ab9c]/25" />
+                            <div className="h-6 w-11 rounded-full bg-[var(--ob-border-strong)]/25" />
                         </div>
                         <div className="mt-6 space-y-3">
-                            <div className="h-3.5 w-full rounded-full bg-[#b8ab9c]/30" />
-                            <div className="h-3.5 w-[92%] rounded-full bg-[#b8ab9c]/30" />
-                            <div className="h-3.5 w-[68%] rounded-full bg-[#b8ab9c]/30" />
+                            <div className="h-3.5 w-full rounded-full bg-[var(--ob-border-strong)]/30" />
+                            <div className="h-3.5 w-[92%] rounded-full bg-[var(--ob-border-strong)]/30" />
+                            <div className="h-3.5 w-[68%] rounded-full bg-[var(--ob-border-strong)]/30" />
                         </div>
                         <div className="mt-auto h-3 w-28 rounded-full bg-[#b8865e]/25" />
                     </div>
@@ -387,7 +395,7 @@ function Highlighted({
                 parts.push(
                     <mark
                         key={`match-${start}-${index}`}
-                        className="rounded-sm bg-[#eacb91]/55 px-0.5 text-inherit"
+                        className="rounded-sm bg-[#eacb91]/55 px-0.5 text-inherit dark:bg-[#8b642f] dark:text-[#fff7e7]"
                     >
                         {match[0]}
                     </mark>,
@@ -418,7 +426,7 @@ function Highlighted({
         terms.some((term) => term.toLowerCase() === part.toLowerCase()) ? (
             <mark
                 key={`${part}-${index}`}
-                className="rounded-sm bg-[#eacb91]/55 px-0.5 text-inherit"
+                className="rounded-sm bg-[#eacb91]/55 px-0.5 text-inherit dark:bg-[#8b642f] dark:text-[#fff7e7]"
             >
                 {part}
             </mark>
@@ -474,11 +482,47 @@ export default function Search({
     const [searching, setSearching] = useState(false);
     const [scrollToResults, setScrollToResults] = useState(false);
     const [resultsAnimationKey, setResultsAnimationKey] = useState(0);
+    const [recentSearches, setRecentSearches] = useState<RecentSearch[]>(() => {
+        if (typeof window === 'undefined') return [];
+
+        try {
+            const stored = JSON.parse(
+                window.localStorage.getItem('open-bible:recent-searches') ??
+                    '[]',
+            );
+
+            return Array.isArray(stored) ? stored.slice(0, 3) : [];
+        } catch {
+            return [];
+        }
+    });
     const searchInputRef = useRef<HTMLInputElement>(null);
     const resultsToolbarSentinelRef = useRef<HTMLDivElement>(null);
     const resultsAnchorRef = useRef<HTMLElement>(null);
 
     useEffect(() => setResultsView('results'), [searchText, edition.slug]);
+
+    useEffect(() => {
+        if (!query || regexError) return;
+
+        setRecentSearches((current) => {
+            const next = [
+                { query, translation: edition.slug },
+                ...current.filter(
+                    (item) =>
+                        item.query !== query ||
+                        item.translation !== edition.slug,
+                ),
+            ].slice(0, 3);
+
+            window.localStorage.setItem(
+                'open-bible:recent-searches',
+                JSON.stringify(next),
+            );
+
+            return next;
+        });
+    }, [edition.slug, query, regexError]);
 
     useEffect(() => {
         if (!scrollToResults || searching) return;
@@ -745,7 +789,7 @@ export default function Search({
             <Head title={query ? `Search: ${query}` : 'Search'} />
             <main className="min-h-svh px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
                 <div className="mx-auto max-w-6xl">
-                    <header className="relative rounded-[2rem] border border-[#dfd5c7] bg-[#fbf7ef] px-6 py-10 shadow-[0_24px_70px_-50px_rgba(45,34,22,0.55)] sm:px-10 lg:px-14">
+                    <header className="relative overflow-visible rounded-[2rem] border border-[var(--ob-border)] bg-[var(--ob-panel)] px-6 py-10 shadow-[0_24px_70px_-50px_rgba(45,34,22,0.55)] sm:px-10 lg:px-14">
                         <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(circle_at_84%_22%,rgba(191,113,52,0.18),transparent_38%),linear-gradient(112deg,transparent_22%,rgba(87,102,76,0.11)_100%)]"
@@ -757,7 +801,7 @@ export default function Search({
                             <h1 className="mt-3 font-serif text-5xl font-black tracking-[-0.035em] sm:text-6xl">
                                 Search the Bible
                             </h1>
-                            <p className="mt-3 max-w-2xl font-serif text-base leading-7 text-[#6f685f]">
+                            <p className="mt-3 max-w-2xl font-serif text-base leading-7 text-[var(--ob-muted)]">
                                 Search verse text, section headings and
                                 footnotes, or enter a reference such as John
                                 3:16.
@@ -815,7 +859,7 @@ export default function Search({
                                 </div>
                             )}
                             <div className="relative">
-                                <label className="flex min-h-16 items-center gap-4 rounded-2xl border border-[#cfc3b3] bg-white/90 px-5 shadow-[0_10px_34px_rgba(49,38,25,0.09)] focus-within:ring-2 focus-within:ring-[#a95624]/30">
+                                <label className="flex min-h-16 items-center gap-4 rounded-2xl border border-[#cfc3b3] bg-[var(--ob-panel)]/90 px-5 shadow-[0_10px_34px_rgba(49,38,25,0.09)] focus-within:ring-2 focus-within:ring-[#a95624]/30">
                                     <SearchIcon
                                         className="size-6 shrink-0 stroke-[1.6] text-[#a95624]"
                                         aria-hidden="true"
@@ -955,7 +999,7 @@ export default function Search({
                                             id="search-filter-options"
                                             role="listbox"
                                             aria-label="Filter scripture search"
-                                            className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50 max-h-80 overflow-y-auto rounded-2xl border border-[#d8ccbd] bg-[#fffdf8] p-2 font-sans shadow-[0_20px_55px_rgba(48,38,27,0.18)] sm:right-auto sm:left-12 sm:w-[25rem]"
+                                            className="absolute top-[calc(100%+0.5rem)] right-0 left-0 z-50 max-h-80 overflow-y-auto rounded-2xl border border-[#d8ccbd] bg-[var(--ob-panel)] p-2 font-sans shadow-[0_20px_55px_rgba(48,38,27,0.18)] sm:right-auto sm:left-12 sm:w-[25rem]"
                                         >
                                             <p className="px-3 pt-2 pb-1 text-[0.65rem] font-semibold tracking-[0.18em] text-[#8a7968] uppercase">
                                                 {filterKind === 'book'
@@ -988,7 +1032,7 @@ export default function Search({
                                                                 index,
                                                             )
                                                         }
-                                                        className={`flex w-full cursor-pointer items-center justify-between gap-5 rounded-xl px-3 py-3 text-left transition ${index === activeFilterIndex ? 'bg-[#f2e8da] text-[#7f4724]' : 'hover:bg-[#f8f2e9]'}`}
+                                                        className={`flex w-full cursor-pointer items-center justify-between gap-5 rounded-xl px-3 py-3 text-left transition ${index === activeFilterIndex ? 'bg-[var(--ob-soft)] text-[#7f4724]' : 'hover:bg-[#f8f2e9]'}`}
                                                     >
                                                         <span>
                                                             <span className="block font-serif font-semibold">
@@ -1000,7 +1044,7 @@ export default function Search({
                                                                 }
                                                             </span>
                                                         </span>
-                                                        <code className="rounded-md bg-white/75 px-2 py-1 text-xs text-[#8c5a36]">
+                                                        <code className="rounded-md bg-[var(--ob-panel)]/75 px-2 py-1 text-xs text-[#8c5a36]">
                                                             {option.kind}:
                                                             {option.value}
                                                         </code>
@@ -1030,7 +1074,7 @@ export default function Search({
                                     }}
                                     label="Translation"
                                     variant="inline"
-                                    triggerClassName="bg-[#fffaf2]/70"
+                                    triggerClassName="bg-[var(--ob-panel)]/70"
                                 />
                                 <CustomSelect
                                     value={book}
@@ -1076,7 +1120,7 @@ export default function Search({
                                     }}
                                     label="Book"
                                     variant="inline"
-                                    triggerClassName="bg-[#fffaf2]/70"
+                                    triggerClassName="bg-[var(--ob-panel)]/70"
                                 />
                             </div>
                         </form>
@@ -1108,7 +1152,7 @@ export default function Search({
                         {!searching && indexReady && reference && (
                             <Link
                                 href={reference.url}
-                                className="group flex items-center gap-5 rounded-2xl border border-[#d9cdbd] bg-[#fffdf8] p-6 shadow-sm transition hover:border-[#b98555] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none"
+                                className="group flex items-center gap-5 rounded-2xl border border-[#d9cdbd] bg-[var(--ob-panel)] p-6 shadow-sm transition hover:border-[#b98555] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none"
                             >
                                 <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#eee1cd] text-[#9a572a]">
                                     <BookOpen className="size-6 stroke-[1.5]" />
@@ -1135,7 +1179,7 @@ export default function Search({
                                     className={`sticky top-0 z-30 -mx-4 isolate after:pointer-events-none after:absolute after:bottom-0 after:left-[2.5%] after:-z-10 after:h-2 after:w-[95%] after:transition-shadow ${resultsToolbarStuck ? 'after:shadow-[0_5px_10px_-2px_rgba(42,33,23,0.32),0_13px_24px_-8px_rgba(42,33,23,0.3)]' : 'after:shadow-none'}`}
                                 >
                                     <div
-                                        className={`relative z-10 flex flex-wrap items-center justify-between gap-4 border-b px-4 pt-2 pb-4 transition-[background-color,border-color,backdrop-filter] ${resultsToolbarStuck ? 'border-[#d7ccbd] bg-[#f1ece3]' : 'border-transparent bg-transparent'}`}
+                                        className={`relative z-10 flex flex-wrap items-center justify-between gap-4 border-b px-4 pt-2 pb-4 transition-[background-color,border-color,backdrop-filter] ${resultsToolbarStuck ? 'border-[#d7ccbd] bg-[var(--ob-page)]' : 'border-transparent bg-transparent'}`}
                                     >
                                         <div>
                                             <p className="text-xs font-semibold tracking-[0.2em] text-[#8a7968] uppercase">
@@ -1148,7 +1192,7 @@ export default function Search({
                                                     : 'results'}
                                             </h2>
                                             {results.total > 0 && (
-                                                <p className="mt-1 font-serif text-sm text-[#81776c]">
+                                                <p className="mt-1 font-serif text-sm text-[var(--ob-muted-soft)]">
                                                     Showing{' '}
                                                     {(
                                                         (results.current_page -
@@ -1178,7 +1222,7 @@ export default function Search({
                                                 <div
                                                     role="group"
                                                     aria-label="Search result view"
-                                                    className="flex rounded-full border border-[#d3c8b9] bg-[#e9dfd1] p-1"
+                                                    className="flex rounded-full border border-[#d3c8b9] bg-[var(--ob-soft)] p-1"
                                                 >
                                                     <button
                                                         type="button"
@@ -1191,7 +1235,7 @@ export default function Search({
                                                                 'results',
                                                             )
                                                         }
-                                                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'results' ? 'bg-[#fffdf8] font-semibold shadow-sm' : 'text-[#71665a] hover:text-[#3c342c]'}`}
+                                                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'results' ? 'bg-[var(--ob-panel)] font-semibold shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
                                                     >
                                                         <List className="size-4" />{' '}
                                                         Results
@@ -1207,7 +1251,7 @@ export default function Search({
                                                                 'distribution',
                                                             )
                                                         }
-                                                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'distribution' ? 'bg-[#fffdf8] font-semibold shadow-sm' : 'text-[#71665a] hover:text-[#3c342c]'}`}
+                                                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'distribution' ? 'bg-[var(--ob-panel)] font-semibold shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
                                                     >
                                                         <BarChart3 className="size-4" />{' '}
                                                         Distribution
@@ -1228,7 +1272,7 @@ export default function Search({
                                                 >
                                                     <nav
                                                         aria-label="Search results pagination"
-                                                        className={`flex items-center justify-between gap-3 rounded-2xl border border-[#d3c8b9] bg-[#fbf8f1]/90 p-2 shadow-sm transition-opacity duration-150 ${resultsView === 'results' ? 'opacity-100 delay-300' : 'opacity-0 delay-0'}`}
+                                                        className={`flex items-center justify-between gap-3 rounded-2xl border border-[#d3c8b9] bg-[var(--ob-panel)]/90 p-2 shadow-sm transition-opacity duration-150 ${resultsView === 'results' ? 'opacity-100 delay-300' : 'opacity-0 delay-0'}`}
                                                     >
                                                         <PaginationLink
                                                             href={
@@ -1274,7 +1318,9 @@ export default function Search({
                                             result.kind === 'note' ? (
                                                 <Link
                                                     key={result.id}
-                                                    href={result.url}
+                                                    href={withSearchReturn(
+                                                        result.url,
+                                                    )}
                                                     style={{
                                                         animationDelay: `${Math.min(index * 65, 650)}ms`,
                                                     }}
@@ -1288,11 +1334,11 @@ export default function Search({
                                                             />
                                                             My note
                                                         </p>
-                                                        <span className="rounded-full border border-white/70 bg-white/65 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-[#6d6257] uppercase shadow-sm">
+                                                        <span className="rounded-full border border-white/70 bg-[var(--ob-panel)]/65 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-[var(--ob-muted)] uppercase shadow-sm">
                                                             Private
                                                         </span>
                                                     </div>
-                                                    <h3 className="mt-5 font-serif text-2xl leading-tight font-bold text-[#302b26]">
+                                                    <h3 className="mt-5 font-serif text-2xl leading-tight font-bold text-[var(--ob-ink)]">
                                                         <Highlighted
                                                             text={
                                                                 result.title ??
@@ -1302,10 +1348,10 @@ export default function Search({
                                                             regex={isRegex}
                                                         />
                                                     </h3>
-                                                    <p className="mt-1 font-serif text-sm text-[#746a60]">
+                                                    <p className="mt-1 font-serif text-sm text-[var(--ob-muted)]">
                                                         {result.reference}
                                                     </p>
-                                                    <p className="mt-4 line-clamp-3 font-serif text-base leading-7 text-[#4d4652]">
+                                                    <p className="mt-4 line-clamp-3 font-serif text-base leading-7 text-[#4d4652] dark:text-stone-300">
                                                         <Highlighted
                                                             text={result.text}
                                                             query={searchText}
@@ -1322,7 +1368,7 @@ export default function Search({
                                                                             key={
                                                                                 tag.id
                                                                             }
-                                                                            className="rounded-full bg-white/65 px-2.5 py-1 font-sans text-[0.68rem] text-[#675276]"
+                                                                            className="rounded-full bg-[var(--ob-panel)]/65 px-2.5 py-1 font-sans text-[0.68rem] text-[#675276]"
                                                                         >
                                                                             {
                                                                                 tag.name
@@ -1340,7 +1386,9 @@ export default function Search({
                                             ) : result.kind === 'section' ? (
                                                 <Link
                                                     key={result.id}
-                                                    href={result.url}
+                                                    href={withSearchReturn(
+                                                        result.url,
+                                                    )}
                                                     style={{
                                                         animationDelay: `${Math.min(index * 65, 650)}ms`,
                                                     }}
@@ -1354,13 +1402,13 @@ export default function Search({
                                                             />
                                                             Section heading
                                                         </p>
-                                                        <span className="rounded-full border border-white/70 bg-white/65 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-[#6d6257] uppercase shadow-sm">
+                                                        <span className="rounded-full border border-white/70 bg-[var(--ob-panel)]/65 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-[var(--ob-muted)] uppercase shadow-sm">
                                                             {
                                                                 edition.abbreviation
                                                             }
                                                         </span>
                                                     </div>
-                                                    <h3 className="mt-5 font-serif text-2xl leading-tight font-bold text-[#302b26]">
+                                                    <h3 className="mt-5 font-serif text-2xl leading-tight font-bold text-[var(--ob-ink)]">
                                                         <Highlighted
                                                             text={
                                                                 result.sectionTitle ??
@@ -1370,10 +1418,10 @@ export default function Search({
                                                             regex={isRegex}
                                                         />
                                                     </h3>
-                                                    <p className="mt-2 font-serif text-sm text-[#746a60]">
+                                                    <p className="mt-2 font-serif text-sm text-[var(--ob-muted)]">
                                                         {result.reference}
                                                     </p>
-                                                    <span className="mt-auto pt-5 font-serif text-sm font-semibold text-[#9a572a]">
+                                                    <span className="mt-auto pt-5 font-serif text-sm font-semibold text-[#9a572a] dark:text-[#e3a06f]">
                                                         Read section{' '}
                                                         <ArrowRight className="ml-1 inline size-4 transition-transform group-hover:translate-x-1" />
                                                     </span>
@@ -1381,11 +1429,13 @@ export default function Search({
                                             ) : (
                                                 <Link
                                                     key={result.id}
-                                                    href={result.url}
+                                                    href={withSearchReturn(
+                                                        result.url,
+                                                    )}
                                                     style={{
                                                         animationDelay: `${Math.min(index * 65, 650)}ms`,
                                                     }}
-                                                    className={`search-result-enter group flex min-h-48 flex-col rounded-2xl border p-6 transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${result.matchedIn.includes('footnotes') ? 'relative overflow-hidden border-[#c4cec4] bg-[radial-gradient(circle_at_8%_88%,rgba(91,112,95,0.14),transparent_38%),linear-gradient(135deg,#edf1e9_0%,#f8f7f1_58%,#eeeae3_100%)] shadow-[0_14px_38px_-27px_rgba(42,58,45,0.65)] after:absolute after:top-[10%] after:right-0 after:bottom-[10%] after:w-1 after:rounded-full after:bg-[#6f806f] hover:border-[#99aa9a] hover:shadow-[0_20px_48px_-25px_rgba(42,58,45,0.72)]' : 'border-[#ded5c9] bg-[#fffdf9] shadow-[0_10px_35px_-28px_rgba(41,34,25,0.7)] hover:border-[#c9a887] hover:shadow-[0_16px_42px_-26px_rgba(41,34,25,0.7)]'}`}
+                                                    className={`search-result-enter group flex min-h-48 flex-col rounded-2xl border p-6 transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${result.matchedIn.includes('footnotes') ? 'relative overflow-hidden border-[#c4cec4] bg-[radial-gradient(circle_at_8%_88%,rgba(91,112,95,0.14),transparent_38%),linear-gradient(135deg,#edf1e9_0%,#f8f7f1_58%,#eeeae3_100%)] shadow-[0_14px_38px_-27px_rgba(42,58,45,0.65)] after:absolute after:top-[10%] after:right-0 after:bottom-[10%] after:w-1 after:rounded-full after:bg-[#6f806f] hover:border-[#99aa9a] hover:shadow-[0_20px_48px_-25px_rgba(42,58,45,0.72)]' : 'border-[var(--ob-border)] bg-[var(--ob-panel)] shadow-[0_10px_35px_-28px_rgba(41,34,25,0.7)] hover:border-[#c9a887] hover:shadow-[0_16px_42px_-26px_rgba(41,34,25,0.7)]'}`}
                                                 >
                                                     <div className="flex items-start justify-between gap-4">
                                                         <div>
@@ -1409,7 +1459,7 @@ export default function Search({
                                                                 :{result.verse}
                                                             </p>
                                                             {result.sectionTitle && (
-                                                                <p className="mt-1 text-xs font-semibold tracking-[0.14em] text-[#8b7d6e] uppercase">
+                                                                <p className="mt-1 text-xs font-semibold tracking-[0.14em] text-[#8b7d6e] uppercase dark:text-stone-400">
                                                                     <Highlighted
                                                                         text={
                                                                             result.sectionTitle
@@ -1425,14 +1475,14 @@ export default function Search({
                                                             )}
                                                         </div>
                                                         <span
-                                                            className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-[#6d6257] uppercase ${result.matchedIn.includes('footnotes') ? 'border border-white/70 bg-white/65 shadow-sm' : 'bg-[#eee7dc]'}`}
+                                                            className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.12em] text-[var(--ob-muted)] uppercase ${result.matchedIn.includes('footnotes') ? 'border border-white/70 bg-[var(--ob-panel)]/65 shadow-sm' : 'bg-[var(--ob-soft)]'}`}
                                                         >
                                                             {
                                                                 edition.abbreviation
                                                             }
                                                         </span>
                                                     </div>
-                                                    <p className="mt-5 font-serif text-lg leading-8 text-[#37322c]">
+                                                    <p className="mt-5 line-clamp-5 font-serif text-lg leading-8 text-[var(--ob-ink)]">
                                                         <Highlighted
                                                             text={result.text}
                                                             query={searchText}
@@ -1446,12 +1496,12 @@ export default function Search({
                                                         result.matchedIn.includes(
                                                             'footnotes',
                                                         ) && (
-                                                            <div className="mt-4 rounded-xl border border-[#cdd7cd] bg-white/55 px-4 py-3">
+                                                            <div className="mt-4 rounded-xl border border-[#cdd7cd] bg-[var(--ob-panel)]/55 px-4 py-3">
                                                                 <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-[#526653] uppercase">
                                                                     Footnote
                                                                     text
                                                                 </p>
-                                                                <p className="mt-1 font-serif text-sm leading-6 text-[#4f5a50]">
+                                                                <p className="mt-1 font-serif text-sm leading-6 text-[#4f5a50] dark:text-stone-300">
                                                                     <Highlighted
                                                                         text={
                                                                             result.footnoteText
@@ -1466,7 +1516,7 @@ export default function Search({
                                                                 </p>
                                                             </div>
                                                         )}
-                                                    <span className="mt-auto pt-5 font-serif text-sm font-semibold text-[#9a572a]">
+                                                    <span className="mt-auto pt-5 font-serif text-sm font-semibold text-[#9a572a] dark:text-[#e3a06f]">
                                                         Read in context{' '}
                                                         <ArrowRight className="ml-1 inline size-4 transition-transform group-hover:translate-x-1" />
                                                     </span>
@@ -1475,12 +1525,12 @@ export default function Search({
                                         )}
                                     </div>
                                 ) : (
-                                    <div className="mt-5 rounded-2xl border border-dashed border-[#cec2b3] bg-[#faf6ef] px-6 py-12 text-center">
+                                    <div className="mt-5 rounded-2xl border border-dashed border-[#cec2b3] bg-[var(--ob-soft)] px-6 py-12 text-center">
                                         <Sparkles className="mx-auto size-7 text-[#a56b39]" />
                                         <h3 className="mt-3 font-serif text-xl font-bold">
                                             No matching passages
                                         </h3>
-                                        <p className="mt-2 font-serif text-sm text-[#766d62]">
+                                        <p className="mt-2 font-serif text-sm text-[var(--ob-muted)]">
                                             Try fewer words, another content
                                             filter, a different book, or another
                                             translation.
@@ -1490,21 +1540,42 @@ export default function Search({
                             </>
                         )}
                         {!searching && indexReady && !query && (
-                            <div className="grid gap-4 sm:grid-cols-3">
-                                {[
-                                    'John 3:16',
-                                    'light of the world',
-                                    'love one another',
-                                ].map((suggestion) => (
-                                    <Link
-                                        key={suggestion}
-                                        href={`/search?q=${encodeURIComponent(suggestion)}&translation=${edition.slug}`}
-                                        className="rounded-2xl border border-[#ded5c9] bg-[#fffdf9] p-5 font-serif text-lg transition hover:border-[#bd9169] hover:shadow-sm"
-                                    >
-                                        {suggestion}
-                                        <ArrowRight className="mt-4 size-4 text-[#9a572a]" />
-                                    </Link>
-                                ))}
+                            <div>
+                                <p className="mb-3 font-sans text-xs font-semibold tracking-[0.15em] text-[var(--ob-muted)] uppercase">
+                                    {recentSearches.length > 0
+                                        ? 'Recent searches'
+                                        : 'Try a search'}
+                                </p>
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    {(recentSearches.length > 0
+                                        ? recentSearches
+                                        : [
+                                              {
+                                                  query: 'John 3:16',
+                                                  translation: edition.slug,
+                                              },
+                                              {
+                                                  query: 'light of the world',
+                                                  translation: edition.slug,
+                                              },
+                                              {
+                                                  query: 'love one another',
+                                                  translation: edition.slug,
+                                              },
+                                          ]
+                                    ).map((item) => (
+                                        <Link
+                                            key={`${item.translation}:${item.query}`}
+                                            href={`/search?q=${encodeURIComponent(item.query)}&translation=${item.translation}`}
+                                            className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)] p-5 font-serif text-lg transition hover:border-[#bd9169] hover:shadow-sm"
+                                        >
+                                            <span className="min-w-0 truncate">
+                                                {item.query}
+                                            </span>
+                                            <ArrowRight className="size-4 shrink-0 text-[#9a572a] transition-transform group-hover:translate-x-1" />
+                                        </Link>
+                                    ))}
+                                </div>
                             </div>
                         )}
                     </section>
@@ -1530,7 +1601,7 @@ function PaginationLink({
             href={href}
             preserveScroll
             aria-label={label}
-            className={`${classes} hover:bg-[#fffaf2]`}
+            className={`${classes} hover:bg-[var(--ob-panel)]`}
         >
             {children}
         </Link>

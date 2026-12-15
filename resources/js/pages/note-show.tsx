@@ -347,16 +347,16 @@ export default function NoteShow({
         <>
             <Head title={note.title} />
             <SavedItemsPageShell active="notes">
-                <div className="relative min-h-svh overflow-hidden bg-[#f4efe6] text-[#201f1b]">
+                <div className="relative min-h-svh overflow-hidden bg-[#f4efe6] text-[var(--ob-ink)]">
                     <div
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-x-0 top-0 h-[27rem] bg-[linear-gradient(180deg,rgba(255,252,246,0.08),#f4efe6_95%),url('/images/scripture/john-olive-branch.png')] bg-cover bg-[center_34%] opacity-35"
                     />
-                    <header className="relative z-10 border-b border-[#dcd2c4]/80 bg-[#fbf8f1]/82 backdrop-blur-md">
+                    <header className="relative z-10 border-b border-[#dcd2c4]/80 bg-[var(--ob-panel)]/82 backdrop-blur-md">
                         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
                             <Link
                                 href="/notes"
-                                className="inline-flex items-center gap-2 rounded-full font-serif text-sm text-[#6f675d] hover:text-[#211f1b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9a5428]"
+                                className="inline-flex items-center gap-2 rounded-full font-serif text-sm text-[#6f675d] hover:text-[var(--ob-ink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9a5428]"
                             >
                                 <ArrowLeft className="size-4" /> All notes
                             </Link>
@@ -364,7 +364,7 @@ export default function NoteShow({
                                 <a
                                     href={exportUrl}
                                     download
-                                    className="inline-flex items-center gap-2 rounded-full border border-[#cfc1af] bg-[#fffaf2]/80 px-4 py-2 font-serif text-sm text-[#5f554a] transition hover:border-[#bba78f] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a5428]"
+                                    className="inline-flex items-center gap-2 rounded-full border border-[#cfc1af] bg-[var(--ob-panel)]/80 px-4 py-2 font-serif text-sm text-[#5f554a] transition hover:border-[#bba78f] hover:bg-[var(--ob-panel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a5428]"
                                 >
                                     <Download className="size-4" />
                                     <span className="hidden sm:inline">
@@ -383,19 +383,19 @@ export default function NoteShow({
                     </header>
 
                     <main className="relative z-10 mx-auto max-w-4xl px-5 pt-8 pb-20 sm:px-8 sm:pt-12 lg:pt-16">
-                        <article className="rounded-[2rem] border border-[#ded4c7] bg-[#fffdf8]/94 px-6 py-10 shadow-[0_28px_90px_rgba(65,47,29,0.12)] sm:px-12 sm:py-14 lg:px-20 lg:py-16">
+                        <article className="rounded-[2rem] border border-[var(--ob-border)] bg-[var(--ob-panel)]/94 px-6 py-10 shadow-[0_28px_90px_rgba(65,47,29,0.12)] sm:px-12 sm:py-14 lg:px-20 lg:py-16">
                             <header className="relative border-b border-[#e4dbcf] pb-10 text-center sm:pb-12">
                                 <p className="font-sans text-[0.64rem] font-semibold tracking-[0.26em] text-[#8f6e42] uppercase">
                                     Personal note · {edition.abbreviation}
                                 </p>
-                                <h1 className="mx-auto mt-5 max-w-3xl font-serif text-4xl leading-[1.04] font-black tracking-[-0.035em] text-[#171815] sm:text-6xl">
+                                <h1 className="mx-auto mt-5 max-w-3xl font-serif text-4xl leading-[1.04] font-black tracking-[-0.035em] text-[var(--ob-ink-strong)] sm:text-6xl">
                                     {note.title}
                                 </h1>
                                 <div className="relative mt-6 inline-block">
                                     <button
                                         type="button"
                                         onClick={openAttachedPassage}
-                                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#dbcbb7] bg-[#f7efe3] px-4 py-2 font-serif text-sm text-[#70522f] transition hover:border-[#c5a57c] hover:bg-[#f2e5d3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a5428]"
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#dbcbb7] bg-[var(--ob-soft)] px-4 py-2 font-serif text-sm text-[#70522f] transition hover:border-[#c5a57c] hover:bg-[#f2e5d3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a5428]"
                                         aria-expanded={
                                             linkedPassage?.kind === 'attachment'
                                         }
@@ -457,7 +457,7 @@ export default function NoteShow({
                                 role="dialog"
                                 aria-modal="true"
                                 aria-labelledby="linked-passage-title"
-                                className={`absolute inset-y-0 right-0 flex w-[min(46rem,94vw)] flex-col border-l border-[#d8cab8] bg-[#fffaf2] shadow-[-24px_0_70px_rgba(48,36,24,0.2)] transition-transform duration-300 ease-out motion-reduce:transition-none ${linkedPassageClosing ? 'translate-x-full' : 'animate-in slide-in-from-right translate-x-0'}`}
+                                className={`absolute inset-y-0 right-0 flex w-[min(46rem,94vw)] flex-col border-l border-[#d8cab8] bg-[var(--ob-panel)] shadow-[-24px_0_70px_rgba(48,36,24,0.2)] transition-transform duration-300 ease-out motion-reduce:transition-none ${linkedPassageClosing ? 'translate-x-full' : 'animate-in slide-in-from-right translate-x-0'}`}
                             >
                                 <header className="flex shrink-0 items-start justify-between gap-6 border-b border-[#e4d8c9] px-6 py-6 sm:px-9">
                                     <div>
@@ -469,7 +469,7 @@ export default function NoteShow({
                                         </p>
                                         <h2
                                             id="linked-passage-title"
-                                            className="mt-2 font-serif text-3xl font-black text-[#201f1b]"
+                                            className="mt-2 font-serif text-3xl font-black text-[var(--ob-ink)]"
                                         >
                                             {linkedPassageLabel}
                                         </h2>
@@ -485,18 +485,18 @@ export default function NoteShow({
                                 </header>
                                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-8 sm:px-9 sm:py-10">
                                     {linkedPassage.selectedText ? (
-                                        <blockquote className="border-l-2 border-[#b66b36] pl-5 font-serif text-xl leading-9 text-[#332f2a] italic">
+                                        <blockquote className="border-l-2 border-[#b66b36] pl-5 font-serif text-xl leading-9 text-[var(--ob-ink)] italic">
                                             “{linkedPassage.selectedText}”
                                         </blockquote>
                                     ) : linkedVerses.length ? (
-                                        <div className="grid gap-5 font-serif text-xl leading-9 text-[#332f2a]">
+                                        <div className="grid gap-5 font-serif text-xl leading-9 text-[var(--ob-ink)]">
                                             {passageContent(
                                                 linkedVerses,
                                                 false,
                                             )}
                                         </div>
                                     ) : linkedPassageError || sourceError ? (
-                                        <p className="font-serif text-[#81776c] italic">
+                                        <p className="font-serif text-[var(--ob-muted-soft)] italic">
                                             The passage could not be loaded just
                                             now.
                                         </p>

@@ -8,6 +8,7 @@ use App\Models\ScriptureSearchVerse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class WordStudyController extends Controller
@@ -34,9 +35,21 @@ class WordStudyController extends Controller
         abort_if($entry === null, 404);
 
         $editionId = BibleEdition::query()->where('slug', 'webp')->value('id');
+        $query = Str::lower(trim($request->string('q')->limit(80)->toString()));
+        $exclude = $request->string('exclude')->limit(32)->toString();
+        $excludedReference = preg_match('/^([A-Z0-9]{3}):(\d{1,3}):(\d{1,3}[a-z]?)$/', strtoupper($exclude), $match)
+            ? [$match[1], $match[2], $match[3]]
+            : null;
         $occurrenceQuery = ScriptureSearchVerse::query()
             ->when($editionId, fn ($query) => $query->where('edition_id', $editionId))
             ->whereJsonContains('strong_numbers', $strong)
+            ->when($excludedReference, fn ($builder) => $builder->where(fn ($query) => $query
+                ->where('book_code', '!=', $excludedReference[0])
+                ->orWhere('chapter', '!=', $excludedReference[1])
+                ->orWhere('verse', '!=', $excludedReference[2])))
+            ->when($query !== '', fn ($builder) => $builder->where(fn ($search) => $search
+                ->whereRaw('LOWER(text) LIKE ?', ['%'.$this->escapeLike($query).'%'])
+                ->orWhereRaw('LOWER(book_name || \' \' || chapter || \':\' || verse) LIKE ?', ['%'.$this->escapeLike($query).'%'])))
             ->orderBy('canon_position')
             ->orderByRaw('CAST(chapter AS INTEGER)')
             ->orderByRaw('CAST(verse AS INTEGER)');
@@ -69,6 +82,7 @@ class WordStudyController extends Controller
             'occurrences' => $occurrences->map(fn (ScriptureSearchVerse $verse) => [
                 'reference' => "{$verse->book_name} {$verse->chapter}:{$verse->verse}",
                 'text' => $verse->text,
+                'matches' => collect($verse->strong_terms[$strong] ?? [])->filter()->unique()->values()->all(),
                 'url' => route('reader.show', [
                     'book' => $verse->book_code,
                     'chapter' => $verse->chapter,
@@ -78,5 +92,10 @@ class WordStudyController extends Controller
             ])->values(),
             'attribution' => 'Strong’s Dictionaries of Hebrew and Greek, Open Scriptures (CC BY-SA).',
         ]);
+    }
+
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 }

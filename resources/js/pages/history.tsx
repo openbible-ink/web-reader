@@ -38,10 +38,10 @@ export default function History({ history }: { history: HistoryPage }) {
                         <h1 className="font-serif text-5xl font-black tracking-[-0.045em] sm:text-6xl">
                             Reading history
                         </h1>
-                        <p className="mt-3 font-serif text-lg text-[#7b7368]">
+                        <p className="mt-3 font-serif text-lg text-[var(--ob-muted-soft)]">
                             Passages you have recently spent time reading.
                         </p>
-                        <p className="mt-1.5 font-serif text-sm text-[#8a8277]">
+                        <p className="mt-1.5 font-serif text-sm text-[var(--ob-muted-soft)]">
                             ({history.total}{' '}
                             {history.total === 1 ? 'passage' : 'passages'})
                         </p>
@@ -49,7 +49,7 @@ export default function History({ history }: { history: HistoryPage }) {
 
                     {history.data.length ? (
                         <>
-                            <div className="mt-9 overflow-hidden rounded-2xl border border-[#ded6ca] bg-[#fffdf8]/80 shadow-[0_12px_35px_rgba(69,52,31,0.05)]">
+                            <div className="mt-9 overflow-hidden rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/80 shadow-[0_12px_35px_rgba(69,52,31,0.05)]">
                                 {history.data.map((passage) => {
                                     const gradient = getBookGradient(
                                         passage.bookCode,
@@ -58,7 +58,7 @@ export default function History({ history }: { history: HistoryPage }) {
                                     return (
                                         <article
                                             key={passage.id}
-                                            className="border-b border-[#e4ddd2] last:border-b-0"
+                                            className="border-b border-[var(--ob-border)] last:border-b-0"
                                         >
                                             <Link
                                                 href={passage.readerUrl}
@@ -86,12 +86,12 @@ export default function History({ history }: { history: HistoryPage }) {
                                                     </span>
                                                 </span>
                                                 {passage.visitCount > 1 && (
-                                                    <span className="hidden shrink-0 rounded-full bg-[#eee5d8] px-3 py-1 font-serif text-xs text-[#705f4b] sm:inline">
+                                                    <span className="hidden shrink-0 rounded-full bg-[var(--ob-soft)] px-3 py-1 font-serif text-xs text-[#705f4b] sm:inline">
                                                         {passage.visitCount}{' '}
                                                         visits
                                                     </span>
                                                 )}
-                                                <ChevronRight className="size-5 shrink-0 text-[#7b7368] transition group-hover:translate-x-0.5" />
+                                                <ChevronRight className="size-5 shrink-0 text-[var(--ob-muted-soft)] transition group-hover:translate-x-0.5" />
                                             </Link>
                                         </article>
                                     );
@@ -101,7 +101,7 @@ export default function History({ history }: { history: HistoryPage }) {
                             {history.lastPage > 1 && (
                                 <nav
                                     aria-label="Reading history pagination"
-                                    className="mt-6 flex items-center justify-between rounded-2xl border border-[#ded6ca] bg-[#faf6ef] px-4 py-3"
+                                    className="mt-6 flex items-center justify-between rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-soft)] px-4 py-3"
                                 >
                                     <button
                                         type="button"
@@ -109,12 +109,12 @@ export default function History({ history }: { history: HistoryPage }) {
                                             changePage(history.currentPage - 1)
                                         }
                                         disabled={history.currentPage === 1}
-                                        className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-[#ece3d5] disabled:cursor-not-allowed disabled:opacity-35"
+                                        className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-[var(--ob-soft)] disabled:cursor-not-allowed disabled:opacity-35"
                                         aria-label="Previous page"
                                     >
                                         <ChevronLeft className="size-5" />
                                     </button>
-                                    <span className="font-serif text-sm text-[#6f685f]">
+                                    <span className="font-serif text-sm text-[var(--ob-muted)]">
                                         Showing {history.from}–{history.to} of{' '}
                                         {history.total} · Page{' '}
                                         {history.currentPage} of{' '}
@@ -129,7 +129,7 @@ export default function History({ history }: { history: HistoryPage }) {
                                             history.currentPage ===
                                             history.lastPage
                                         }
-                                        className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-[#ece3d5] disabled:cursor-not-allowed disabled:opacity-35"
+                                        className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-[var(--ob-soft)] disabled:cursor-not-allowed disabled:opacity-35"
                                         aria-label="Next page"
                                     >
                                         <ChevronRight className="size-5" />
@@ -138,12 +138,12 @@ export default function History({ history }: { history: HistoryPage }) {
                             )}
                         </>
                     ) : (
-                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#d4cabd] bg-[#faf6ef]/70 px-6 text-center">
+                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/70 px-6 text-center">
                             <Clock3 className="size-10 stroke-[#927651] stroke-[1.25]" />
                             <h2 className="mt-4 font-serif text-2xl">
                                 No reading history yet
                             </h2>
-                            <p className="mt-2 max-w-md font-serif leading-7 text-[#7b7368]">
+                            <p className="mt-2 max-w-md font-serif leading-7 text-[var(--ob-muted-soft)]">
                                 Passages appear here after you spend a little
                                 time reading them.
                             </p>

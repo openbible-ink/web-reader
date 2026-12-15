@@ -31,6 +31,17 @@ class DashboardTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_an_incomplete_profile_can_skip_onboarding(): void
+    {
+        $user = User::factory()->incompleteProfile()->create();
+
+        $this->actingAs($user)
+            ->patch(route('onboarding.complete'))
+            ->assertRedirect('/books');
+
+        $this->assertNotNull($user->fresh()->profile_completed_at);
+    }
+
     public function test_dashboard_paginates_saved_items_by_type(): void
     {
         $user = User::factory()->create();

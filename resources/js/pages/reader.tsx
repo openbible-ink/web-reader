@@ -505,6 +505,33 @@ function renderStyledVerseContent(
     );
 }
 
+function renderOccurrenceText(text: string, matches: string[]): ReactNode {
+    const terms = [...matches]
+        .filter(Boolean)
+        .sort((left, right) => right.length - left.length);
+    if (!terms.length) return text;
+
+    const expression = new RegExp(
+        `(${terms
+            .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+            .join('|')})`,
+        'giu',
+    );
+
+    return text.split(expression).map((part, index) =>
+        terms.some((term) => term.toLowerCase() === part.toLowerCase()) ? (
+            <mark
+                key={`${part}-${index}`}
+                className="rounded-sm bg-[#f0d7b8] px-0.5 text-inherit"
+            >
+                {part}
+            </mark>
+        ) : (
+            part
+        ),
+    );
+}
+
 export default function Reader({
     canonicalUrl,
     backUrl,
@@ -653,6 +680,8 @@ export default function Reader({
     const [wordStudyClosing, setWordStudyClosing] = useState(false);
     const [wordStudyOccurrencesLoading, setWordStudyOccurrencesLoading] =
         useState(false);
+    const [wordStudyOccurrenceQuery, setWordStudyOccurrenceQuery] =
+        useState('');
     const wordStudyCache = useRef(new Map<string, WordStudyEntry>());
     const [noteOpen, setNoteOpen] = useState(false);
     const [noteClosing, setNoteClosing] = useState(false);
@@ -715,7 +744,10 @@ export default function Reader({
                 );
                 const globalToolbarHeight = rootFontSize * 3.75;
                 window.scrollTo({
-                    top: Math.max(0, readerTop - globalToolbarHeight),
+                    top: Math.max(
+                        0,
+                        readerTop - globalToolbarHeight + rootFontSize * 2,
+                    ),
                     behavior: 'smooth',
                 });
             }, 120);
@@ -974,12 +1006,20 @@ export default function Reader({
             }
 
             const rect = trigger.getBoundingClientRect();
+            const originVerse = trigger.closest<HTMLElement>(
+                '[data-verse-number]',
+            )?.dataset.verseNumber;
             const placement =
                 window.innerHeight - rect.bottom < 420 ? 'above' : 'below';
-            const cached = wordStudyCache.current.get(`${strong}:1`);
+            const originReference = originVerse
+                ? `${book.code}:${chapter}:${originVerse}`
+                : undefined;
+            const initialCacheKey = `${strong}:${originReference ?? ''}::1`;
+            const cached = wordStudyCache.current.get(initialCacheKey);
             const preview: WordStudyPreview = {
                 strong,
                 surface,
+                originReference,
                 loading: !cached,
                 entry: cached,
                 position: {
@@ -1000,10 +1040,19 @@ export default function Reader({
             setFootnotePreview(undefined);
             setWordStudyClosing(false);
             setWordStudyOccurrencesLoading(false);
+            setWordStudyOccurrenceQuery('');
             setWordStudyPreview(preview);
             if (cached) return;
 
-            void fetch(`/api/v1/word-study/${strong}?page=1`, {
+            const initialUrl = new URL(
+                `/api/v1/word-study/${strong}`,
+                window.location.origin,
+            );
+            initialUrl.searchParams.set('page', '1');
+            if (preview.originReference) {
+                initialUrl.searchParams.set('exclude', preview.originReference);
+            }
+            void fetch(`${initialUrl.pathname}${initialUrl.search}`, {
                 headers: { Accept: 'application/json' },
             })
                 .then(async (response) => {
@@ -1012,7 +1061,7 @@ export default function Reader({
                     return (await response.json()) as WordStudyEntry;
                 })
                 .then((entry) => {
-                    wordStudyCache.current.set(`${strong}:1`, entry);
+                    wordStudyCache.current.set(initialCacheKey, entry);
                     setWordStudyPreview((current) =>
                         current?.strong === strong
                             ? { ...current, entry, loading: false }
@@ -1031,14 +1080,14 @@ export default function Reader({
                     );
                 });
         },
-        [closeWordStudy, wordStudyPreview?.strong],
+        [book.code, chapter, closeWordStudy, wordStudyPreview?.strong],
     );
 
     const loadWordStudyOccurrencePage = useCallback(
         (page: number) => {
             if (!wordStudyPreview?.entry || wordStudyOccurrencesLoading) return;
             const { strong } = wordStudyPreview;
-            const cacheKey = `${strong}:${page}`;
+            const cacheKey = `${strong}:${wordStudyPreview.originReference ?? ''}:${wordStudyOccurrenceQuery}:${page}`;
             const cached = wordStudyCache.current.get(cacheKey);
             const scrollToOccurrences = () => {
                 window.requestAnimationFrame(() =>
@@ -1063,7 +1112,24 @@ export default function Reader({
             }
 
             setWordStudyOccurrencesLoading(true);
-            void fetch(`/api/v1/word-study/${strong}?page=${page}`, {
+            const occurrenceUrl = new URL(
+                `/api/v1/word-study/${strong}`,
+                window.location.origin,
+            );
+            occurrenceUrl.searchParams.set('page', String(page));
+            if (wordStudyOccurrenceQuery.trim()) {
+                occurrenceUrl.searchParams.set(
+                    'q',
+                    wordStudyOccurrenceQuery.trim(),
+                );
+            }
+            if (wordStudyPreview.originReference) {
+                occurrenceUrl.searchParams.set(
+                    'exclude',
+                    wordStudyPreview.originReference,
+                );
+            }
+            void fetch(`${occurrenceUrl.pathname}${occurrenceUrl.search}`, {
                 headers: { Accept: 'application/json' },
             })
                 .then(async (response) => {
@@ -1085,7 +1151,11 @@ export default function Reader({
                 )
                 .finally(() => setWordStudyOccurrencesLoading(false));
         },
-        [wordStudyOccurrencesLoading, wordStudyPreview],
+        [
+            wordStudyOccurrenceQuery,
+            wordStudyOccurrencesLoading,
+            wordStudyPreview,
+        ],
     );
 
     useEffect(() => {
@@ -1621,6 +1691,20 @@ export default function Reader({
             });
         });
     };
+    const returnToSearch = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+        if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        window.history.back();
+    };
     const switchTranslation = (slug: string) => {
         if (slug === edition.slug) {
             setTranslationOpen(false);
@@ -1886,6 +1970,7 @@ export default function Reader({
             'compare',
             'compare_passage',
             'from_note',
+            'from_search',
         ]) {
             const value = currentUrl.searchParams.get(parameter);
             if (value) nextUrl.searchParams.set(parameter, value);
@@ -2562,6 +2647,20 @@ export default function Reader({
               : 'border-stone-200 bg-[#fffdf9] text-stone-950';
     const outlineItemHover =
         typography.theme === 'dark' ? 'hover:bg-white/8' : 'hover:bg-black/5';
+    const topbarSurface =
+        typography.theme === 'dark'
+            ? 'border-stone-700 bg-[#191a17] text-stone-100'
+            : 'border-stone-400 bg-[#f7f3eb] text-stone-800';
+    const topbarControl =
+        typography.theme === 'dark'
+            ? 'text-stone-200 hover:bg-white/10'
+            : 'text-stone-800 hover:bg-black/6';
+    const topbarControlActive =
+        typography.theme === 'dark'
+            ? 'border-stone-600 bg-white/10 text-stone-100'
+            : 'border-[#c9b69e] bg-[#eee4d6] text-stone-950';
+    const topbarCountBorder =
+        typography.theme === 'dark' ? 'border-[#191a17]' : 'border-[#f7f3eb]';
     const articleFontSize = {
         small: '1.12rem',
         medium: '1.3rem',
@@ -2817,16 +2916,25 @@ export default function Reader({
                 />
                 {comparisonSwapStyles && <style>{comparisonSwapStyles}</style>}
             </Head>
-            <div className="min-h-screen bg-[#eee9df] text-[#25221e] lg:pl-[15rem]">
-                <aside className="fixed inset-y-0 left-0 z-40 hidden w-[15rem] border-r border-stone-200 lg:block">
+            <div
+                className={`min-h-screen lg:pl-[15rem] ${typography.theme === 'dark' ? 'bg-[#141512] text-stone-100' : 'bg-[#eee9df] text-[#25221e]'}`}
+            >
+                <aside
+                    className={`fixed inset-y-0 left-0 z-40 hidden w-[15rem] border-r lg:block ${typography.theme === 'dark' ? 'border-white/12' : 'border-stone-200'}`}
+                >
                     <ReaderLibrary
                         activeBookCode={book.code}
                         books={libraryBooks}
+                        dark={typography.theme === 'dark'}
                     />
                 </aside>
 
-                <header className="fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b border-stone-200/70 bg-[#f7f3eb] px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-[15rem] lg:px-12">
-                    <div className="flex items-center gap-5 text-stone-950">
+                <header
+                    className={`fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-[15rem] lg:px-12 ${typography.theme === 'dark' ? 'border-white/12 bg-[#191a17]' : 'border-stone-200/70 bg-[#f7f3eb]'}`}
+                >
+                    <div
+                        className={`flex items-center gap-5 ${typography.theme === 'dark' ? 'text-stone-100' : 'text-stone-950'}`}
+                    >
                         <Link
                             href="/search"
                             aria-label="Search"
@@ -3013,14 +3121,23 @@ export default function Reader({
                     ) : (
                         <div
                             aria-hidden="true"
-                            className="absolute inset-0 bg-[#d9c9a9]"
+                            className="absolute inset-0"
                             style={{
-                                backgroundColor: bookGradient.backgroundColor,
-                                backgroundImage: bookGradient.backgroundImage,
+                                backgroundColor:
+                                    typography.theme === 'dark'
+                                        ? bookGradient.darkBackgroundColor
+                                        : bookGradient.backgroundColor,
+                                backgroundImage:
+                                    typography.theme === 'dark'
+                                        ? bookGradient.darkBackgroundImage
+                                        : bookGradient.backgroundImage,
                             }}
                         />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#f5ead5]/95 via-[#f5ead5]/38 to-transparent" />
+                    <div
+                        aria-hidden="true"
+                        className={`absolute inset-0 ${typography.theme === 'dark' ? 'bg-[linear-gradient(90deg,rgba(7,8,7,0.82)_0%,rgba(7,8,7,0.5)_43%,rgba(7,8,7,0.36)_72%,rgba(7,8,7,0.5)_100%)]' : 'bg-gradient-to-r from-[#f5ead5]/95 via-[#f5ead5]/38 to-transparent'}`}
+                    />
                     <div
                         ref={heroTextRef}
                         data-reader-hero-text
@@ -3084,14 +3201,34 @@ export default function Reader({
                         >
                             <div className="flex items-center gap-3">
                                 <a
-                                    href={backUrl ?? '/books'}
+                                    href={
+                                        backUrl ??
+                                        (typeof window !== 'undefined' &&
+                                        new URLSearchParams(
+                                            window.location.search,
+                                        ).has('from_search')
+                                            ? '/search'
+                                            : '/books')
+                                    }
                                     onClick={
-                                        backUrl ? undefined : returnToBooks
+                                        backUrl
+                                            ? undefined
+                                            : typeof window !== 'undefined' &&
+                                                new URLSearchParams(
+                                                    window.location.search,
+                                                ).has('from_search')
+                                              ? returnToSearch
+                                              : returnToBooks
                                     }
                                     aria-label={
                                         backUrl
                                             ? 'Back to note'
-                                            : 'Back to books'
+                                            : typeof window !== 'undefined' &&
+                                                new URLSearchParams(
+                                                    window.location.search,
+                                                ).has('from_search')
+                                              ? 'Back to search results'
+                                              : 'Back to books'
                                     }
                                     className={`grid size-9 place-items-center rounded-full ${readerControl}`}
                                 >
@@ -3123,7 +3260,9 @@ export default function Reader({
                                 </div>
                                 {typeof window !== 'undefined' &&
                                     createPortal(
-                                        <div className="fixed top-2.5 left-4 z-40 flex h-10 items-center rounded-full border border-stone-400 bg-[#f7f3eb] p-1 lg:left-[16.5rem]">
+                                        <div
+                                            className={`fixed top-2.5 left-4 z-40 flex h-10 items-center rounded-full border p-1 lg:left-[16.5rem] ${topbarSurface}`}
+                                        >
                                             <div
                                                 ref={translationRef}
                                                 className="relative"
@@ -3148,7 +3287,7 @@ export default function Reader({
                                                         );
                                                         setHighlightOpen(false);
                                                     }}
-                                                    className={`flex h-8 cursor-pointer items-center gap-1 rounded-full border border-transparent px-2.5 text-xs font-semibold tracking-[0.08em] text-stone-800 transition hover:bg-black/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] sm:px-3 ${readerPanelControlState(translationOpen)}`}
+                                                    className={`flex h-8 cursor-pointer items-center gap-1 rounded-full border border-transparent px-2.5 text-xs font-semibold tracking-[0.08em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] sm:px-3 ${topbarControl} ${readerPanelControlState(translationOpen)}`}
                                                 >
                                                     {edition.abbreviation}
                                                     <ChevronDown
@@ -3279,7 +3418,7 @@ export default function Reader({
                                                         false,
                                                     );
                                                 }}
-                                                className={`grid size-10 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] ${comparison || comparisonOpen ? 'border-[#c9b69e] bg-[#eee4d6] text-stone-950' : 'border-transparent text-stone-800 hover:bg-black/6'}`}
+                                                className={`grid size-10 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] ${comparison || comparisonOpen ? topbarControlActive : `border-transparent ${topbarControl}`}`}
                                             >
                                                 <Columns2 className="size-5" />
                                             </button>
@@ -3288,9 +3427,11 @@ export default function Reader({
                                                 <section
                                                     role="dialog"
                                                     aria-labelledby="comparison-title"
-                                                    className="absolute top-12 left-0 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-stone-200 bg-[#fffdf9] font-sans text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.22)]"
+                                                    className={`absolute top-12 left-0 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
                                                 >
-                                                    <div className="flex items-start justify-between gap-3 border-b border-stone-200 px-5 py-4">
+                                                    <div
+                                                        className={`flex items-start justify-between gap-3 border-b px-5 py-4 ${readerDivider}`}
+                                                    >
                                                         <div>
                                                             <h2
                                                                 id="comparison-title"
@@ -3298,7 +3439,9 @@ export default function Reader({
                                                             >
                                                                 Compare
                                                             </h2>
-                                                            <p className="mt-1 text-xs leading-5 text-stone-500">
+                                                            <p
+                                                                className={`mt-1 text-xs leading-5 ${readerMutedText}`}
+                                                            >
                                                                 Read another
                                                                 translation or
                                                                 passage beside
@@ -3311,7 +3454,7 @@ export default function Reader({
                                                                 onClick={
                                                                     closeComparison
                                                                 }
-                                                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#9a5428] hover:bg-[#f4eadc] focus-visible:outline-2 focus-visible:outline-[#805a36]"
+                                                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[var(--reader-accent)] focus-visible:outline-2 focus-visible:outline-[#805a36] ${outlineItemHover}`}
                                                             >
                                                                 <X className="size-3.5" />
                                                                 Close
@@ -3319,7 +3462,9 @@ export default function Reader({
                                                         )}
                                                     </div>
                                                     <div className="p-3">
-                                                        <div className="grid grid-cols-2 rounded-full bg-[#eee4d6] p-1">
+                                                        <div
+                                                            className={`grid grid-cols-2 rounded-full p-1 ${typography.theme === 'dark' ? 'bg-white/8' : 'bg-[#eee4d6]'}`}
+                                                        >
                                                             {(
                                                                 [
                                                                     [
@@ -3346,7 +3491,7 @@ export default function Reader({
                                                                                 value,
                                                                             )
                                                                         }
-                                                                        className={`cursor-pointer rounded-full px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-[#805a36] ${comparisonTab === value ? 'bg-[#fffdf9] shadow-sm' : 'text-stone-600 hover:text-stone-950'}`}
+                                                                        className={`cursor-pointer rounded-full px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-[#805a36] ${comparisonTab === value ? (typography.theme === 'dark' ? 'bg-white/12 text-stone-100 shadow-sm' : 'bg-[#fffdf9] shadow-sm') : typography.theme === 'dark' ? 'text-stone-400 hover:text-stone-100' : 'text-stone-600 hover:text-stone-950'}`}
                                                                     >
                                                                         {label}
                                                                     </button>
@@ -3379,7 +3524,7 @@ export default function Reader({
                                                                                         available.slug,
                                                                                     )
                                                                                 }
-                                                                                className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-[#f4eadc] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36]"
+                                                                                className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36] ${outlineItemHover}`}
                                                                             >
                                                                                 <span className="grid size-9 place-items-center rounded-lg border border-stone-300 font-serif text-xs font-bold">
                                                                                     {
@@ -3392,7 +3537,9 @@ export default function Reader({
                                                                                             available.name
                                                                                         }
                                                                                     </span>
-                                                                                    <span className="text-xs text-stone-500">
+                                                                                    <span
+                                                                                        className={`text-xs ${readerMutedText}`}
+                                                                                    >
                                                                                         {
                                                                                             available.language
                                                                                         }
@@ -3447,7 +3594,7 @@ export default function Reader({
                                                                             );
                                                                         }}
                                                                         placeholder="Genesis 1"
-                                                                        className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:border-[#805a36] focus:outline-none"
+                                                                        className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm focus:border-[#805a36] focus:outline-none ${typography.theme === 'dark' ? 'border-stone-600 bg-black/20 text-stone-100 placeholder:text-stone-500' : 'border-stone-300 bg-white'}`}
                                                                     />
                                                                     <button
                                                                         type="submit"
@@ -3733,7 +3880,7 @@ export default function Reader({
                                     createPortal(
                                         <div
                                             ref={highlightRef}
-                                            className="fixed top-2.5 left-[9.375rem] z-40 flex h-10 items-center rounded-full bg-[#f7f3eb] lg:left-[25.375rem]"
+                                            className={`fixed top-2.5 left-[9.375rem] z-40 flex h-10 items-center rounded-full lg:left-[25.375rem] ${typography.theme === 'dark' ? 'bg-[#191a17]' : 'bg-[#f7f3eb]'}`}
                                         >
                                             <button
                                                 type="button"
@@ -3748,7 +3895,7 @@ export default function Reader({
                                                         event.preventDefault();
                                                 }}
                                                 onClick={openHighlights}
-                                                className="relative grid size-10 place-items-center rounded-full text-stone-800 hover:bg-black/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)]"
+                                                className={`relative grid size-10 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)] ${topbarControl}`}
                                             >
                                                 {highlights.length ? (
                                                     <FilledHighlighter className="size-5" />
@@ -3756,7 +3903,9 @@ export default function Reader({
                                                     <Highlighter className="size-5" />
                                                 )}
                                                 {highlights.length > 0 && (
-                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full border border-[#f7f3eb] bg-[#a64f24] font-sans text-[0.62rem] font-bold text-white shadow-sm">
+                                                    <span
+                                                        className={`absolute top-0 right-0 grid size-4 place-items-center rounded-full border bg-[#a64f24] font-sans text-[0.62rem] font-bold text-white shadow-sm ${topbarCountBorder}`}
+                                                    >
                                                         {highlights.length}
                                                     </span>
                                                 )}
@@ -3976,7 +4125,7 @@ export default function Reader({
                                     createPortal(
                                         <div
                                             ref={bookmarkRef}
-                                            className="fixed top-2.5 left-[12rem] z-40 flex h-10 items-center rounded-full bg-[#f7f3eb] lg:left-[28rem]"
+                                            className={`fixed top-2.5 left-[12rem] z-40 flex h-10 items-center rounded-full lg:left-[28rem] ${typography.theme === 'dark' ? 'bg-[#191a17]' : 'bg-[#f7f3eb]'}`}
                                         >
                                             <button
                                                 type="button"
@@ -3987,13 +4136,15 @@ export default function Reader({
                                                 }
                                                 aria-expanded={bookmarkOpen}
                                                 onClick={openBookmarks}
-                                                className="relative grid size-10 place-items-center rounded-full text-stone-800 hover:bg-black/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)]"
+                                                className={`relative grid size-10 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)] ${topbarControl}`}
                                             >
                                                 <Bookmark
                                                     className={`size-5 ${bookmarks.length ? 'fill-current' : ''}`}
                                                 />
                                                 {bookmarks.length > 1 && (
-                                                    <span className="absolute top-0 right-0 grid size-4 place-items-center rounded-full border border-[#f7f3eb] bg-[#a64f24] font-sans text-[0.62rem] font-bold text-white shadow-sm">
+                                                    <span
+                                                        className={`absolute top-0 right-0 grid size-4 place-items-center rounded-full border bg-[#a64f24] font-sans text-[0.62rem] font-bold text-white shadow-sm ${topbarCountBorder}`}
+                                                    >
                                                         {bookmarks.length}
                                                     </span>
                                                 )}
@@ -4351,7 +4502,7 @@ export default function Reader({
                                                     setHighlightOpen(false);
                                                     setBookmarkOpen(false);
                                                 }}
-                                                className={`grid size-10 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] ${readerToolsOpen ? 'border-[#c9b69e] bg-[#eee4d6] text-stone-950' : 'border-transparent text-stone-800 hover:bg-black/6'}`}
+                                                className={`grid size-10 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] ${readerToolsOpen ? topbarControlActive : `border-transparent ${topbarControl}`}`}
                                             >
                                                 <Settings className="size-5" />
                                             </button>
@@ -4359,16 +4510,20 @@ export default function Reader({
                                             {readerToolsOpen && (
                                                 <section
                                                     aria-labelledby="translation-tools-title"
-                                                    className="absolute top-12 left-0 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-stone-200 bg-[#fffdf9] font-sans text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.22)]"
+                                                    className={`absolute top-12 left-0 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
                                                 >
-                                                    <div className="border-b border-stone-200 px-5 py-4">
+                                                    <div
+                                                        className={`border-b px-5 py-4 ${readerDivider}`}
+                                                    >
                                                         <h2
                                                             id="translation-tools-title"
                                                             className="font-serif text-xl font-semibold"
                                                         >
                                                             Translation tools
                                                         </h2>
-                                                        <p className="mt-1 text-xs leading-5 text-stone-500">
+                                                        <p
+                                                            className={`mt-1 text-xs leading-5 ${readerMutedText}`}
+                                                        >
                                                             Features available
                                                             in {edition.name}
                                                         </p>
@@ -4388,14 +4543,16 @@ export default function Reader({
                                                                 onClick={
                                                                     toggleOriginalLanguageTools
                                                                 }
-                                                                className="flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2 text-left transition hover:bg-[#f4eadc] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36] disabled:cursor-wait disabled:opacity-60"
+                                                                className={`flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36] disabled:cursor-wait disabled:opacity-60 ${outlineItemHover}`}
                                                             >
                                                                 <span className="min-w-0 flex-1">
                                                                     <span className="block font-serif text-sm font-semibold">
                                                                         Original-language
                                                                         tools
                                                                     </span>
-                                                                    <span className="mt-0.5 block text-xs leading-4 text-stone-500">
+                                                                    <span
+                                                                        className={`mt-0.5 block text-xs leading-4 ${readerMutedText}`}
+                                                                    >
                                                                         Explore
                                                                         Hebrew
                                                                         and
@@ -4406,7 +4563,7 @@ export default function Reader({
                                                                 </span>
                                                                 <span
                                                                     aria-hidden="true"
-                                                                    className={`relative h-7 w-12 shrink-0 rounded-full border transition ${originalLanguageToolsEnabled ? 'border-[#704827] bg-[#805a36]' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
+                                                                    className={`relative h-7 w-12 shrink-0 rounded-full border transition ${originalLanguageToolsEnabled ? 'border-[#704827] bg-[#805a36]' : typography.theme === 'dark' ? 'border-stone-600 bg-stone-700' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
                                                                 >
                                                                     <span
                                                                         className={`absolute top-1/2 left-0.5 size-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform ${originalLanguageToolsEnabled ? 'translate-x-[1.375rem]' : 'translate-x-0'}`}
@@ -4428,14 +4585,16 @@ export default function Reader({
                                                                 onClick={
                                                                     toggleRedLetterWords
                                                                 }
-                                                                className="flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2 text-left transition hover:bg-[#f4eadc] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#a33a32] disabled:cursor-wait disabled:opacity-60"
+                                                                className={`flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-xl px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#a33a32] disabled:cursor-wait disabled:opacity-60 ${outlineItemHover}`}
                                                             >
                                                                 <span className="min-w-0 flex-1">
                                                                     <span className="block font-serif text-sm font-semibold">
                                                                         Words of
                                                                         Jesus
                                                                     </span>
-                                                                    <span className="mt-0.5 block text-xs leading-4 text-stone-500">
+                                                                    <span
+                                                                        className={`mt-0.5 block text-xs leading-4 ${readerMutedText}`}
+                                                                    >
                                                                         Show
                                                                         tagged
                                                                         words of
@@ -4445,7 +4604,7 @@ export default function Reader({
                                                                 </span>
                                                                 <span
                                                                     aria-hidden="true"
-                                                                    className={`relative h-7 w-12 shrink-0 rounded-full border transition ${redLetterWordsEnabled ? 'border-[#8f302b] bg-[#a33a32]' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
+                                                                    className={`relative h-7 w-12 shrink-0 rounded-full border transition ${redLetterWordsEnabled ? 'border-[#8f302b] bg-[#a33a32]' : typography.theme === 'dark' ? 'border-stone-600 bg-stone-700' : 'border-[#c8beb1] bg-[#d8d0c5]'}`}
                                                                 >
                                                                     <span
                                                                         className={`absolute top-1/2 left-0.5 size-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform ${redLetterWordsEnabled ? 'translate-x-[1.375rem]' : 'translate-x-0'}`}
@@ -4996,7 +5155,7 @@ export default function Reader({
                                             key={item.key}
                                             id={`section-${item.key}`}
                                             data-heading-style={item.style}
-                                            className={`group/section grid scroll-mt-[6.5rem] grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 ${readingHeadingLayoutClass(content, index, readerSectionDivider)} ${isMajorHeading(item) ? 'mb-2' : 'mb-4'}`}
+                                            className={`group/section grid scroll-mt-[10rem] grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 ${readingHeadingLayoutClass(content, index, readerSectionDivider)} ${isMajorHeading(item) ? 'mb-2' : 'mb-4'}`}
                                         >
                                             <h2
                                                 className={`col-start-3 ${headingTextClass(item, readerMutedText)}`}
@@ -5058,7 +5217,7 @@ export default function Reader({
                                             )}
                                             <div
                                                 id={`verse-${item.number}`}
-                                                className={`group/verse grid scroll-mt-[6.5rem] grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2 py-1.5 ${item.breakBefore ? 'mt-5' : ''}`}
+                                                className={`group/verse grid scroll-mt-[10rem] grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2 py-1.5 ${item.breakBefore ? 'mt-5' : ''}`}
                                             >
                                                 <span aria-hidden="true" />
                                                 <span
@@ -5742,6 +5901,46 @@ export default function Reader({
                                                     in WEB
                                                 </span>
                                             </div>
+                                            <form
+                                                className="mt-3 flex gap-2"
+                                                onSubmit={(event) => {
+                                                    event.preventDefault();
+                                                    loadWordStudyOccurrencePage(
+                                                        1,
+                                                    );
+                                                }}
+                                            >
+                                                <label className="min-w-0 flex-1">
+                                                    <span className="sr-only">
+                                                        Filter occurrences by
+                                                        reference or verse text
+                                                    </span>
+                                                    <input
+                                                        type="search"
+                                                        value={
+                                                            wordStudyOccurrenceQuery
+                                                        }
+                                                        onChange={(event) =>
+                                                            setWordStudyOccurrenceQuery(
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        placeholder="Filter by reference or verse text"
+                                                        className="h-10 w-full rounded-xl border border-[#d8cab8] bg-white px-3 font-serif text-sm outline-none placeholder:text-stone-400 focus:border-[#9a5428] focus:ring-2 focus:ring-[#9a5428]/15"
+                                                    />
+                                                </label>
+                                                <button
+                                                    type="submit"
+                                                    disabled={
+                                                        wordStudyOccurrencesLoading
+                                                    }
+                                                    className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#805a36] text-white transition hover:bg-[#684629] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] disabled:cursor-wait disabled:opacity-60"
+                                                    aria-label="Filter occurrences"
+                                                >
+                                                    <Search className="size-4" />
+                                                </button>
+                                            </form>
                                             <div className="mt-2 divide-y divide-[#ece4d9]">
                                                 {wordStudyPreview.entry.occurrences.map(
                                                     (occurrence) => (
@@ -5758,12 +5957,21 @@ export default function Reader({
                                                                 }
                                                             </span>
                                                             <span className="mt-1 line-clamp-2 block font-serif text-sm leading-5 text-stone-600">
-                                                                {
-                                                                    occurrence.text
-                                                                }
+                                                                {renderOccurrenceText(
+                                                                    occurrence.text,
+                                                                    occurrence.matches,
+                                                                )}
                                                             </span>
                                                         </a>
                                                     ),
+                                                )}
+                                                {wordStudyPreview.entry
+                                                    .occurrences.length ===
+                                                    0 && (
+                                                    <p className="py-6 text-center font-serif text-sm text-stone-500">
+                                                        No other matching
+                                                        occurrences found.
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>

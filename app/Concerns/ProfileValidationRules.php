@@ -20,7 +20,7 @@ trait ProfileValidationRules
             'string',
             'min:3',
             'max:30',
-            'regex:/^[a-z0-9_]+$/',
+            'regex:/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/',
             $userId === null
                 ? Rule::unique(User::class)
                 : Rule::unique(User::class)->ignore($userId),
@@ -35,6 +35,7 @@ trait ProfileValidationRules
     protected function profileRules(?int $userId = null): array
     {
         return [
+            'username' => $this->usernameRules($userId),
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
         ];

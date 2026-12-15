@@ -46,6 +46,8 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             <Label htmlFor="password">Password</Label>
                             <PasswordInput
                                 id="password"
+                                minLength={15}
+                                maxLength={128}
                                 name="password"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
@@ -62,6 +64,8 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             </Label>
                             <PasswordInput
                                 id="password_confirmation"
+                                minLength={15}
+                                maxLength={128}
                                 name="password_confirmation"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"

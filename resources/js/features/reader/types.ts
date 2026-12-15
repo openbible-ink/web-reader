@@ -113,6 +113,7 @@ export interface WordStudyEntry {
     occurrences: Array<{
         reference: string;
         text: string;
+        matches: string[];
         url: string;
     }>;
     attribution: string;
@@ -121,6 +122,7 @@ export interface WordStudyEntry {
 export interface WordStudyPreview {
     strong: string;
     surface: string;
+    originReference?: string;
     position: { top: number; left: number; placement: 'above' | 'below' };
     entry?: WordStudyEntry;
     loading: boolean;

@@ -93,10 +93,10 @@ export default function Highlights({
                             <h1 className="font-serif text-5xl font-black tracking-[-0.045em] sm:text-6xl">
                                 Highlights
                             </h1>
-                            <p className="mt-3 font-serif text-lg text-[#7b7368]">
+                            <p className="mt-3 font-serif text-lg text-[var(--ob-muted-soft)]">
                                 Words and passages that stood out to you.
                             </p>
-                            <p className="mt-1.5 font-serif text-sm text-[#8a8277]">
+                            <p className="mt-1.5 font-serif text-sm text-[var(--ob-muted-soft)]">
                                 ({totalHighlights}{' '}
                                 {totalHighlights === 1
                                     ? 'highlight'
@@ -105,8 +105,8 @@ export default function Highlights({
                             </p>
                         </div>
                         <Link
-                            href="/dashboard#preferences"
-                            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#d6c9b9] bg-[#fffaf2] px-5 py-3 font-serif text-sm text-[#5f4930] shadow-[0_8px_22px_rgba(75,55,31,0.08)] transition hover:border-[#bea98e] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d]"
+                            href="/dashboard?focus=highlight-labels#preferences"
+                            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#d6c9b9] bg-[var(--ob-panel)] px-5 py-3 font-serif text-sm text-[#5f4930] shadow-[0_8px_22px_rgba(75,55,31,0.08)] transition hover:border-[#bea98e] hover:bg-[var(--ob-panel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] dark:border-stone-600 dark:text-[#e3a06f] dark:hover:border-[#b9906c] dark:hover:bg-[var(--ob-soft)] dark:hover:text-[#f2c09a]"
                         >
                             <Palette className="size-4" strokeWidth={1.7} />
                             Edit colour labels
@@ -121,7 +121,7 @@ export default function Highlights({
                             type="button"
                             onClick={() => loadHighlights(null)}
                             aria-pressed={activeColour === null}
-                            className={`cursor-pointer rounded-full border px-4 py-2 font-serif text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] ${activeColour === null ? 'border-[#2d2b26] bg-[#2d2b26] text-[#fffaf1]' : 'border-[#d6cdc0] bg-[#fffaf2]/65 hover:bg-white'}`}
+                            className={`cursor-pointer rounded-full border px-4 py-2 font-serif text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] ${activeColour === null ? 'border-[#2d2b26] bg-[#2d2b26] text-[#fffaf1]' : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/65 hover:bg-[var(--ob-panel)]'}`}
                         >
                             All{' '}
                             <span className="opacity-65">
@@ -137,7 +137,7 @@ export default function Highlights({
                                         type="button"
                                         onClick={() => loadHighlights(colour)}
                                         aria-pressed={selected}
-                                        className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 font-serif text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] ${selected ? 'border-[#2d2b26] bg-[#fffdf8] shadow-sm' : 'border-[#d6cdc0] bg-[#fffaf2]/65 hover:bg-white'}`}
+                                        className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 font-serif text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] ${selected ? 'border-[#2d2b26] bg-[var(--ob-panel)] shadow-sm' : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/65 hover:bg-[var(--ob-panel)]'}`}
                                     >
                                         <span
                                             aria-hidden="true"
@@ -158,13 +158,13 @@ export default function Highlights({
                     </nav>
 
                     {highlights.data.length ? (
-                        <div className="mt-9 overflow-hidden rounded-2xl border border-[#ded6ca] bg-[#fffdf8]/80 shadow-[0_12px_35px_rgba(69,52,31,0.05)]">
+                        <div className="mt-9 overflow-hidden rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/80 shadow-[0_12px_35px_rgba(69,52,31,0.05)]">
                             {highlights.data.map((highlight) => {
                                 const colour = colours[highlight.color];
                                 return (
                                     <article
                                         key={highlight.id}
-                                        className="border-b border-[#e4ddd2] last:border-b-0"
+                                        className="border-b border-[var(--ob-border)] last:border-b-0"
                                     >
                                         <div className="flex items-start gap-4 p-5 sm:p-6">
                                             <span
@@ -188,14 +188,14 @@ export default function Highlights({
                                                     <h2 className="font-serif text-xl">
                                                         {highlight.reference}
                                                     </h2>
-                                                    <blockquote className="mt-1 line-clamp-2 font-serif text-base leading-6 text-[#5d564d] sm:text-lg sm:leading-7">
+                                                    <blockquote className="mt-1 line-clamp-2 font-serif text-base leading-6 text-[#5d564d] dark:text-[var(--ob-muted)] sm:text-lg sm:leading-7">
                                                         “
                                                         {highlight.selectedText}
                                                         ”
                                                     </blockquote>
                                                 </Link>
                                                 <span
-                                                    className="shrink-0 rounded-full border border-[#ded5c9] bg-[#f6f0e7] px-3 py-1 font-sans text-[0.68rem] font-semibold tracking-[0.08em] text-[#6e655a] uppercase"
+                                                    className="shrink-0 rounded-full border border-[var(--ob-border)] bg-[#f6f0e7] px-3 py-1 font-sans text-[0.68rem] font-semibold tracking-[0.08em] text-[#6e655a] uppercase dark:bg-[var(--ob-soft)] dark:text-stone-300"
                                                     title={
                                                         highlight.edition.name
                                                     }
@@ -207,7 +207,7 @@ export default function Highlights({
                                                 </span>
                                             </div>
                                         </div>
-                                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6ded2] bg-[#f7f1e8]/65 px-5 py-3 sm:px-6">
+                                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e6ded2] bg-[#f7f1e8]/65 px-5 py-3 dark:border-[var(--ob-border)] dark:bg-[#1d1c19] sm:px-6">
                                             <fieldset className="flex items-center gap-2">
                                                 <legend className="sr-only">
                                                     Highlight colour
@@ -250,7 +250,7 @@ export default function Highlights({
                                                 onClick={() =>
                                                     remove(highlight)
                                                 }
-                                                className="inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[#9b3f29] hover:bg-[#f5e6df] focus-visible:outline-2 focus-visible:outline-[#9b3f29]"
+                                                className="inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[#9b3f29] hover:bg-[#f5e6df] focus-visible:outline-2 focus-visible:outline-[#9b3f29] dark:text-[#ef9a84] dark:hover:bg-[#4a2822] dark:hover:text-[#ffd0c3] dark:focus-visible:outline-[#ef9a84]"
                                                 aria-label={`Remove highlight at ${highlight.reference}`}
                                             >
                                                 <Trash2 className="size-4" />{' '}
@@ -263,7 +263,7 @@ export default function Highlights({
                             {highlights.lastPage > 1 && (
                                 <nav
                                     aria-label="Highlights pagination"
-                                    className="flex items-center justify-between border-t border-[#d9d0c4] bg-[#faf6ef]/70 p-5"
+                                    className="flex items-center justify-between border-t border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/70 p-5"
                                 >
                                     <button
                                         type="button"
@@ -274,12 +274,12 @@ export default function Highlights({
                                                 highlights.currentPage - 1,
                                             )
                                         }
-                                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#d6cdc0] bg-[#fffaf2]/65 px-4 py-2 font-serif text-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/65 px-4 py-2 font-serif text-sm transition hover:bg-[var(--ob-panel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                         <ChevronLeft className="size-4" />
                                         Previous
                                     </button>
-                                    <span className="font-serif text-sm text-[#7b7368]">
+                                    <span className="font-serif text-sm text-[var(--ob-muted-soft)]">
                                         Page {highlights.currentPage} of{' '}
                                         {highlights.lastPage}
                                     </span>
@@ -295,7 +295,7 @@ export default function Highlights({
                                                 highlights.currentPage + 1,
                                             )
                                         }
-                                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#d6cdc0] bg-[#fffaf2]/65 px-4 py-2 font-serif text-sm transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/65 px-4 py-2 font-serif text-sm transition hover:bg-[var(--ob-panel)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a672d] disabled:cursor-not-allowed disabled:opacity-40"
                                     >
                                         Next
                                         <ChevronRight className="size-4" />
@@ -304,14 +304,14 @@ export default function Highlights({
                             )}
                         </div>
                     ) : (
-                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#d4cabd] bg-[#faf6ef]/70 px-6 text-center">
+                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/70 px-6 text-center">
                             <Highlighter className="size-10 stroke-[#927651] stroke-[1.25]" />
                             <h2 className="mt-4 font-serif text-2xl">
                                 {activeColour
                                     ? `No ${highlightLabel(activeColour)} highlights yet`
                                     : 'No highlights yet'}
                             </h2>
-                            <p className="mt-2 max-w-md font-serif leading-7 text-[#7b7368]">
+                            <p className="mt-2 max-w-md font-serif leading-7 text-[var(--ob-muted-soft)]">
                                 {activeColour
                                     ? 'Choose another colour above, or add one from the reader.'
                                     : 'Select some text in the reader, then choose a colour to save your first highlight.'}

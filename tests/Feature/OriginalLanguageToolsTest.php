@@ -62,6 +62,19 @@ class OriginalLanguageToolsTest extends TestCase
             'verse' => '1',
             'text' => 'In the beginning was the Word.',
             'strong_numbers' => ['G746'],
+            'strong_terms' => ['G746' => ['beginning']],
+        ]);
+        ScriptureSearchVerse::query()->create([
+            'edition_id' => $edition->id,
+            'bible_book_id' => $book->id,
+            'book_code' => 'JHN',
+            'book_name' => 'John',
+            'canon_position' => 43,
+            'chapter' => '2',
+            'verse' => '11',
+            'text' => 'This beginning of his signs Jesus did in Cana.',
+            'strong_numbers' => ['G746'],
+            'strong_terms' => ['G746' => ['beginning']],
         ]);
 
         $this->getJson('/api/v1/word-study/G746')
@@ -69,11 +82,17 @@ class OriginalLanguageToolsTest extends TestCase
             ->assertJsonPath('strong', 'G746')
             ->assertJsonPath('language', 'Greek')
             ->assertJsonPath('lemma', 'ἀρχή')
-            ->assertJsonPath('occurrenceCount', 1)
+            ->assertJsonPath('occurrenceCount', 2)
             ->assertJsonPath('occurrencePagination.currentPage', 1)
             ->assertJsonPath('occurrencePagination.lastPage', 1)
             ->assertJsonPath('occurrencePagination.from', 1)
-            ->assertJsonPath('occurrencePagination.to', 1)
-            ->assertJsonPath('occurrences.0.reference', 'John 1:1');
+            ->assertJsonPath('occurrencePagination.to', 2)
+            ->assertJsonPath('occurrences.0.reference', 'John 1:1')
+            ->assertJsonPath('occurrences.0.matches.0', 'beginning');
+
+        $this->getJson('/api/v1/word-study/G746?exclude=JHN:1:1&q=cana')
+            ->assertOk()
+            ->assertJsonPath('occurrenceCount', 1)
+            ->assertJsonPath('occurrences.0.reference', 'John 2:11');
     }
 }

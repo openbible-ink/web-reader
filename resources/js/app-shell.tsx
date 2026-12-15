@@ -19,13 +19,15 @@ export function pageLayout(name: string) {
             name === 'highlights' ||
             name === 'notes' ||
             name === 'note-show' ||
+            name === 'onboarding' ||
             name === 'auth/login' ||
-            name === 'auth/register':
+            name === 'auth/register' ||
+            name === 'auth/confirm-password':
             return null;
         case name.startsWith('auth/'):
             return AuthLayout;
         case name.startsWith('settings/'):
-            return [AppLayout, SettingsLayout];
+            return SettingsLayout;
         default:
             return AppLayout;
     }

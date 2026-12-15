@@ -52,6 +52,24 @@ const applyTheme = (appearance: Appearance): void => {
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 };
 
+const syncReaderTheme = (appearance: Appearance): void => {
+    if (typeof window === 'undefined') return;
+
+    const key = 'bible-reader:typography';
+    const theme = isDarkMode(appearance) ? 'dark' : 'light';
+
+    try {
+        const current = JSON.parse(localStorage.getItem(key) ?? '{}');
+        localStorage.setItem(key, JSON.stringify({ ...current, theme }));
+    } catch {
+        localStorage.setItem(key, JSON.stringify({ theme }));
+    }
+
+    window.dispatchEvent(
+        new CustomEvent('open-bible:reader-theme', { detail: theme }),
+    );
+};
+
 const subscribe = (callback: () => void) => {
     listeners.add(callback);
 
@@ -68,7 +86,10 @@ const mediaQuery = (): MediaQueryList | null => {
     return window.matchMedia('(prefers-color-scheme: dark)');
 };
 
-const handleSystemThemeChange = (): void => applyTheme(currentAppearance);
+const handleSystemThemeChange = (): void => {
+    applyTheme(currentAppearance);
+    syncReaderTheme(currentAppearance);
+};
 
 export function initializeTheme(): void {
     if (typeof window === 'undefined') {
@@ -108,6 +129,7 @@ export function useAppearance(): UseAppearanceReturn {
         setCookie('appearance', mode);
 
         applyTheme(mode);
+        syncReaderTheme(mode);
         notify();
     };
 

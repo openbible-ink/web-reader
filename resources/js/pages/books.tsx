@@ -81,13 +81,13 @@ function BookShelf({
                     </p>
                 </div>
                 <div
-                    className={`${books.length > 1 ? 'hidden sm:flex' : 'hidden'} shrink-0 items-center gap-0.5 rounded-full bg-[#e7ddcf] p-1`}
+                    className={`${books.length > 1 ? 'hidden sm:flex' : 'hidden'} shrink-0 items-center gap-0.5 rounded-full bg-[#e7ddcf] p-1 dark:bg-white/10`}
                 >
                     <button
                         type="button"
                         onClick={() => scroll(-1)}
                         aria-label={`Scroll ${label} books left`}
-                        className="grid size-9 cursor-pointer place-items-center rounded-full border border-transparent bg-transparent text-stone-700 transition hover:bg-[#fffdf8]/85 focus-visible:bg-[#fffdf8]/85 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none"
+                        className="grid size-9 cursor-pointer place-items-center rounded-full border border-transparent bg-transparent text-stone-700 transition hover:bg-[var(--ob-panel)]/85 focus-visible:bg-[var(--ob-panel)]/85 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none dark:text-stone-200 dark:hover:bg-white/12 dark:focus-visible:bg-white/12"
                     >
                         <ArrowLeft className="size-4" />
                     </button>
@@ -95,7 +95,7 @@ function BookShelf({
                         type="button"
                         onClick={() => scroll(1)}
                         aria-label={`Scroll ${label} books right`}
-                        className="grid size-9 cursor-pointer place-items-center rounded-full border border-transparent bg-transparent text-stone-700 transition hover:bg-[#fffdf8]/85 focus-visible:bg-[#fffdf8]/85 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none"
+                        className="grid size-9 cursor-pointer place-items-center rounded-full border border-transparent bg-transparent text-stone-700 transition hover:bg-[var(--ob-panel)]/85 focus-visible:bg-[var(--ob-panel)]/85 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none dark:text-stone-200 dark:hover:bg-white/12 dark:focus-visible:bg-white/12"
                     >
                         <ArrowRight className="size-4" />
                     </button>
@@ -122,6 +122,17 @@ function BookShelf({
                               backgroundColor: gradient.backgroundColor,
                               backgroundImage: gradient.backgroundImage,
                           };
+                    const darkVisualStyle = metadata.artworkUrl
+                        ? {
+                              backgroundColor: gradient.darkBackgroundColor,
+                              backgroundImage: `url('${metadata.artworkUrl}')`,
+                              backgroundPosition:
+                                  metadata.artworkPosition ?? 'center',
+                          }
+                        : {
+                              backgroundColor: gradient.darkBackgroundColor,
+                              backgroundImage: gradient.darkBackgroundImage,
+                          };
 
                     return (
                         <Link
@@ -140,12 +151,17 @@ function BookShelf({
                         >
                             <span
                                 aria-hidden="true"
-                                className="absolute inset-0 bg-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+                                className="absolute inset-0 bg-cover transition-transform duration-700 ease-out group-hover:scale-[1.035] dark:hidden"
                                 style={visualStyle}
                             />
                             <span
                                 aria-hidden="true"
-                                className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,18,14,0.02)_20%,rgba(20,18,14,0.26)_55%,rgba(20,18,14,0.92)_100%)]"
+                                className="absolute inset-0 hidden bg-cover transition-transform duration-700 ease-out group-hover:scale-[1.035] dark:block"
+                                style={darkVisualStyle}
+                            />
+                            <span
+                                aria-hidden="true"
+                                className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,18,14,0.02)_20%,rgba(20,18,14,0.26)_55%,rgba(20,18,14,0.92)_100%)] dark:bg-[linear-gradient(180deg,rgba(5,6,5,0.24)_0%,rgba(5,6,5,0.56)_52%,rgba(5,6,5,0.96)_100%)]"
                             />
                             <span
                                 style={{
@@ -188,7 +204,7 @@ function BookShelf({
                     );
                 })}
                 {books.length === 0 && (
-                    <div className="flex w-[calc(100%-3rem)] shrink-0 items-center justify-center rounded-[1.5rem] border border-dashed border-[#cfc3b4] bg-white/35 px-6 py-4 text-center text-stone-600 sm:w-[calc(100%-5rem)] lg:w-[calc(100%-7rem)]">
+                    <div className="flex w-[calc(100%-3rem)] shrink-0 items-center justify-center rounded-[1.5rem] border border-dashed border-[#cfc3b4] bg-[var(--ob-panel)]/35 px-6 py-4 text-center text-stone-600 sm:w-[calc(100%-5rem)] lg:w-[calc(100%-7rem)]">
                         No books in this Testament match those filters.
                     </div>
                 )}
@@ -334,7 +350,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                 />
             </Head>
             <SavedItemsPageShell active="read">
-                <main className="min-h-[calc(100svh-5rem)] overflow-hidden bg-[#f4efe5] py-12 text-[#25221e] lg:min-h-svh lg:py-14">
+                <main className="min-h-[calc(100svh-5rem)] overflow-hidden bg-[var(--ob-page)] py-12 text-[var(--ob-ink)] lg:min-h-svh lg:py-14">
                     <header className="px-6 sm:px-10 lg:px-14">
                         <p className="text-xs font-semibold tracking-[0.28em] uppercase">
                             Library
@@ -368,7 +384,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                                         setQuery(event.target.value)
                                     }
                                     placeholder="Search books…"
-                                    className="h-14 w-full rounded-full border border-[#d7cdbf] bg-[#fffdf8]/80 pr-5 pl-13 text-base text-stone-900 shadow-sm outline-none transition placeholder:text-stone-500 focus:border-[#a95624] focus:ring-3 focus:ring-[#a95624]/15"
+                                    className="h-14 w-full rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/80 pr-5 pl-13 text-base text-stone-900 shadow-sm outline-none transition placeholder:text-stone-500 focus:border-[#a95624] focus:ring-3 focus:ring-[#a95624]/15"
                                 />
                             </div>
 
@@ -383,7 +399,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                                     className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none ${
                                         selectedCategory === null
                                             ? 'border-[#9f5428] bg-[#9f5428] text-white'
-                                            : 'border-[#d7cdbf] bg-[#fffdf8]/70 text-stone-700 hover:border-[#bd9b78] hover:bg-white'
+                                            : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/70 text-stone-700 hover:border-[#bd9b78] hover:bg-[var(--ob-panel)]'
                                     }`}
                                 >
                                     All books
@@ -405,7 +421,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                                         className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none ${
                                             selectedCategory === category
                                                 ? 'border-[#9f5428] bg-[#9f5428] text-white'
-                                                : 'border-[#d7cdbf] bg-[#fffdf8]/70 text-stone-700 hover:border-[#bd9b78] hover:bg-white'
+                                                : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/70 text-stone-700 hover:border-[#bd9b78] hover:bg-[var(--ob-panel)]'
                                         }`}
                                     >
                                         {category}

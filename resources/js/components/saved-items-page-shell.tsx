@@ -65,7 +65,7 @@ function SavedItemsNavigation({
     close?: () => void;
 }) {
     return (
-        <div className="flex h-full flex-col bg-[#f8f3ea]/95 px-5 py-7 text-[#22231e]">
+        <div className="flex h-full flex-col bg-[#f8f3ea]/95 px-5 py-7 text-[#22231e] dark:bg-[#1e1e1b]/98 dark:text-stone-100">
             <Link
                 href="/dashboard"
                 onClick={close}
@@ -74,14 +74,14 @@ function SavedItemsNavigation({
                 <img
                     src="/images/brand/open-bible-mark-dark-128.png"
                     alt=""
-                    className="h-[72px] w-auto"
+                    className="h-[72px] w-auto dark:invert"
                 />
                 <span className="mt-3 text-[10px] font-semibold tracking-[0.36em] uppercase">
                     Open Bible
                 </span>
             </Link>
 
-            <div className="my-6 h-px bg-[#dfd7ca]" />
+            <div className="my-6 h-px bg-[#dfd7ca] dark:bg-stone-700" />
 
             <nav aria-label="Primary navigation" className="grid gap-1.5">
                 {navigation.map(({ key, label, icon: Icon, href }) => (
@@ -90,10 +90,10 @@ function SavedItemsNavigation({
                         href={href}
                         onClick={close}
                         aria-current={active === key ? 'page' : undefined}
-                        className={`flex items-center gap-4 rounded-xl px-4 py-3 font-serif text-[15px] transition focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none ${
+                        className={`flex items-center gap-4 rounded-r-xl border-l-2 px-5 py-3 font-serif text-[15px] transition focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none ${
                             active === key
-                                ? 'bg-[#ece3d5] text-[#171813]'
-                                : 'hover:bg-[#f0e9de]'
+                                ? 'border-[#b85f28] bg-[#f2ece3] text-[#94491e] dark:bg-white/8 dark:text-[#e3a06f]'
+                                : 'border-transparent hover:bg-[#f0e9de] dark:hover:bg-white/5'
                         }`}
                     >
                         <Icon className="size-[19px] stroke-[1.5]" />
@@ -115,8 +115,8 @@ export default function SavedItemsPageShell({
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     return (
-        <div className="min-h-svh bg-[#f1ece3] text-[#211f1b]">
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-[184px] border-r border-[#ddd5c9] lg:block">
+        <div className="ob-theme min-h-svh bg-[var(--ob-page)] text-[var(--ob-ink)] dark:bg-[#191916] dark:text-stone-100">
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-[184px] border-r border-[#ddd5c9] dark:border-stone-700 lg:block">
                 <SavedItemsNavigation active={active} />
             </aside>
 
@@ -146,11 +146,11 @@ export default function SavedItemsPageShell({
             )}
 
             <div className="lg:pl-[184px]">
-                <header className="flex h-20 items-center justify-between border-b border-[#ddd4c7] bg-[#faf7f0] px-5 sm:px-8 lg:hidden">
+                <header className="flex h-20 items-center justify-between border-b border-[#ddd4c7] bg-[#faf7f0] px-5 dark:border-stone-700 dark:bg-[#22221e] sm:px-8 lg:hidden">
                     <button
                         type="button"
                         onClick={() => setMobileNavOpen(true)}
-                        className="grid size-10 place-items-center rounded-full border border-[#d9d0c4] bg-white/55 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
+                        className="grid size-10 place-items-center rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/55 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none dark:border-stone-600 dark:bg-white/5"
                         aria-label="Open navigation"
                     >
                         <Menu className="size-5" />
@@ -162,7 +162,7 @@ export default function SavedItemsPageShell({
                         <img
                             src="/images/brand/open-bible-mark-dark-128.png"
                             alt=""
-                            className="size-9 object-contain"
+                            className="size-9 object-contain dark:invert"
                         />
                         <span className="font-serif text-lg font-semibold">
                             Open Bible

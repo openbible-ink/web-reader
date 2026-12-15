@@ -262,9 +262,9 @@ function CreateNoteDrawer({
             />
             <aside
                 aria-label="Create note"
-                className={`fixed inset-y-0 right-0 z-[80] flex w-full max-w-[42rem] flex-col border-l border-[#ded4c7] bg-[#fffdf9] shadow-[-20px_0_70px_rgba(35,27,18,0.2)] transition-transform duration-300 ${closing ? 'translate-x-full' : 'translate-x-0'}`}
+                className={`fixed inset-y-0 right-0 z-[80] flex w-full max-w-[42rem] flex-col border-l border-[var(--ob-border)] bg-[var(--ob-panel)] shadow-[-20px_0_70px_rgba(35,27,18,0.2)] transition-transform duration-300 ${closing ? 'translate-x-full' : 'translate-x-0'}`}
             >
-                <header className="flex items-start justify-between gap-5 border-b border-[#e3dbcf] px-6 py-5 sm:px-8">
+                <header className="flex items-start justify-between gap-5 border-b border-[var(--ob-border)] px-6 py-5 sm:px-8">
                     <div>
                         <p className="font-sans text-xs font-semibold tracking-[0.18em] text-[#8a7e6e] uppercase">
                             New note
@@ -276,7 +276,7 @@ function CreateNoteDrawer({
                     <button
                         type="button"
                         onClick={close}
-                        className="grid size-10 cursor-pointer place-items-center rounded-full text-stone-600 hover:bg-[#f1e9dd] hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-[#a95624]"
+                        className="grid size-10 cursor-pointer place-items-center rounded-full text-stone-600 hover:bg-[var(--ob-soft)] hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-[#a95624]"
                         aria-label="Close"
                     >
                         <X className="size-5" />
@@ -304,7 +304,7 @@ function CreateNoteDrawer({
                                 triggerClassName="min-h-[52px] px-4 font-serif text-base font-normal tracking-normal normal-case"
                             />
                         </div>
-                        <fieldset className="rounded-2xl border border-[#e3dbcf] bg-[#faf7f1] p-4">
+                        <fieldset className="rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-soft)] p-4">
                             <legend className="px-2 font-sans text-xs font-semibold tracking-[0.14em] text-stone-500 uppercase">
                                 Start verse
                             </legend>
@@ -359,7 +359,7 @@ function CreateNoteDrawer({
                                 </div>
                             </div>
                         </fieldset>
-                        <fieldset className="rounded-2xl border border-[#e3dbcf] bg-[#faf7f1] p-4">
+                        <fieldset className="rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-soft)] p-4">
                             <legend className="px-2 font-sans text-xs font-semibold tracking-[0.14em] text-stone-500 uppercase">
                                 End verse{' '}
                                 <span className="normal-case opacity-70">
@@ -480,7 +480,7 @@ function CreateNoteDrawer({
                         />
                     </div>
                 </div>
-                <footer className="border-t border-[#e3dbcf] bg-[#faf7f1]/95 px-6 py-4 sm:px-8">
+                <footer className="border-t border-[var(--ob-border)] bg-[var(--ob-soft)]/95 px-6 py-4 sm:px-8">
                     <button
                         type="button"
                         onClick={save}
@@ -601,10 +601,10 @@ export default function Notes({
                             <h1 className="font-serif text-5xl font-black tracking-[-0.045em] sm:text-6xl">
                                 Notes
                             </h1>
-                            <p className="mt-3 font-serif text-lg text-[#7b7368]">
+                            <p className="mt-3 font-serif text-lg text-[var(--ob-muted-soft)]">
                                 Your reflections, questions, and study notes.
                             </p>
-                            <p className="mt-1.5 font-serif text-sm text-[#8a8277]">
+                            <p className="mt-1.5 font-serif text-sm text-[var(--ob-muted-soft)]">
                                 ({notes.length}{' '}
                                 {query
                                     ? notes.length === 1
@@ -630,7 +630,7 @@ export default function Notes({
                         role="search"
                         aria-label="Search your notes"
                         onSubmit={searchNotes}
-                        className="mt-7 flex items-center gap-2 rounded-2xl border border-[#d8cdbf] bg-[#fffaf3]/80 p-2 shadow-[0_10px_30px_rgba(66,49,31,0.05)] focus-within:border-[#b98b61] focus-within:ring-2 focus-within:ring-[#a95624]/12"
+                        className="mt-7 flex items-center gap-2 rounded-2xl border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/80 p-2 shadow-[0_10px_30px_rgba(66,49,31,0.05)] focus-within:border-[#b98b61] focus-within:ring-2 focus-within:ring-[#a95624]/12"
                     >
                         <Search
                             aria-hidden="true"
@@ -675,7 +675,7 @@ export default function Notes({
                             <Link
                                 href={notesUrl('', query)}
                                 preserveScroll
-                                className={`rounded-full border px-4 py-2 font-serif text-sm transition ${!activeTag ? 'border-[#80502f] bg-[#80502f] text-white' : 'border-[#d8cdbf] bg-[#fffaf3] text-[#665d53] hover:border-[#b99473]'}`}
+                                className={`rounded-full border px-4 py-2 font-serif text-sm transition ${!activeTag ? 'border-[#80502f] bg-[#80502f] text-white' : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)] text-[#665d53] hover:border-[#b99473]'}`}
                             >
                                 All notes
                             </Link>
@@ -684,7 +684,7 @@ export default function Notes({
                                     key={tag.id}
                                     href={notesUrl(tag.slug, query)}
                                     preserveScroll
-                                    className={`rounded-full border px-4 py-2 font-serif text-sm transition ${activeTag === tag.slug ? 'border-[#80502f] bg-[#80502f] text-white' : 'border-[#d8cdbf] bg-[#fffaf3] text-[#665d53] hover:border-[#b99473]'}`}
+                                    className={`rounded-full border px-4 py-2 font-serif text-sm transition ${activeTag === tag.slug ? 'border-[#80502f] bg-[#80502f] text-white' : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)] text-[#665d53] hover:border-[#b99473]'}`}
                                 >
                                     {tag.name} ({tag.notesCount})
                                 </Link>
@@ -699,7 +699,7 @@ export default function Notes({
                                     style={{
                                         animationDelay: `${Math.min(index * 65, 650)}ms`,
                                     }}
-                                    className="staggered-card-enter flex min-h-64 flex-col rounded-2xl border border-[#ded6ca] bg-[#fffdf8]/85 p-6 shadow-[0_12px_35px_rgba(69,52,31,0.05)]"
+                                    className="staggered-card-enter flex min-h-64 flex-col rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/85 p-6 shadow-[0_12px_35px_rgba(69,52,31,0.05)]"
                                 >
                                     <Link
                                         href={note.noteUrl}
@@ -712,7 +712,7 @@ export default function Notes({
                                         className="flex-1 rounded focus-visible:outline-2 focus-visible:outline-[#a95624]"
                                     >
                                         <div className="flex items-center gap-3 text-[#89683b]">
-                                            <span className="grid size-9 place-items-center rounded-full bg-[#eee5d8]">
+                                            <span className="grid size-9 place-items-center rounded-full bg-[var(--ob-soft)]">
                                                 <FileText className="size-4" />
                                             </span>
                                             <span className="font-serif text-sm">
@@ -727,11 +727,11 @@ export default function Notes({
                                             />
                                         </h2>
                                         {note.selectedText && (
-                                            <p className="mt-3 line-clamp-2 border-l-2 border-[#c69a61] pl-3 font-serif text-sm text-[#786f63] italic">
+                                            <p className="mt-3 line-clamp-2 border-l-2 border-[#c69a61] pl-3 font-serif text-sm text-[#786f63] italic dark:text-[var(--ob-muted)]">
                                                 “{note.selectedText}”
                                             </p>
                                         )}
-                                        <p className="mt-3 line-clamp-4 font-serif leading-7 text-[#554f47]">
+                                        <p className="mt-3 line-clamp-4 font-serif leading-7 text-[#554f47] dark:text-[var(--ob-muted)]">
                                             <HighlightedText
                                                 text={excerpt(
                                                     note.bodyMarkdown,
@@ -745,7 +745,7 @@ export default function Notes({
                                                 {note.tags.map((tag) => (
                                                     <span
                                                         key={tag.id}
-                                                        className="rounded-full bg-[#eee5d8] px-2.5 py-1 font-sans text-[0.68rem] text-[#684c30]"
+                                                        className="rounded-full bg-[var(--ob-soft)] px-2.5 py-1 font-sans text-[0.68rem] text-[#684c30]"
                                                     >
                                                         {tag.name}
                                                     </span>
@@ -771,30 +771,30 @@ export default function Notes({
                                         <div className="note-card-actions flex items-center">
                                             <Link
                                                 href={note.noteUrl}
-                                                className="note-card-action inline-flex items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[#675d52] hover:bg-[#f1e9dd] hover:text-[#211f1b] focus-visible:outline-2 focus-visible:outline-[#a95624]"
+                                                className="note-card-action inline-flex items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[var(--ob-muted)] hover:bg-[var(--ob-soft)] hover:text-[var(--ob-ink)] focus-visible:outline-2 focus-visible:outline-[#a95624]"
                                             >
                                                 <BookOpen className="size-4" />
                                                 Read
                                             </Link>
                                             <span
                                                 aria-hidden="true"
-                                                className="note-card-action-separator mx-1 h-5 w-px bg-[#d7cdc0]"
+                                                className="note-card-action-separator mx-1 h-5 w-px bg-[var(--ob-border-strong)]"
                                             />
                                             <Link
                                                 href={note.editUrl}
-                                                className="note-card-action inline-flex items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[#675d52] hover:bg-[#f1e9dd] hover:text-[#211f1b] focus-visible:outline-2 focus-visible:outline-[#a95624]"
+                                                className="note-card-action inline-flex items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[var(--ob-muted)] hover:bg-[var(--ob-soft)] hover:text-[var(--ob-ink)] focus-visible:outline-2 focus-visible:outline-[#a95624]"
                                             >
                                                 <Pencil className="size-4" />
                                                 Edit
                                             </Link>
                                             <span
                                                 aria-hidden="true"
-                                                className="note-card-action-separator mx-1 h-5 w-px bg-[#d7cdc0]"
+                                                className="note-card-action-separator mx-1 h-5 w-px bg-[var(--ob-border-strong)]"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => remove(note)}
-                                                className="note-card-action inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[#9b3f29] hover:bg-[#f5e6df] focus-visible:outline-2 focus-visible:outline-[#9b3f29]"
+                                                className="note-card-action inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm text-[#9b3f29] hover:bg-[#f5e6df] focus-visible:outline-2 focus-visible:outline-[#9b3f29] dark:text-[#ef9a84] dark:hover:bg-[#4a2822] dark:hover:text-[#ffd0c3] dark:focus-visible:outline-[#ef9a84]"
                                             >
                                                 <Trash2 className="size-4" />
                                                 <span className="sr-only sm:not-sr-only">
@@ -807,12 +807,12 @@ export default function Notes({
                             ))}
                         </div>
                     ) : (
-                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[#d4cabd] bg-[#faf6ef]/70 px-6 text-center">
+                        <section className="mt-9 flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--ob-border-strong)] bg-[var(--ob-soft)]/70 px-6 text-center">
                             <FileText className="size-10 stroke-[#927651] stroke-[1.25]" />
                             <h2 className="mt-4 font-serif text-2xl">
                                 {query ? 'No matching notes' : 'No notes yet'}
                             </h2>
-                            <p className="mt-2 max-w-md font-serif leading-7 text-[#7b7368]">
+                            <p className="mt-2 max-w-md font-serif leading-7 text-[var(--ob-muted-soft)]">
                                 {query
                                     ? 'Try a different phrase or clear the search to see all your notes.'
                                     : 'Create a note here by choosing a passage, or add one while reading.'}

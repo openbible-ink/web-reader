@@ -198,7 +198,7 @@ export default function BookOverview({
                 />
             </Head>
             <SavedItemsPageShell active="read">
-                <main className="grid min-h-[calc(100svh-5rem)] place-items-center bg-[#f4efe5] px-6 py-10 text-[#25221e] lg:min-h-svh">
+                <main className="grid min-h-[calc(100svh-5rem)] place-items-center bg-[var(--ob-page)] px-6 py-10 text-[var(--ob-ink)] lg:min-h-svh">
                     <section
                         style={{ viewTransitionName: 'book-card' }}
                         className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] text-[#fffaf1] shadow-[0_28px_80px_-40px_rgba(41,37,36,0.7)]"
@@ -259,7 +259,7 @@ export default function BookOverview({
                                 {metadata.description}
                             </p>
 
-                            <div className="mt-9 rounded-[1.5rem] border border-white/35 bg-[#fffaf1]/92 p-6 text-[#25221e] shadow-[0_18px_45px_-30px_rgba(0,0,0,0.75)] backdrop-blur-md sm:p-8">
+                            <div className="mt-9 rounded-[1.5rem] border border-white/35 bg-[var(--ob-panel)]/92 p-6 text-[var(--ob-ink)] shadow-[0_18px_45px_-30px_rgba(0,0,0,0.75)] backdrop-blur-md sm:p-8">
                                 {selectionStep === 'chapter' ? (
                                     <section aria-labelledby="chapter-picker-heading">
                                         <h2
@@ -280,7 +280,7 @@ export default function BookOverview({
                                                     onClick={() =>
                                                         chooseChapter(chapter)
                                                     }
-                                                    className={`grid aspect-square w-full cursor-pointer place-items-center rounded-lg font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none ${selectedChapter === chapter ? 'bg-[#a95624] text-white shadow-sm' : 'bg-[#e9dfd1] text-stone-800 hover:bg-[#d9c5ad]'}`}
+                                                    className={`grid aspect-square w-full cursor-pointer place-items-center rounded-lg font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none ${selectedChapter === chapter ? 'bg-[#a95624] text-white shadow-sm' : 'bg-[var(--ob-soft)] text-stone-800 hover:bg-[#d9c5ad]'}`}
                                                 >
                                                     {chapter}
                                                 </button>
@@ -296,7 +296,7 @@ export default function BookOverview({
                                                 onClick={() =>
                                                     setSelectionStep('chapter')
                                                 }
-                                                className="grid size-8 cursor-pointer place-items-center rounded-full text-stone-600 transition hover:bg-[#e9dfd1] hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none"
+                                                className="grid size-8 cursor-pointer place-items-center rounded-full text-stone-600 transition hover:bg-[var(--ob-soft)] hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none"
                                             >
                                                 <ArrowLeft className="size-4" />
                                             </button>
@@ -319,7 +319,7 @@ export default function BookOverview({
                                                     onClick={() =>
                                                         chooseVerse(verse)
                                                     }
-                                                    className={`grid aspect-square w-full cursor-pointer place-items-center rounded-lg font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none disabled:cursor-wait disabled:opacity-70 ${selectedVerse === verse ? 'bg-[#a95624] text-white shadow-sm' : 'bg-[#e9dfd1] text-stone-800 hover:bg-[#d9c5ad]'}`}
+                                                    className={`grid aspect-square w-full cursor-pointer place-items-center rounded-lg font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none disabled:cursor-wait disabled:opacity-70 ${selectedVerse === verse ? 'bg-[#a95624] text-white shadow-sm' : 'bg-[var(--ob-soft)] text-stone-800 hover:bg-[#d9c5ad]'}`}
                                                 >
                                                     {verse}
                                                 </button>

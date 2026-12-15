@@ -14,7 +14,7 @@ class ExampleTest extends TestCase
 
     public function test_home_redirects_to_the_default_edition_book_and_chapter(): void
     {
-        $this->get(route('home'))->assertRedirect('/read/JHN/1');
+        $this->get(route('home'))->assertOk();
     }
 
     public function test_reader_receives_catalog_metadata(): void

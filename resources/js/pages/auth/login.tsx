@@ -1,6 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
 import { ArrowRight, Leaf } from 'lucide-react';
-import PasskeyVerify from '@/components/passkey-verify';
 import EditorialAuthShell from '@/components/auth/editorial-auth-shell';
 import SocialAuthButtons from '@/components/auth/social-auth-buttons';
 import InputError from '@/components/input-error';
@@ -19,7 +18,7 @@ type Props = {
 };
 
 const fieldClassName =
-    'h-12 rounded-xl border-[#d4ccc0] bg-white/38 px-4 font-serif text-[15px] shadow-none placeholder:text-[#9b958c] focus-visible:border-[#95682d] focus-visible:ring-[#b37b32]/20';
+    'h-12 rounded-xl border-[var(--ob-border-strong)] bg-[var(--ob-soft)] px-4 font-serif text-[15px] text-[var(--ob-ink)] shadow-none placeholder:text-[#9b958c] focus-visible:border-[#95682d] focus-visible:ring-[#b37b32]/20';
 
 export default function Login({ status, canResetPassword }: Props) {
     return (
@@ -35,10 +34,10 @@ export default function Login({ status, canResetPassword }: Props) {
             >
                 <div className="my-auto">
                     <header className="mb-7">
-                        <h1 className="font-serif text-[clamp(2.7rem,5vw,4rem)] leading-[0.98] font-black tracking-[-0.045em] text-[#171815]">
+                        <h1 className="font-serif text-[clamp(2.7rem,5vw,4rem)] leading-[0.98] font-black tracking-[-0.045em] text-[var(--ob-ink-strong)]">
                             Welcome back
                         </h1>
-                        <p className="mt-4 max-w-[380px] font-serif text-[17px] leading-7 text-[#716c64]">
+                        <p className="mt-4 max-w-[380px] font-serif text-[17px] leading-7 text-[var(--ob-muted)]">
                             Sign in to continue reading, access your notes, and
                             pick up where you left off.
                         </p>
@@ -47,7 +46,7 @@ export default function Login({ status, canResetPassword }: Props) {
                     {status && (
                         <div
                             role="status"
-                            className="mb-5 rounded-xl border border-[#a9b69b] bg-[#edf2e9] px-4 py-3 text-sm text-[#425239]"
+                            className="mb-5 rounded-xl border border-[#a9b69b] bg-[#edf2e9] px-4 py-3 text-sm text-[#425239] dark:border-[#53654d] dark:bg-[#293326] dark:text-[#dce9d7]"
                         >
                             {status}
                         </div>
@@ -63,7 +62,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <div className="grid gap-2">
                                     <Label
                                         htmlFor="email"
-                                        className="text-[11px] font-semibold tracking-[0.22em] text-[#666159] uppercase"
+                                        className="text-[11px] font-semibold tracking-[0.22em] text-[var(--ob-muted)] uppercase"
                                     >
                                         Email
                                     </Label>
@@ -83,7 +82,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <div className="grid gap-2">
                                     <Label
                                         htmlFor="password"
-                                        className="text-[11px] font-semibold tracking-[0.22em] text-[#666159] uppercase"
+                                        className="text-[11px] font-semibold tracking-[0.22em] text-[var(--ob-muted)] uppercase"
                                     >
                                         Password
                                     </Label>
@@ -98,12 +97,12 @@ export default function Login({ status, canResetPassword }: Props) {
                                     <InputError message={errors.password} />
                                 </div>
 
-                                <div className="flex flex-wrap items-center justify-between gap-3 font-serif text-sm text-[#4f4b45]">
+                                <div className="flex flex-wrap items-center justify-between gap-3 font-serif text-sm text-[var(--ob-ink)]">
                                     <div className="flex items-center gap-2.5">
                                         <Checkbox
                                             id="remember"
                                             name="remember"
-                                            className="border-[#777168] data-[state=checked]:border-[#1c1d19] data-[state=checked]:bg-[#1c1d19]"
+                                            className="border-[#777168] data-[state=checked]:border-[#1c1d19] data-[state=checked]:bg-[#1c1d19] dark:border-stone-500 dark:data-[state=checked]:border-[#c47a45] dark:data-[state=checked]:bg-[#c47a45]"
                                         />
                                         <Label
                                             htmlFor="remember"
@@ -115,7 +114,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     {canResetPassword && (
                                         <a
                                             href={request().url}
-                                            className="underline decoration-[#8e887f] underline-offset-4 hover:text-black focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:outline-none"
+                                            className="underline decoration-[#8e887f] underline-offset-4 hover:text-black focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:outline-none dark:hover:text-white"
                                         >
                                             Forgot password?
                                         </a>
@@ -140,22 +139,18 @@ export default function Login({ status, canResetPassword }: Props) {
                         )}
                     </Form>
 
-                    <div className="my-6 flex items-center gap-4 text-[10px] font-semibold tracking-[0.22em] text-[#817b72] uppercase">
-                        <span className="h-px flex-1 bg-[#d8d0c5]" />
+                    <div className="my-6 flex items-center gap-4 text-[10px] font-semibold tracking-[0.22em] text-[var(--ob-muted-soft)] uppercase">
+                        <span className="h-px flex-1 bg-[var(--ob-border)]" />
                         Or
-                        <span className="h-px flex-1 bg-[#d8d0c5]" />
+                        <span className="h-px flex-1 bg-[var(--ob-border)]" />
                     </div>
 
                     <SocialAuthButtons />
 
-                    <div className="mt-3 overflow-hidden rounded-xl [&_button]:border-[#d8d0c5] [&_button]:bg-transparent [&_button]:font-serif [&_button]:shadow-none [&>div:last-child]:hidden">
-                        <PasskeyVerify />
-                    </div>
-
-                    <blockquote className="mt-7 flex items-center gap-4 rounded-2xl bg-[#eee5d8]/70 px-5 py-4 font-serif text-[#565149]">
+                    <blockquote className="mt-7 flex items-center gap-4 rounded-2xl bg-[#eee5d8]/70 px-5 py-4 font-serif text-[#565149] dark:bg-[var(--ob-soft)] dark:text-[var(--ob-ink)]">
                         <Leaf
                             aria-hidden="true"
-                            className="size-9 shrink-0 stroke-[#806a47] stroke-[1.25]"
+                            className="size-9 shrink-0 stroke-[#806a47] stroke-[1.25] dark:stroke-[#c8a06d]"
                         />
                         <div>
                             <p className="text-[15px] leading-5 italic">

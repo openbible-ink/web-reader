@@ -129,6 +129,24 @@ class HighlightTest extends TestCase
                 ->where('highlightLabels.rose', 'Questions'));
     }
 
+    public function test_blank_highlight_labels_fall_back_to_defaults(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('highlight-labels.update'), [
+                'labels' => [
+                    'yellow' => '   ',
+                    'green' => 'Keep',
+                    'blue' => 'Study',
+                    'rose' => 'Questions',
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Gold', $user->refresh()->highlight_colour_labels['yellow']);
+    }
+
     public function test_user_can_create_recolour_and_remove_a_partial_multi_verse_highlight(): void
     {
         $user = User::factory()->create();

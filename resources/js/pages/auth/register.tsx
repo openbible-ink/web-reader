@@ -1,10 +1,10 @@
 import { Form, Head } from '@inertiajs/react';
 import {
     ArrowRight,
-    Bookmark,
-    Compass,
+    Columns2,
+    Highlighter,
+    Languages,
     Mail,
-    SlidersHorizontal,
 } from 'lucide-react';
 import { useState } from 'react';
 import EditorialAuthShell from '@/components/auth/editorial-auth-shell';
@@ -22,23 +22,23 @@ type Props = {
 };
 
 const fieldClassName =
-    'h-12 rounded-xl border-[#d4ccc0] bg-white/38 px-4 font-serif text-[15px] shadow-none placeholder:text-[#9b958c] focus-visible:border-[#95682d] focus-visible:ring-[#b37b32]/20';
+    'h-12 rounded-xl border-[var(--ob-border-strong)] bg-[var(--ob-soft)] px-4 font-serif text-[15px] text-[var(--ob-ink)] shadow-none placeholder:text-[#9b958c] focus-visible:border-[#95682d] focus-visible:ring-[#b37b32]/20';
 
 const benefits = [
     {
-        icon: Bookmark,
-        title: 'Save your place',
-        description: 'Pick up where you left off, on any device.',
+        icon: Highlighter,
+        title: 'Study your way',
+        description: 'Keep notes, highlights, and bookmarks together.',
     },
     {
-        icon: SlidersHorizontal,
-        title: 'Make it yours',
-        description: 'Choose your reading experience.',
+        icon: Languages,
+        title: 'Go deeper',
+        description: 'Explore original-language tools and cross-references.',
     },
     {
-        icon: Compass,
-        title: 'Explore more',
-        description: 'Discover related passages and resources.',
+        icon: Columns2,
+        title: 'Compare passages',
+        description: 'Read translations or related passages side by side.',
     },
 ];
 
@@ -58,12 +58,13 @@ export default function Register({ passwordRules }: Props) {
             >
                 <div className="my-auto">
                     <header className="mb-8">
-                        <h1 className="max-w-[420px] font-serif text-[clamp(2.75rem,5vw,4.15rem)] leading-[0.95] font-black tracking-[-0.05em] text-[#171815]">
+                        <h1 className="max-w-[420px] font-serif text-[clamp(2.75rem,5vw,4.15rem)] leading-[0.95] font-black tracking-[-0.05em] text-[var(--ob-ink-strong)]">
                             Create your account
                         </h1>
-                        <p className="mt-5 max-w-[420px] font-serif text-[17px] leading-7 text-[#716c64]">
-                            A free account lets you save your place, explore
-                            across devices, and make the Bible your own.
+                        <p className="mt-5 max-w-[420px] font-serif text-[17px] leading-7 text-[var(--ob-muted)]">
+                            A free account gives you a private place to study,
+                            organise what matters, and explore Scripture more
+                            deeply.
                         </p>
                     </header>
 
@@ -73,7 +74,7 @@ export default function Register({ passwordRules }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setShowEmailForm(true)}
-                                className="relative flex h-13 w-full items-center justify-center rounded-xl border border-[#d3cbc0] bg-white/45 px-5 font-serif text-[15px] text-[#24231f] transition hover:border-[#a99c8b] hover:bg-white/75 focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:ring-offset-2 focus-visible:outline-none"
+                                className="relative flex h-13 w-full items-center justify-center rounded-xl border border-[var(--ob-border-strong)] bg-[var(--ob-soft)] px-5 font-serif text-[15px] text-[var(--ob-ink)] transition hover:border-[#a99c8b] hover:bg-[var(--ob-panel)] focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 <span className="absolute left-5 flex size-7 items-center justify-center">
                                     <Mail
@@ -100,25 +101,6 @@ export default function Register({ passwordRules }: Props) {
                                 <>
                                     <div className="grid gap-2">
                                         <Label
-                                            htmlFor="username"
-                                            className="text-[11px] font-semibold tracking-[0.2em] uppercase"
-                                        >
-                                            Username
-                                        </Label>
-                                        <Input
-                                            id="username"
-                                            type="text"
-                                            required
-                                            autoFocus
-                                            autoComplete="username"
-                                            name="username"
-                                            placeholder="Choose a username"
-                                            className={fieldClassName}
-                                        />
-                                        <InputError message={errors.username} />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label
                                             htmlFor="email"
                                             className="text-[11px] font-semibold tracking-[0.2em] uppercase"
                                         >
@@ -128,6 +110,7 @@ export default function Register({ passwordRules }: Props) {
                                             id="email"
                                             type="email"
                                             required
+                                            autoFocus
                                             autoComplete="email"
                                             name="email"
                                             placeholder="you@example.com"
@@ -135,6 +118,11 @@ export default function Register({ passwordRules }: Props) {
                                         />
                                         <InputError message={errors.email} />
                                     </div>
+                                    <p className="-mt-1 font-serif text-xs leading-5 text-[var(--ob-muted-soft)]">
+                                        Use at least 15 characters. A memorable
+                                        passphrase is safer and easier to use
+                                        than a short, complicated password.
+                                    </p>
                                     <div className="grid gap-2 sm:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label
@@ -146,6 +134,8 @@ export default function Register({ passwordRules }: Props) {
                                             <PasswordInput
                                                 id="password"
                                                 required
+                                                minLength={15}
+                                                maxLength={128}
                                                 autoComplete="new-password"
                                                 name="password"
                                                 placeholder="Password"
@@ -166,6 +156,8 @@ export default function Register({ passwordRules }: Props) {
                                             <PasswordInput
                                                 id="password_confirmation"
                                                 required
+                                                minLength={15}
+                                                maxLength={128}
                                                 autoComplete="new-password"
                                                 name="password_confirmation"
                                                 placeholder="Repeat password"
@@ -200,7 +192,7 @@ export default function Register({ passwordRules }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => setShowEmailForm(false)}
-                                        className="mx-auto rounded-sm text-sm text-[#666159] underline decoration-[#9d968b] underline-offset-4 hover:text-black focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:outline-none"
+                                        className="mx-auto rounded-sm text-sm text-[var(--ob-muted)] underline decoration-[#9d968b] underline-offset-4 hover:text-black focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:outline-none"
                                     >
                                         Back to all sign-up options
                                     </button>
@@ -211,10 +203,10 @@ export default function Register({ passwordRules }: Props) {
 
                     {!showEmailForm && (
                         <>
-                            <div className="my-7 flex items-center gap-4 text-[10px] font-semibold tracking-[0.22em] text-[#817b72] uppercase">
-                                <span className="h-px flex-1 bg-[#d8d0c5]" />
+                            <div className="my-7 flex items-center gap-4 text-[10px] font-semibold tracking-[0.22em] text-[var(--ob-muted-soft)] uppercase">
+                                <span className="h-px flex-1 bg-[var(--ob-border)]" />
                                 Benefits
-                                <span className="h-px flex-1 bg-[#d8d0c5]" />
+                                <span className="h-px flex-1 bg-[var(--ob-border)]" />
                             </div>
                             <ul className="grid gap-5">
                                 {benefits.map(
@@ -223,17 +215,17 @@ export default function Register({ passwordRules }: Props) {
                                             key={title}
                                             className="flex items-center gap-4"
                                         >
-                                            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#eee6d9] text-[#876c3d]">
+                                            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--ob-soft)] text-[#876c3d] dark:text-[#d5aa70]">
                                                 <Icon
                                                     aria-hidden="true"
                                                     className="size-5 stroke-[1.5]"
                                                 />
                                             </span>
                                             <div className="font-serif">
-                                                <h2 className="text-[15px] text-[#292824]">
+                                                <h2 className="text-[15px] font-semibold text-[var(--ob-ink)]">
                                                     {title}
                                                 </h2>
-                                                <p className="mt-0.5 text-[13px] leading-5 text-[#898278]">
+                                                <p className="mt-0.5 text-[13px] leading-5 text-[var(--ob-muted)]">
                                                     {description}
                                                 </p>
                                             </div>
@@ -244,18 +236,18 @@ export default function Register({ passwordRules }: Props) {
                         </>
                     )}
 
-                    <p className="mt-8 font-serif text-xs leading-5 text-[#827b72]">
+                    <p className="mt-8 font-serif text-xs leading-5 text-[var(--ob-muted)]">
                         By creating an account you agree to our{' '}
                         <a
                             href="/terms"
-                            className="underline underline-offset-4 hover:text-black"
+                            className="underline underline-offset-4 hover:text-black dark:hover:text-white"
                         >
                             Terms of Service
                         </a>{' '}
                         and{' '}
                         <a
                             href="/privacy"
-                            className="underline underline-offset-4 hover:text-black"
+                            className="underline underline-offset-4 hover:text-black dark:hover:text-white"
                         >
                             Privacy Policy
                         </a>

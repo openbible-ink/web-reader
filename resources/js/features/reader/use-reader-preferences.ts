@@ -49,6 +49,20 @@ export function useReaderPreferences(editionSlug: string) {
         );
     }, [typography]);
 
+    useEffect(() => {
+        const handleSiteTheme = (event: Event) => {
+            const theme = (event as CustomEvent<'light' | 'dark'>).detail;
+            setTypography((current) => ({ ...current, theme }));
+        };
+
+        window.addEventListener('open-bible:reader-theme', handleSiteTheme);
+        return () =>
+            window.removeEventListener(
+                'open-bible:reader-theme',
+                handleSiteTheme,
+            );
+    }, []);
+
     const updatePreference = useCallback(
         <Key extends keyof OebVariantOptions>(
             key: Key,

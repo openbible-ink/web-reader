@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\HighlightLabels;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -23,6 +24,9 @@ class HighlightLabelController extends Controller
         $request->user()->update([
             'highlight_colour_labels' => collect($labels)
                 ->map(fn (?string $label): string => trim($label ?? ''))
+                ->map(fn (string $label, string $colour): string => $label !== ''
+                    ? $label
+                    : HighlightLabels::DEFAULTS[$colour])
                 ->all(),
         ]);
 
