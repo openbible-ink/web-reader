@@ -49,6 +49,7 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
+            'dailyVerse' => $this->dailyVerse(),
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
         ]));
@@ -74,9 +75,18 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
 
-    /**
-     * Configure rate limiting.
-     */
+    /** @return array{string, string} */
+    private function dailyVerse(): array
+    {
+        $verses = config('daily-verses');
+
+        // A date-derived pick stays the same across refreshes and servers.
+        $day = now()->utc()->toDateString();
+        $pick = hexdec(substr(hash('sha256', $day), 0, 7)) % count($verses);
+
+        return $verses[$pick];
+    }
+
     private function configureRateLimiting(): void
     {
         RateLimiter::for('login', function (Request $request) {

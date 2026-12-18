@@ -15,12 +15,13 @@ import { request } from '@/routes/password';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    dailyVerse: [reference: string, text: string];
 };
 
 const fieldClassName =
     'h-12 rounded-xl border-[var(--ob-border-strong)] bg-[var(--ob-soft)] px-4 font-serif text-[15px] text-[var(--ob-ink)] shadow-none placeholder:text-[#9b958c] focus-visible:border-[#95682d] focus-visible:ring-[#b37b32]/20';
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({ status, canResetPassword, dailyVerse }: Props) {
     return (
         <>
             <Head title="Welcome back" />
@@ -154,11 +155,10 @@ export default function Login({ status, canResetPassword }: Props) {
                         />
                         <div>
                             <p className="text-[15px] leading-5 italic">
-                                “Your word is a lamp to my feet and a light to
-                                my path.”
+                                “{dailyVerse[1]}”
                             </p>
                             <cite className="mt-2 block text-[9px] font-semibold tracking-[0.24em] uppercase not-italic">
-                                Psalm 119:105
+                                {dailyVerse[0]}
                             </cite>
                         </div>
                     </blockquote>

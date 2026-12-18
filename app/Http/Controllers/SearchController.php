@@ -197,7 +197,7 @@ class SearchController extends Controller
                 ScriptureSearchVerse::query()->where('edition_id', $edition->id)->max('updated_at'),
             );
             $cacheKey = 'search-distribution:'.sha1(json_encode([
-                'v3-relative-density',
+                'v4-stop-word-matches',
                 $edition->id,
                 $indexVersion,
                 $bookCodes->all(),
@@ -957,14 +957,23 @@ class SearchController extends Controller
         if (DB::getDriverName() === 'pgsql') {
             foreach ($terms as $term) {
                 $query->where(function (Builder $match) use ($columns, $term): void {
-                    $function = str_contains($term, ' ') ? 'phraseto_tsquery' : 'plainto_tsquery';
                     foreach ($columns as $column) {
                         $vector = match ($column) {
                             'section_title' => 'heading_search_vector',
                             'footnote_text' => 'footnote_search_vector',
                             default => 'text_search_vector',
                         };
-                        $match->orWhereRaw("{$vector} @@ {$function}('english', ?)", [$term]);
+                        if (str_contains($term, ' ')) {
+                            $this->addColumnTerm($match, $column, $term);
+                            continue;
+                        }
+
+                        // Stop words have no English lexemes. Match them as whole words.
+                        $wordPattern = '\\m'.preg_quote($term, '/').'\\M';
+                        $match->orWhereRaw(
+                            "(CASE WHEN numnode(plainto_tsquery('english', ?)) = 0 THEN coalesce({$column}, '') ~* ? ELSE {$vector} @@ plainto_tsquery('english', ?) END)",
+                            [$term, $wordPattern, $term],
+                        );
                     }
                 });
             }

@@ -238,7 +238,7 @@ export default function BookOverview({
                 />
             </Head>
             <SavedItemsPageShell active="read">
-                <main className="grid min-h-[calc(100svh-5rem)] place-items-center bg-[var(--ob-page)] px-6 py-10 text-[var(--ob-ink)] lg:min-h-svh">
+                <main className="grid min-h-[calc(100svh-5rem)] place-items-center bg-[var(--ob-page)] px-4 py-6 text-[var(--ob-ink)] sm:px-6 sm:py-10 lg:min-h-svh">
                     <section
                         style={{ viewTransitionName: 'book-card' }}
                         className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] text-[#fffaf1] shadow-[0_28px_80px_-40px_rgba(41,37,36,0.7)]"
@@ -253,7 +253,7 @@ export default function BookOverview({
                             className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,18,14,0.12)_5%,rgba(20,18,14,0.42)_48%,rgba(20,18,14,0.78)_100%)]"
                         />
 
-                        <div className="relative z-10 p-9 sm:p-14">
+                        <div className="relative z-10 p-4 sm:p-9 lg:p-14">
                             <div className="flex items-center gap-3">
                                 <Link
                                     href="/books"
@@ -286,7 +286,7 @@ export default function BookOverview({
 
                             <h1
                                 style={{ viewTransitionName: 'book-title' }}
-                                className="mt-8 font-serif text-[clamp(3.5rem,10vw,5.75rem)] leading-[0.9] font-black tracking-[-0.05em]"
+                                className="mt-8 font-serif text-[clamp(1.875rem,9.5vw,5.75rem)] [overflow-wrap:anywhere] leading-[0.9] font-black tracking-[-0.05em]"
                             >
                                 {book.name}
                             </h1>
@@ -299,7 +299,7 @@ export default function BookOverview({
                                 {metadata.description}
                             </p>
 
-                            <div className="mt-9 grid h-[22rem] grid-cols-[6.5rem_minmax(0,1fr)] gap-5 overflow-hidden rounded-[1.5rem] border border-black/15 bg-[#f3eee6]/92 p-5 text-[#29251f] shadow-[0_18px_45px_-30px_rgba(0,0,0,0.55)] backdrop-blur-md sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 dark:border-white/30 dark:bg-black/55 dark:text-[#fffaf1] dark:shadow-[0_18px_45px_-30px_rgba(0,0,0,0.85)]">
+                            <div className="mt-7 grid gap-4 sm:mt-9 sm:h-[22rem] overflow-hidden rounded-[1.5rem] border border-black/15 bg-[#f3eee6]/92 p-3 text-[#29251f] shadow-[0_18px_45px_-30px_rgba(0,0,0,0.55)] backdrop-blur-md sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-6 sm:p-6 dark:border-white/30 dark:bg-black/55 dark:text-[#fffaf1] dark:shadow-[0_18px_45px_-30px_rgba(0,0,0,0.85)]">
                                 <section
                                     aria-labelledby="chapter-picker-heading"
                                     className="flex min-h-0 flex-col"
@@ -312,7 +312,7 @@ export default function BookOverview({
                                     </h2>
                                     <div
                                         ref={chapterGridRef}
-                                        className="mt-4 grid min-h-0 grid-cols-2 content-start gap-2 overflow-y-auto pe-1 pb-1 [overscroll-behavior-y:chain] [scrollbar-color:rgba(45,39,32,0.3)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:rgba(255,255,255,0.28)_transparent]"
+                                        className="mt-3 grid max-h-36 min-h-0 grid-cols-[repeat(auto-fill,2.5rem)] content-start gap-2 sm:mt-4 sm:max-h-none sm:grid-cols-2 overflow-y-auto pe-1 pb-1 [overscroll-behavior-y:chain] [scrollbar-color:rgba(45,39,32,0.3)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:rgba(255,255,255,0.28)_transparent]"
                                     >
                                         {chapterNumbers.map((chapter) => (
                                             <button
@@ -334,7 +334,7 @@ export default function BookOverview({
 
                                 <section
                                     aria-labelledby="verse-picker-heading"
-                                    className="flex min-h-0 flex-col overflow-hidden rounded-[1.15rem] border border-black/10 bg-white/50 p-5 dark:border-white/15 dark:bg-white/[0.09]"
+                                    className="flex min-h-0 flex-col overflow-hidden rounded-[1.15rem] border border-black/10 bg-white/50 p-3 sm:p-5 dark:border-white/15 dark:bg-white/[0.09]"
                                 >
                                     <h2
                                         id="verse-picker-heading"
@@ -344,7 +344,7 @@ export default function BookOverview({
                                     </h2>
                                     <div
                                         ref={verseGridRef}
-                                        className="mt-4 grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,2.5rem)] content-start gap-2 overflow-y-auto pe-1 pb-1 [overscroll-behavior-y:chain] [scrollbar-color:rgba(45,39,32,0.3)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:rgba(255,255,255,0.28)_transparent]"
+                                        className="mt-3 grid max-h-56 min-h-0 flex-1 grid-cols-[repeat(auto-fill,2.5rem)] sm:mt-4 sm:max-h-none content-start gap-2 overflow-y-auto pe-1 pb-1 [overscroll-behavior-y:chain] [scrollbar-color:rgba(45,39,32,0.3)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:rgba(255,255,255,0.28)_transparent]"
                                     >
                                         {verseNumbers.map((verse) => (
                                             <button
@@ -372,7 +372,7 @@ export default function BookOverview({
                                 onClick={() => openReader()}
                                 onMouseEnter={preloadReader}
                                 onFocus={preloadReader}
-                                className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-[1.15rem] border border-white/20 bg-black/75 px-5 py-3.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#9f5428] focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none disabled:cursor-wait disabled:opacity-75"
+                                className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-[1.15rem] border border-white/40 bg-[#fffaf1] px-5 py-3.5 text-sm font-medium text-stone-900 shadow-sm transition hover:bg-[#efe2ce] focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none disabled:cursor-wait disabled:opacity-75"
                             >
                                 {openingReader
                                     ? 'Opening reader…'

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAppearance } from '@/hooks/use-appearance';
 import type { OebVariantOptions } from 'usfm-parser/oeb';
 import type { TypographyPreferences } from './types';
 import {
@@ -32,6 +33,7 @@ export function useReaderPreferences(editionSlug: string) {
     const [preferences, setPreferences] = useState<OebVariantOptions>(() =>
         savedReaderPreferences(editionSlug),
     );
+    const { resolvedAppearance } = useAppearance();
     const [typography, setTypography] =
         useState<TypographyPreferences>(savedTypography);
 
@@ -80,7 +82,7 @@ export function useReaderPreferences(editionSlug: string) {
 
     return {
         preferences,
-        typography,
+        typography: { ...typography, theme: resolvedAppearance },
         updatePreference,
         updateTypography,
     };

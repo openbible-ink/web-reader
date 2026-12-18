@@ -327,7 +327,7 @@ export default function Dashboard({
                             <div className="absolute inset-0 bg-gradient-to-r from-[var(--ob-soft)] via-[var(--ob-soft)]/35 to-transparent" />
                         </div>
 
-                        <div className="relative flex h-20 items-center justify-between gap-4">
+                        <div className="relative flex h-20 items-center justify-end gap-4">
                             <form
                                 action="/search"
                                 method="get"
@@ -356,7 +356,7 @@ export default function Dashboard({
                                         className="flex items-center gap-2 rounded-full px-3 py-2 transition hover:bg-[var(--ob-panel)] focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none dark:hover:bg-[var(--ob-panel)]/10"
                                         aria-label={`Open account menu for @${user.username}`}
                                     >
-                                        <span className="hidden max-w-28 truncate font-serif text-sm sm:block">
+                                        <span className="max-w-36 truncate font-serif text-sm">
                                             @{user.username}
                                         </span>
                                         <ChevronDown className="size-4" />
@@ -420,8 +420,8 @@ export default function Dashboard({
                     <main
                         className={`relative z-10 mx-auto max-w-[1450px] p-4 sm:p-6 lg:p-7 xl:p-8 ${user.profile_completed_at ? '-mt-2' : 'mt-0'}`}
                     >
-                        <div className="grid gap-4 xl:grid-cols-[1.38fr_1fr]">
-                            <div className="grid content-start gap-4">
+                        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]">
+                            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
                                 <Panel id="account" className="p-6 sm:p-7">
                                     <SectionHeading
                                         action={
@@ -472,12 +472,12 @@ export default function Dashboard({
                                             ) : null
                                         }
                                     >
-                                        Saved items
+                                        Your study library
                                     </SectionHeading>
                                     <div
                                         role="tablist"
                                         aria-label="Saved item type"
-                                        className="mt-4 flex gap-2 overflow-x-auto pb-1"
+                                        className="mt-4 flex flex-wrap gap-1.5 pb-1 sm:gap-2"
                                     >
                                         {savedTabs.map(
                                             ({ label, slug, icon: Icon }) => (
@@ -489,18 +489,27 @@ export default function Dashboard({
                                                         savedTab === slug
                                                     }
                                                     aria-controls="saved-items-panel"
+                                                    aria-label={`${label} (${savedItemCounts[slug]})`}
                                                     onClick={() =>
                                                         loadSavedItems(slug)
                                                     }
-                                                    className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none ${
+                                                    className={`flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2 py-2.5 font-serif text-sm transition sm:gap-2 sm:px-5 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none ${
                                                         savedTab === slug
                                                             ? 'bg-[#1d1e1a] text-[#fffaf1]'
                                                             : 'bg-[var(--ob-soft)] hover:bg-[#e6dccd]'
                                                     }`}
                                                 >
                                                     <Icon className="size-4 stroke-[1.6]" />
-                                                    {label} (
-                                                    {savedItemCounts[slug]})
+                                                    <span
+                                                        className={
+                                                            savedTab === slug
+                                                                ? undefined
+                                                                : 'hidden sm:inline'
+                                                        }
+                                                    >
+                                                        {label}
+                                                    </span>{' '}
+                                                    ({savedItemCounts[slug]})
                                                 </button>
                                             ),
                                         )}
@@ -785,7 +794,7 @@ export default function Dashboard({
                                 </Panel>
                             </div>
 
-                            <div className="grid content-start gap-4">
+                            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
                                 <Panel className="p-6">
                                     <SectionHeading
                                         action={
@@ -940,7 +949,7 @@ export default function Dashboard({
                                                 />
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-3 py-4 pr-3 sm:border-r sm:border-[var(--ob-border)]">
+                                        <div className="col-span-full flex items-center gap-3 py-4">
                                             <Settings2 className="size-6 stroke-[1.4]" />
                                             <div className="min-w-0 flex-1 font-serif">
                                                 <p className="text-sm">Theme</p>

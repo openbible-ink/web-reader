@@ -88,7 +88,7 @@ export default function Highlights({
             <Head title="Highlights" />
             <SavedItemsPageShell active="highlights">
                 <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
-                    <div className="flex items-start justify-between gap-5">
+                    <div className="flex flex-col items-start justify-between gap-5 sm:flex-row">
                         <div>
                             <h1 className="font-serif text-5xl font-black tracking-[-0.045em] sm:text-6xl">
                                 Highlights
@@ -158,13 +158,13 @@ export default function Highlights({
                     </nav>
 
                     {highlights.data.length ? (
-                        <div className="mt-9 overflow-hidden rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/80 shadow-[0_12px_35px_rgba(69,52,31,0.05)]">
+                        <div className="mt-9 grid gap-4 sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-[var(--ob-border)] sm:bg-[var(--ob-panel)]/80">
                             {highlights.data.map((highlight) => {
                                 const colour = colours[highlight.color];
                                 return (
                                     <article
                                         key={highlight.id}
-                                        className="border-b border-[var(--ob-border)] last:border-b-0"
+                                        className="overflow-hidden rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/80 sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent sm:last:border-b-0"
                                     >
                                         <div className="flex items-start gap-4 p-5 sm:p-6">
                                             <span

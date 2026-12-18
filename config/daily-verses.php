@@ -1,0 +1,30 @@
+<?php
+
+// World English Bible, public domain. Some entries are excerpts.
+return [
+    ['Psalm 23:1', 'The LORD is my shepherd; I shall lack nothing.'],
+    ['Psalm 27:1', 'The LORD is my light and my salvation.'],
+    ['Psalm 34:8', 'Oh taste and see that the LORD is good.'],
+    ['Psalm 46:1', 'God is our refuge and strength, a very present help in trouble.'],
+    ['Psalm 56:3', 'When I am afraid, I will put my trust in you.'],
+    ['Psalm 90:12', 'So teach us to count our days, that we may gain a heart of wisdom.'],
+    ['Psalm 100:5', 'For the LORD is good.'],
+    ['Psalm 119:105', 'Your word is a lamp to my feet, and a light for my path.'],
+    ['Psalm 121:2', 'My help comes from the LORD, who made heaven and earth.'],
+    ['Psalm 145:9', 'The LORD is good to all.'],
+    ['Proverbs 3:5', 'Trust in the LORD with all your heart, and don’t lean on your own understanding.'],
+    ['Isaiah 40:31', 'but those who wait for the LORD will renew their strength.'],
+    ['Isaiah 41:10', 'Don’t you be afraid, for I am with you.'],
+    ['Micah 6:8', 'He has shown you, O man, what is good.'],
+    ['Matthew 5:9', 'Blessed are the peacemakers, for they shall be called children of God.'],
+    ['Matthew 6:33', 'But seek first God’s Kingdom and his righteousness; and all these things will be given to you as well.'],
+    ['Matthew 11:28', 'Come to me, all you who labor and are heavily burdened, and I will give you rest.'],
+    ['John 8:12', 'I am the light of the world. He who follows me will not walk in the darkness, but will have the light of life.'],
+    ['John 14:27', 'Peace I leave with you. My peace I give to you; not as the world gives, I give to you. Don’t let your heart be troubled, neither let it be fearful.'],
+    ['John 15:12', 'This is my commandment, that you love one another, even as I have loved you.'],
+    ['Romans 12:12', 'rejoicing in hope, enduring in troubles, continuing steadfastly in prayer,'],
+    ['Romans 15:13', 'Now may the God of hope fill you with all joy and peace in believing, that you may abound in hope in the power of the Holy Spirit.'],
+    ['Philippians 4:4', 'Rejoice in the Lord always! Again I will say, “Rejoice!”'],
+    ['James 1:5', 'But if any of you lacks wisdom, let him ask of God, who gives to all liberally and without reproach, and it will be given to him.'],
+    ['1 John 4:19', 'We love him, because he first loved us.'],
+];

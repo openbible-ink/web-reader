@@ -596,11 +596,11 @@ export default function Notes({
             <Head title="Notes" />
             <SavedItemsPageShell active="notes">
                 <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
-                    <div className="flex items-start justify-between gap-5">
-                        <div>
-                            <h1 className="font-serif text-5xl font-black tracking-[-0.045em] sm:text-6xl">
-                                Notes
-                            </h1>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+                        <h1 className="font-serif text-5xl font-black tracking-[-0.045em] sm:text-6xl">
+                            Notes
+                        </h1>
+                        <div className="col-span-2 row-start-2">
                             <p className="mt-3 font-serif text-lg text-[var(--ob-muted-soft)]">
                                 Your reflections, questions, and study notes.
                             </p>
@@ -616,11 +616,11 @@ export default function Notes({
                                 )
                             </p>
                         </div>
-                        <div className="flex flex-col items-end gap-3">
+                        <div className="col-start-2 row-start-1">
                             <button
                                 type="button"
                                 onClick={() => setCreateOpen(true)}
-                                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-positive px-5 py-3 font-serif text-sm font-semibold text-positive-foreground shadow-[0_8px_22px_rgba(46,80,54,0.16)] hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
+                                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-positive px-3 py-3 whitespace-nowrap sm:px-5 font-serif text-sm font-semibold text-positive-foreground shadow-[0_8px_22px_rgba(46,80,54,0.16)] hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
                             >
                                 <Plus className="size-4" /> Create note
                             </button>

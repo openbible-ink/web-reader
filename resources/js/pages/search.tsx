@@ -138,7 +138,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
             aria-labelledby="distribution-heading"
         >
             <div className="border-b border-[var(--ob-border)] px-6 py-5 sm:px-8">
-                <div className="flex flex-wrap items-start justify-between gap-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-5">
                     <div className="max-w-xl min-w-0 flex-1">
                         <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-[#8a7968] uppercase dark:text-stone-400">
                             Search distribution
@@ -175,7 +175,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                     <div
                         role="tablist"
                         aria-label="Group distribution by"
-                        className="flex rounded-full bg-[var(--ob-soft)] p-1"
+                        className="order-first flex w-full rounded-full bg-[var(--ob-soft)] p-1 sm:order-none sm:w-auto"
                     >
                         {(['books', 'testaments'] as const).map((value) => (
                             <button
@@ -184,7 +184,7 @@ function DistributionChart({ distribution }: { distribution: Distribution }) {
                                 role="tab"
                                 aria-selected={groupBy === value}
                                 onClick={() => setGroupBy(value)}
-                                className={`cursor-pointer rounded-full px-4 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${groupBy === value ? 'bg-[var(--ob-panel)] font-semibold text-[var(--ob-ink)] shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
+                                className={`flex-1 cursor-pointer rounded-full px-4 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${groupBy === value ? 'bg-[var(--ob-panel)] font-semibold text-[var(--ob-ink)] shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
                             >
                                 {value === 'books' ? 'Book' : 'Testament'}
                             </button>
@@ -543,20 +543,30 @@ export default function Search({
             return;
         }
 
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                setResultsToolbarStuck(
-                    !entry.isIntersecting && entry.boundingClientRect.top < 0,
-                );
-            },
-            {
-                threshold: 0,
-                rootMargin: '-1px 0px 0px',
-            },
-        );
+        const toolbar = sentinel.nextElementSibling;
+        if (!toolbar) return;
 
-        observer.observe(sentinel);
-        return () => observer.disconnect();
+        let observer: IntersectionObserver;
+        const observe = () => {
+            observer?.disconnect();
+            const offset =
+                Number.parseFloat(window.getComputedStyle(toolbar).top) || 0;
+            observer = new IntersectionObserver(
+                ([entry]) => {
+                    setResultsToolbarStuck(
+                        entry.boundingClientRect.top < offset,
+                    );
+                },
+                { rootMargin: `-${offset + 1}px 0px 0px` },
+            );
+            observer.observe(sentinel);
+        };
+        observe();
+        window.addEventListener('resize', observe);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', observe);
+        };
     }, [searching, resultsAnimationKey, results]);
 
     const allFilterOptions: FilterOption[] = [
@@ -1128,7 +1138,7 @@ export default function Search({
 
                     <section
                         ref={resultsAnchorRef}
-                        className="mt-8 scroll-mt-4"
+                        className={`mt-8 scroll-mt-24 lg:scroll-mt-4 ${distribution && results ? 'pb-16 sm:pb-0' : ''}`}
                         aria-live="polite"
                     >
                         {searching && <SearchResultsSkeleton />}
@@ -1176,7 +1186,7 @@ export default function Search({
                                     className="h-px"
                                 />
                                 <div
-                                    className={`sticky top-0 z-30 -mx-4 isolate after:pointer-events-none after:absolute after:bottom-0 after:left-[2.5%] after:-z-10 after:h-2 after:w-[95%] after:transition-shadow ${resultsToolbarStuck ? 'after:shadow-[0_5px_10px_-2px_rgba(42,33,23,0.32),0_13px_24px_-8px_rgba(42,33,23,0.3)]' : 'after:shadow-none'}`}
+                                    className={`sticky top-20 z-30 -mx-4 isolate lg:top-0 after:pointer-events-none after:absolute after:bottom-0 after:left-[2.5%] after:-z-10 after:h-2 after:w-[95%] after:transition-shadow ${resultsToolbarStuck ? 'after:shadow-[0_5px_10px_-2px_rgba(42,33,23,0.32),0_13px_24px_-8px_rgba(42,33,23,0.3)]' : 'after:shadow-none'}`}
                                 >
                                     <div
                                         className={`relative z-10 flex flex-wrap items-center justify-between gap-4 border-b px-4 pt-2 pb-4 transition-[background-color,border-color,backdrop-filter] ${resultsToolbarStuck ? 'border-[#d7ccbd] bg-[var(--ob-page)]' : 'border-transparent bg-transparent'}`}
@@ -1209,7 +1219,7 @@ export default function Search({
                                                 </p>
                                             )}
                                         </div>
-                                        <div className="flex flex-wrap items-center justify-end">
+                                        <div className="flex w-full flex-wrap items-center justify-end gap-y-3 sm:w-auto">
                                             {selectedBook && (
                                                 <Link
                                                     href={`/search?q=${encodeURIComponent(queryWithoutBook)}&translation=${edition.slug}`}
@@ -1222,7 +1232,7 @@ export default function Search({
                                                 <div
                                                     role="group"
                                                     aria-label="Search result view"
-                                                    className="flex rounded-full border border-[#d3c8b9] bg-[var(--ob-soft)] p-1"
+                                                    className="fixed inset-x-0 bottom-0 z-50 flex w-full border-t border-[var(--ob-border)] bg-[var(--ob-panel)] px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:static sm:w-auto sm:rounded-full sm:border sm:border-[#d3c8b9] sm:bg-[var(--ob-soft)] sm:p-1"
                                                 >
                                                     <button
                                                         type="button"
@@ -1235,7 +1245,7 @@ export default function Search({
                                                                 'results',
                                                             )
                                                         }
-                                                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'results' ? 'bg-[var(--ob-panel)] font-semibold shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
+                                                        className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'results' ? 'bg-[var(--ob-panel)] font-semibold shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
                                                     >
                                                         <List className="size-4" />{' '}
                                                         Results
@@ -1251,7 +1261,7 @@ export default function Search({
                                                                 'distribution',
                                                             )
                                                         }
-                                                        className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'distribution' ? 'bg-[var(--ob-panel)] font-semibold shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
+                                                        className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-2 font-serif text-sm transition focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none ${resultsView === 'distribution' ? 'bg-[var(--ob-panel)] font-semibold shadow-sm' : 'text-[var(--ob-muted)] hover:text-[var(--ob-ink)]'}`}
                                                     >
                                                         <BarChart3 className="size-4" />{' '}
                                                         Distribution
@@ -1268,7 +1278,7 @@ export default function Search({
                                                         resultsView !==
                                                         'results'
                                                     }
-                                                    className={`overflow-hidden transition-[max-width,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${resultsView === 'results' ? 'ml-4 max-w-64 delay-0' : 'pointer-events-none ml-0 max-w-0 delay-150'}`}
+                                                    className={`overflow-hidden transition-[max-width,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${resultsView === 'results' ? 'w-full max-w-full delay-0 sm:ml-4 sm:w-auto sm:max-w-64' : 'pointer-events-none hidden sm:block sm:ml-0 sm:max-w-0 sm:delay-150'}`}
                                                 >
                                                     <nav
                                                         aria-label="Search results pagination"

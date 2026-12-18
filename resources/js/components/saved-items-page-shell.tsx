@@ -6,9 +6,15 @@ import {
     Menu,
     NotebookPen,
     Search,
-    X,
 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import {
+    Sheet,
+    SheetContent,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
 
 type SavedItemsSection =
     'dashboard' | 'read' | 'search' | 'notes' | 'highlights' | 'bookmarks';
@@ -120,41 +126,32 @@ export default function SavedItemsPageShell({
                 <SavedItemsNavigation active={active} />
             </aside>
 
-            {mobileNavOpen && (
-                <div className="fixed inset-0 z-50 lg:hidden">
-                    <button
-                        type="button"
-                        className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
-                        aria-label="Close navigation"
-                        onClick={() => setMobileNavOpen(false)}
-                    />
-                    <aside className="relative h-full w-[min(84vw,320px)] shadow-2xl">
-                        <button
-                            type="button"
-                            onClick={() => setMobileNavOpen(false)}
-                            className="absolute top-4 right-4 z-10 rounded-full p-2 hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none"
-                            aria-label="Close navigation"
-                        >
-                            <X className="size-5" />
-                        </button>
-                        <SavedItemsNavigation
-                            active={active}
-                            close={() => setMobileNavOpen(false)}
-                        />
-                    </aside>
-                </div>
-            )}
-
             <div className="lg:pl-(--ob-nav-width)">
-                <header className="flex h-20 items-center justify-between border-b border-[#ddd4c7] bg-[#faf7f0] px-5 dark:border-stone-700 dark:bg-[#22221e] sm:px-8 lg:hidden">
-                    <button
-                        type="button"
-                        onClick={() => setMobileNavOpen(true)}
-                        className="grid size-10 place-items-center rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/55 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none dark:border-stone-600 dark:bg-white/5"
-                        aria-label="Open navigation"
-                    >
-                        <Menu className="size-5" />
-                    </button>
+                <header className="sticky top-0 z-40 flex h-20 items-center justify-between border-b border-[#ddd4c7] bg-[#faf7f0] px-5 dark:border-stone-700 dark:bg-[#22221e] sm:px-8 lg:hidden">
+                    <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                        <SheetTrigger asChild>
+                            <button
+                                type="button"
+                                className="grid size-10 place-items-center rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/55 focus-visible:ring-2 focus-visible:ring-[#9a672d] focus-visible:outline-none dark:border-stone-600 dark:bg-white/5"
+                                aria-label="Open navigation"
+                            >
+                                <Menu className="size-5" />
+                            </button>
+                        </SheetTrigger>
+                        <SheetContent
+                            side="left"
+                            aria-describedby={undefined}
+                            className="w-[min(84vw,320px)] overflow-y-auto p-0 motion-reduce:animate-none lg:hidden"
+                        >
+                            <SheetTitle className="sr-only">
+                                Site navigation
+                            </SheetTitle>
+                            <SavedItemsNavigation
+                                active={active}
+                                close={() => setMobileNavOpen(false)}
+                            />
+                        </SheetContent>
+                    </Sheet>
                     <Link
                         href="/dashboard"
                         className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a95624]"

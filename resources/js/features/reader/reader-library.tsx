@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Bookmark, BookOpen, Highlighter, NotebookPen, X } from 'lucide-react';
+import { Bookmark, BookOpen, Highlighter, NotebookPen } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { ReaderProps } from './types';
 
@@ -29,10 +29,17 @@ function DashboardIcon({
     );
 }
 
-export function ReaderBrand({ dark = false }: { dark?: boolean }) {
+export function ReaderBrand({
+    dark = false,
+    onNavigate,
+}: {
+    dark?: boolean;
+    onNavigate?: () => void;
+}) {
     return (
         <Link
             href="/dashboard"
+            onClick={onNavigate}
             className={`flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a95624] ${dark ? 'text-stone-100' : 'text-stone-950'}`}
         >
             <img
@@ -54,12 +61,12 @@ export function ReaderLibrary({
     activeBookCode,
     books,
     dark = false,
-    close,
+    onNavigate,
 }: {
     activeBookCode: string;
     books: ReaderProps['libraryBooks'];
     dark?: boolean;
-    close?: () => void;
+    onNavigate?: () => void;
 }) {
     const booksViewportRef = useRef<HTMLDivElement>(null);
     const activeBookRef = useRef<HTMLAnchorElement>(null);
@@ -98,7 +105,7 @@ export function ReaderLibrary({
 
     const navItems = [
         { icon: DashboardIcon, label: 'Dashboard', href: '/dashboard' },
-        { icon: BookOpen, label: 'Read' },
+        { icon: BookOpen, label: 'Read', href: '/books' },
         { icon: NotebookPen, label: 'Notes', href: '/notes' },
         { icon: Highlighter, label: 'Highlights', href: '/highlights' },
         { icon: Bookmark, label: 'Bookmarks', href: '/bookmarks' },
@@ -106,24 +113,15 @@ export function ReaderLibrary({
 
     return (
         <div
-            className={`flex h-full flex-col ${dark ? 'bg-[#191a17] text-stone-100' : 'bg-[#faf8f3]'}`}
+            className={`flex h-full min-h-0 flex-col ${dark ? 'bg-[#191a17] text-stone-100' : 'bg-[#faf8f3]'}`}
         >
             <div className="flex items-center justify-between px-8 pt-7 pb-8">
-                <ReaderBrand dark={dark} />
-                {close && (
-                    <button
-                        type="button"
-                        onClick={close}
-                        aria-label="Close library"
-                    >
-                        <X className="size-5" />
-                    </button>
-                )}
+                <ReaderBrand dark={dark} onNavigate={onNavigate} />
             </div>
             <nav
                 className={`px-5 font-serif text-[0.98rem] ${dark ? 'text-stone-300' : 'text-stone-700'}`}
             >
-                {navItems.map(({ icon: Icon, label, ...item }) => {
+                {navItems.map(({ icon: Icon, label, href }) => {
                     const className = `mb-1 flex w-full cursor-pointer items-center gap-4 rounded-r-xl border-l-2 px-5 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a95624] ${label === 'Read' ? `border-[#b85f28] ${dark ? 'bg-white/8 text-[#e3a06f]' : 'bg-[#f2ece3] text-[#94491e]'}` : 'border-transparent'}`;
                     const content = (
                         <>
@@ -132,18 +130,16 @@ export function ReaderLibrary({
                         </>
                     );
 
-                    return 'href' in item ? (
+                    return (
                         <Link
                             key={label}
-                            href={item.href}
+                            href={href}
+                            aria-current={label === 'Read' ? 'true' : undefined}
+                            onClick={onNavigate}
                             className={className}
                         >
                             {content}
                         </Link>
-                    ) : (
-                        <button key={label} type="button" className={className}>
-                            {content}
-                        </button>
                     );
                 })}
             </nav>
@@ -181,7 +177,7 @@ export function ReaderLibrary({
                                                 : undefined
                                         }
                                         href={book.readerUrl}
-                                        onClick={close}
+                                        onClick={onNavigate}
                                         className={`block w-full rounded-lg px-1 text-left ${book.code === activeBookCode ? `font-semibold ${dark ? 'text-stone-100' : 'text-stone-950'}` : dark ? 'hover:text-stone-100' : 'hover:text-stone-950'}`}
                                     >
                                         {book.name}

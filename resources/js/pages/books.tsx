@@ -1,3 +1,4 @@
+import CustomSelect from '@/components/custom-select';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import { getBookGradient } from '@/lib/book-gradients';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
@@ -350,7 +351,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                 />
             </Head>
             <SavedItemsPageShell active="read">
-                <main className="min-h-[calc(100svh-5rem)] overflow-hidden bg-[var(--ob-page)] py-12 text-[var(--ob-ink)] lg:min-h-svh lg:py-14">
+                <main className="min-h-[calc(100svh-5rem)] overflow-hidden bg-[var(--ob-page)] py-6 sm:py-12 text-[var(--ob-ink)] lg:min-h-svh lg:py-14">
                     <header className="px-6 sm:px-10 lg:px-14">
                         <p className="text-xs font-semibold tracking-[0.28em] uppercase">
                             Library
@@ -364,7 +365,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                             new.
                         </p>
 
-                        <div className="mt-9 max-w-4xl">
+                        <div className="mt-5 max-w-4xl sm:mt-9">
                             <div className="relative max-w-xl">
                                 <Search
                                     aria-hidden="true"
@@ -388,9 +389,24 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                                 />
                             </div>
 
+                            <CustomSelect
+                                className="mt-3 max-w-xl sm:hidden"
+                                label="Filter books by category"
+                                value={selectedCategory ?? ''}
+                                onChange={(value) =>
+                                    setSelectedCategory(value || null)
+                                }
+                                options={[
+                                    { value: '', label: 'All categories' },
+                                    ...categories.map((category) => ({
+                                        value: category,
+                                        label: category,
+                                    })),
+                                ]}
+                            />
                             <div
                                 aria-label="Filter books by category"
-                                className="mt-4 flex flex-wrap gap-2"
+                                className="mt-4 hidden flex-wrap gap-2 sm:flex"
                             >
                                 <button
                                     type="button"
@@ -431,7 +447,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                         </div>
                     </header>
 
-                    <div className="mt-12 grid min-w-0 gap-16 sm:mt-14 sm:gap-20">
+                    <div className="mt-7 grid min-w-0 gap-10 sm:mt-14 sm:gap-20">
                         <BookShelf
                             books={oldTestament}
                             label="Old Testament"

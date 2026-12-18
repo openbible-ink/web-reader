@@ -11,6 +11,7 @@ import {
     List,
     Link as LinkIcon,
     Maximize2,
+    Menu,
     Minimize2,
     MoreHorizontal,
     NotebookPen,
@@ -39,6 +40,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { getBookGradient } from '@/lib/book-gradients';
+import { BOOK_ABBREVIATIONS } from '@/lib/book-abbreviations';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
 import { serialiseStructuredData } from '@/lib/seo';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
@@ -47,6 +49,12 @@ import { toast } from 'sonner';
 import NoteEditor from '@/components/note-editor';
 import NoteTagsInput from '@/components/note-tags-input';
 import CustomSelect from '@/components/custom-select';
+import {
+    Sheet,
+    SheetContent,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
 import { useReaderScripture } from '@/features/reader/use-reader-scripture';
 import { useReaderPreferences } from '@/features/reader/use-reader-preferences';
 import { ReaderLibrary } from '@/features/reader/reader-library';
@@ -296,7 +304,7 @@ function renderInline(
     onStrongWordClick?: (
         strong: string,
         surface: string,
-        trigger: HTMLButtonElement,
+        trigger: HTMLElement,
     ) => void,
 ): ReactNode {
     switch (node.type) {
@@ -327,21 +335,36 @@ function renderInline(
                 if (strong) {
                     const surface = inlinePlainText(node.children);
                     return (
-                        <button
-                            type="button"
+                        <span
+                            role="button"
+                            tabIndex={0}
                             data-strong-word-trigger
                             aria-label={`Study ${surface}, Strong’s ${strong.toUpperCase()}`}
-                            onClick={(event) =>
+                            onClick={(event) => {
+                                if (
+                                    window.getSelection()?.isCollapsed === false
+                                )
+                                    return;
                                 onStrongWordClick(
                                     strong.toUpperCase(),
                                     surface,
                                     event.currentTarget,
-                                )
-                            }
-                            className="cursor-help rounded-t-sm border-b border-dotted border-[var(--reader-accent)]/70 text-inherit transition-colors hover:bg-[var(--reader-accent)]/10 focus-visible:bg-[var(--reader-accent)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)]"
+                                );
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key !== 'Enter' && event.key !== ' ')
+                                    return;
+                                event.preventDefault();
+                                onStrongWordClick(
+                                    strong.toUpperCase(),
+                                    surface,
+                                    event.currentTarget,
+                                );
+                            }}
+                            className="cursor-help select-text rounded-t-sm border-b border-dotted border-[var(--reader-accent)]/70 text-inherit transition-colors hover:bg-[var(--reader-accent)]/10 focus-visible:bg-[var(--reader-accent)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)]"
                         >
                             {content}
-                        </button>
+                        </span>
                     );
                 }
             }
@@ -381,7 +404,7 @@ function renderInlineSequence(
     onStrongWordClick?: (
         strong: string,
         surface: string,
-        trigger: HTMLButtonElement,
+        trigger: HTMLElement,
     ) => void,
 ): ReactNode {
     return nodes.map((node, index) => {
@@ -408,7 +431,7 @@ function renderVerseContent(
     onStrongWordClick?: (
         strong: string,
         surface: string,
-        trigger: HTMLButtonElement,
+        trigger: HTMLElement,
     ) => void,
 ): ReactNode {
     const notes = inlineNotes(nodes);
@@ -462,7 +485,7 @@ function renderStyledSegments(
     onStrongWordClick?: (
         strong: string,
         surface: string,
-        trigger: HTMLButtonElement,
+        trigger: HTMLElement,
     ) => void,
 ): ReactNode {
     const meaningfulSegments = segments.filter(
@@ -493,7 +516,7 @@ function renderStyledVerseContent(
     onStrongWordClick?: (
         strong: string,
         surface: string,
-        trigger: HTMLButtonElement,
+        trigger: HTMLElement,
     ) => void,
 ): ReactNode {
     return renderStyledSegments(
@@ -644,6 +667,7 @@ export default function Reader({
     const { document: comparisonDocument, loadError: comparisonLoadError } =
         useReaderScripture(comparisonScripture);
     const [editionPreferencesOpen, setEditionPreferencesOpen] = useState(false);
+    const [readerNavOpen, setReaderNavOpen] = useState(false);
     const [readerToolsOpen, setReaderToolsOpen] = useState(false);
     const [translationOpen, setTranslationOpen] = useState(false);
     const [comparisonOpen, setComparisonOpen] = useState(false);
@@ -716,6 +740,7 @@ export default function Reader({
     const heroTextRef = useRef<HTMLDivElement>(null);
     const resolvedVerseTargetRef = useRef<string | null>(null);
     const readerMainRef = useRef<HTMLElement>(null);
+    const readerToolbarRef = useRef<HTMLElement>(null);
     const comparisonWasActiveRef = useRef(false);
     const comparisonScrollWasLinkedRef = useRef(true);
     const comparisonScrollOffsetRef = useRef(0);
@@ -738,15 +763,20 @@ export default function Reader({
                       window.scrollY
                     : undefined;
                 if (readerTop === undefined) return;
-                const rootFontSize = Number.parseFloat(
-                    window.getComputedStyle(window.document.documentElement)
-                        .fontSize,
-                );
-                const globalToolbarHeight = rootFontSize * 3.75;
+                const globalToolbarHeight =
+                    readerToolbarRef.current?.offsetHeight ?? 0;
+                const passageOffset =
+                    comparison?.mode === 'passage'
+                        ? Number.parseFloat(
+                              window.getComputedStyle(
+                                  window.document.documentElement,
+                              ).fontSize,
+                          ) * 2
+                        : 0;
                 window.scrollTo({
                     top: Math.max(
                         0,
-                        readerTop - globalToolbarHeight + rootFontSize * 2,
+                        readerTop - globalToolbarHeight + passageOffset,
                     ),
                     behavior: 'smooth',
                 });
@@ -761,7 +791,7 @@ export default function Reader({
             window.cancelAnimationFrame(frame);
             window.clearTimeout(alignmentTimer);
         };
-    }, [comparisonIsActive]);
+    }, [comparisonIsActive, comparison?.mode]);
     useLayoutEffect(() => {
         if (
             !comparisonIsActive ||
@@ -999,7 +1029,7 @@ export default function Reader({
     );
 
     const openWordStudy = useCallback(
-        (strong: string, surface: string, trigger: HTMLButtonElement) => {
+        (strong: string, surface: string, trigger: HTMLElement) => {
             if (wordStudyPreview?.strong === strong) {
                 closeWordStudy();
                 return;
@@ -1175,10 +1205,13 @@ export default function Reader({
         };
 
         window.document.addEventListener('mouseup', updateSelection);
-        window.document.addEventListener('touchend', updateSelection);
+        window.document.addEventListener('selectionchange', updateSelection);
         return () => {
             window.document.removeEventListener('mouseup', updateSelection);
-            window.document.removeEventListener('touchend', updateSelection);
+            window.document.removeEventListener(
+                'selectionchange',
+                updateSelection,
+            );
         };
     }, []);
 
@@ -1560,67 +1593,70 @@ export default function Reader({
         if (noteOpen) setSelectionNotePreview(undefined);
     }, [noteOpen]);
     const chapterIndex = chapters.indexOf(chapter);
-    useEffect(() => {
+    useLayoutEffect(() => {
         const navigationPosition = window.sessionStorage.getItem(
             chapterNavigationPositionKey,
         );
         if (navigationPosition !== 'reader' && navigationPosition !== 'page')
             return;
 
+        // Dock the new chapter before paint so the banner never flashes.
         window.sessionStorage.removeItem(chapterNavigationPositionKey);
-        const alignmentTimer = window.setTimeout(() => {
-            const destinationTop =
-                navigationPosition === 'reader'
-                    ? readerMainRef.current?.offsetTop
-                    : 0;
-            if (destinationTop === undefined) return;
-            window.scrollTo({ top: destinationTop, behavior: 'auto' });
+        const reader = readerMainRef.current;
+        if (navigationPosition === 'reader' && !reader) return;
+        const destinationTop =
+            navigationPosition === 'reader' && reader
+                ? Math.max(
+                      0,
+                      reader.getBoundingClientRect().top +
+                          window.scrollY -
+                          (readerToolbarRef.current?.offsetHeight ?? 0),
+                  )
+                : 0;
+        window.scrollTo({ top: destinationTop, behavior: 'instant' });
 
-            if (
+        if (
+            window.document.documentElement.dataset
+                .chapterTransitionFallback === 'true'
+        ) {
+            const direction =
                 window.document.documentElement.dataset
-                    .chapterTransitionFallback === 'true'
-            ) {
-                const direction =
-                    window.document.documentElement.dataset
-                        .chapterTransitionDirection === 'backward'
-                        ? 'backward'
-                        : 'forward';
-                delete window.document.documentElement.dataset
-                    .chapterTransitionFallback;
+                    .chapterTransitionDirection === 'backward'
+                    ? 'backward'
+                    : 'forward';
+            delete window.document.documentElement.dataset
+                .chapterTransitionFallback;
 
-                const entranceTargets = [readerArticleRef.current].filter(
-                    (target): target is HTMLElement => target !== null,
-                );
-                const entrances = entranceTargets.map((target) =>
-                    target.animate(
-                        [
-                            {
-                                opacity: 0,
-                                transform: `translateX(${direction === 'forward' ? '3rem' : '-3rem'})`,
-                            },
-                            { opacity: 1, transform: 'translateX(0)' },
-                        ],
+            const entranceTargets = [readerArticleRef.current].filter(
+                (target): target is HTMLElement => target !== null,
+            );
+            const entrances = entranceTargets.map((target) =>
+                target.animate(
+                    [
                         {
-                            duration: 240,
-                            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-                            fill: 'both',
+                            opacity: 0,
+                            transform: `translateX(${direction === 'forward' ? '3rem' : '-3rem'})`,
                         },
-                    ),
-                );
-                void Promise.allSettled(
-                    entrances.map((entrance) => entrance.finished),
-                ).finally(() => {
-                    entrances.forEach((entrance) => entrance.cancel());
-                    delete window.document.documentElement.dataset
-                        .chapterTransitionDirection;
-                    delete window.document.documentElement.dataset
-                        .chapterTransitionPosition;
-                    releaseChapterNavigation();
-                });
-            }
-        }, 50);
-
-        return () => window.clearTimeout(alignmentTimer);
+                        { opacity: 1, transform: 'translateX(0)' },
+                    ],
+                    {
+                        duration: 240,
+                        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                        fill: 'both',
+                    },
+                ),
+            );
+            void Promise.allSettled(
+                entrances.map((entrance) => entrance.finished),
+            ).finally(() => {
+                entrances.forEach((entrance) => entrance.cancel());
+                delete window.document.documentElement.dataset
+                    .chapterTransitionDirection;
+                delete window.document.documentElement.dataset
+                    .chapterTransitionPosition;
+                releaseChapterNavigation();
+            });
+        }
     }, [book.code, chapter]);
     useEffect(() => {
         setTargetSectionKey(focusedSectionKey ?? null);
@@ -1977,7 +2013,8 @@ export default function Reader({
         }
         const nextPath = `${nextUrl.pathname}${nextUrl.search}`;
         const keepReaderDocked =
-            (readerMainRef.current?.getBoundingClientRect().top ?? 2) <= 1;
+            (readerMainRef.current?.getBoundingClientRect().top ?? Infinity) <=
+            (readerToolbarRef.current?.offsetHeight ?? 0) + 1;
         const direction =
             Number(nextChapter) < Number(chapter) ? 'backward' : 'forward';
         const navigationPosition = keepReaderDocked ? 'reader' : 'page';
@@ -2006,12 +2043,22 @@ export default function Reader({
                     { duration: 170, easing: 'ease-in', fill: 'both' },
                 ),
             );
+            const cancelTransition = () => {
+                exits.forEach((exit) => exit.cancel());
+                window.sessionStorage.removeItem(chapterNavigationPositionKey);
+                const { dataset } = window.document.documentElement;
+                delete dataset.chapterTransitionFallback;
+                delete dataset.chapterTransitionDirection;
+                delete dataset.chapterTransitionPosition;
+                releaseChapterNavigation(navigationToken);
+            };
             const navigate = () => {
                 window.document.documentElement.dataset.chapterTransitionFallback =
                     'true';
                 router.visit(nextPath, {
-                    preserveScroll: true,
-                    onError: () => releaseChapterNavigation(navigationToken),
+                    preserveScroll: keepReaderDocked,
+                    onError: cancelTransition,
+                    onCancel: cancelTransition,
                 });
             };
 
@@ -2035,7 +2082,9 @@ export default function Reader({
         }
 
         router.visit(nextPath, {
-            preserveScroll: false,
+            preserveScroll: keepReaderDocked,
+            onCancel: () =>
+                window.sessionStorage.removeItem(chapterNavigationPositionKey),
             onFinish: () => releaseChapterNavigation(navigationToken),
         });
     };
@@ -2595,15 +2644,11 @@ export default function Reader({
     const readerSurface =
         typography.theme === 'dark'
             ? 'bg-[#211f1b] text-[#eee8dd]'
-            : typography.theme === 'sepia'
-              ? 'bg-[#f3e8d3] text-[#332b22]'
-              : 'bg-[#fffdf9] text-[#25221e]';
+            : 'bg-[#fffdf9] text-[#25221e]';
     const readerHeaderSurface =
         typography.theme === 'dark'
             ? 'border-stone-700 bg-[#211f1b]/95'
-            : typography.theme === 'sepia'
-              ? 'border-[#d8c8aa] bg-[#f3e8d3]/95'
-              : 'border-stone-200 bg-[#fffdf9]/95';
+            : 'border-stone-200 bg-[#fffdf9]/95';
     const readerControl = `cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] ${typography.theme === 'dark' ? 'hover:bg-white/12' : 'hover:bg-black/6'}`;
     const readerBorderedControl = `${readerControl} ${typography.theme === 'dark' ? 'border-stone-600' : 'border-stone-300'}`;
     const readerPanelControl = `${readerControl} border transition-[background-color,border-color]`;
@@ -2611,30 +2656,20 @@ export default function Reader({
         open
             ? typography.theme === 'dark'
                 ? 'border-stone-500 bg-white/8'
-                : typography.theme === 'sepia'
-                  ? 'border-[#c8b18e] bg-black/[0.035]'
-                  : 'border-stone-300 bg-black/[0.035]'
+                : 'border-stone-300 bg-black/[0.035]'
             : 'border-transparent';
     const readerMutedText =
         typography.theme === 'dark' ? 'text-stone-400' : 'text-stone-500';
     const readerDivider =
-        typography.theme === 'dark'
-            ? 'border-stone-700'
-            : typography.theme === 'sepia'
-              ? 'border-[#d8c8aa]'
-              : 'border-stone-200';
+        typography.theme === 'dark' ? 'border-stone-700' : 'border-stone-200';
     const readerDividerBackground =
         typography.theme === 'dark'
             ? 'before:bg-stone-700'
-            : typography.theme === 'sepia'
-              ? 'before:bg-[#d8c8aa]'
-              : 'before:bg-stone-200';
+            : 'before:bg-stone-200';
     const readerSectionDivider =
         typography.theme === 'dark'
             ? 'before:border-stone-700'
-            : typography.theme === 'sepia'
-              ? 'before:border-[#d8c8aa]'
-              : 'before:border-stone-200';
+            : 'before:border-stone-200';
     const highlightLabel = (colour: HighlightColor): string =>
         highlightLabels[colour]?.trim() ||
         highlightColors.find(({ value }) => value === colour)?.label ||
@@ -2642,9 +2677,7 @@ export default function Reader({
     const outlineSurface =
         typography.theme === 'dark'
             ? 'border-stone-700 bg-[#292621] text-[#f3ede3]'
-            : typography.theme === 'sepia'
-              ? 'border-[#d1bea0] bg-[#fbf2e2] text-[#332b22]'
-              : 'border-stone-200 bg-[#fffdf9] text-stone-950';
+            : 'border-stone-200 bg-[#fffdf9] text-stone-950';
     const outlineItemHover =
         typography.theme === 'dark' ? 'hover:bg-white/8' : 'hover:bg-black/5';
     const topbarSurface =
@@ -2659,6 +2692,8 @@ export default function Reader({
         typography.theme === 'dark'
             ? 'border-stone-600 bg-white/10 text-stone-100'
             : 'border-[#c9b69e] bg-[#eee4d6] text-stone-950';
+    const studyActionClass = `fixed z-40 rounded-full max-sm:bottom-[max(1rem,env(safe-area-inset-bottom))] max-sm:border max-sm:shadow-lg sm:top-2.5 sm:border-transparent ${topbarSurface}`;
+    const studyPanelClass = `fixed z-50 overflow-y-auto overscroll-contain rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] max-sm:right-4 max-sm:bottom-[calc(max(1rem,env(safe-area-inset-bottom))+3.5rem)] max-sm:max-h-[calc(100dvh-max(1rem,env(safe-area-inset-bottom))-4.5rem)] max-sm:w-[calc(100%-2rem)] sm:absolute sm:top-12 sm:left-0 sm:max-h-[calc(100dvh-5rem)] ${outlineSurface}`;
     const topbarCountBorder =
         typography.theme === 'dark' ? 'border-[#191a17]' : 'border-[#f7f3eb]';
     const articleFontSize = {
@@ -2917,7 +2952,7 @@ export default function Reader({
                 {comparisonSwapStyles && <style>{comparisonSwapStyles}</style>}
             </Head>
             <div
-                className={`min-h-screen lg:pl-(--ob-nav-width) ${typography.theme === 'dark' ? 'bg-[#141512] text-stone-100' : 'bg-[#eee9df] text-[#25221e]'}`}
+                className={`min-h-screen [overflow-anchor:none] lg:pl-(--ob-nav-width) ${typography.theme === 'dark' ? 'bg-[#141512] text-stone-100' : 'bg-[#eee9df] text-[#25221e]'}`}
             >
                 <aside
                     className={`fixed inset-y-0 left-0 z-40 hidden w-(--ob-nav-width) border-r lg:block ${typography.theme === 'dark' ? 'border-white/12' : 'border-stone-200'}`}
@@ -2930,10 +2965,11 @@ export default function Reader({
                 </aside>
 
                 <header
-                    className={`fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-(--ob-nav-width) lg:px-12 ${typography.theme === 'dark' ? 'border-white/12 bg-[#191a17]' : 'border-stone-200/70 bg-[#f7f3eb]'}`}
+                    ref={readerToolbarRef}
+                    className={`fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b px-2 sm:px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-(--ob-nav-width) lg:px-12 ${typography.theme === 'dark' ? 'border-white/12 bg-[#191a17]' : 'border-stone-200/70 bg-[#f7f3eb]'}`}
                 >
                     <div
-                        className={`flex items-center gap-5 ${typography.theme === 'dark' ? 'text-stone-100' : 'text-stone-950'}`}
+                        className={`flex items-center gap-2.5 sm:gap-5 ${typography.theme === 'dark' ? 'text-stone-100' : 'text-stone-950'}`}
                     >
                         <Link
                             href="/search"
@@ -2942,32 +2978,39 @@ export default function Reader({
                         >
                             <Search className="size-5" />
                         </Link>
-                        <div ref={editionPreferencesRef} className="relative">
-                            <button
-                                type="button"
-                                aria-label="Edition preferences"
-                                aria-expanded={editionPreferencesOpen}
-                                onClick={() => {
-                                    setEditionPreferencesOpen((open) => !open);
-                                    setTypographyOpen(false);
-                                    setOutlineOpen(false);
-                                    setHighlightOpen(false);
-                                }}
-                                className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-950"
+                        {edition.variantProfile === 'oeb' && (
+                            <div
+                                ref={editionPreferencesRef}
+                                className="relative"
                             >
-                                <MoreHorizontal className="size-5" />
-                            </button>
-                            {editionPreferencesOpen && (
-                                <section className="absolute top-10 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-[#fffdf9] p-5 text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.2)]">
-                                    <div className="mb-5">
-                                        <p className="font-serif text-xl font-semibold">
-                                            {edition.abbreviation} preferences
-                                        </p>
-                                        <p className="mt-1 text-xs text-stone-500">
-                                            Options supplied by {edition.name}
-                                        </p>
-                                    </div>
-                                    {edition.variantProfile === 'oeb' ? (
+                                <button
+                                    type="button"
+                                    aria-label="Edition preferences"
+                                    aria-expanded={editionPreferencesOpen}
+                                    onClick={() => {
+                                        setEditionPreferencesOpen(
+                                            (open) => !open,
+                                        );
+                                        setTypographyOpen(false);
+                                        setOutlineOpen(false);
+                                        setHighlightOpen(false);
+                                    }}
+                                    className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-950"
+                                >
+                                    <MoreHorizontal className="size-5" />
+                                </button>
+                                {editionPreferencesOpen && (
+                                    <section className="absolute top-10 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-[#fffdf9] p-5 text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.2)]">
+                                        <div className="mb-5">
+                                            <p className="font-serif text-xl font-semibold">
+                                                {edition.abbreviation}{' '}
+                                                preferences
+                                            </p>
+                                            <p className="mt-1 text-xs text-stone-500">
+                                                Options supplied by{' '}
+                                                {edition.name}
+                                            </p>
+                                        </div>
                                         <div className="grid gap-4">
                                             <PreferenceSelect
                                                 label="Spelling"
@@ -3086,20 +3129,44 @@ export default function Reader({
                                                 }
                                             />
                                         </div>
-                                    ) : (
-                                        <p className="text-sm text-stone-500">
-                                            This edition has no additional text
-                                            preferences.
-                                        </p>
-                                    )}
-                                </section>
-                            )}
-                        </div>
+                                    </section>
+                                )}
+                            </div>
+                        )}
+                        <Sheet
+                            open={readerNavOpen}
+                            onOpenChange={setReaderNavOpen}
+                        >
+                            <SheetTrigger asChild>
+                                <button
+                                    type="button"
+                                    aria-label="Open navigation"
+                                    className={`grid size-7 shrink-0 place-items-center rounded-full sm:size-10 lg:hidden ${readerControl}`}
+                                >
+                                    <Menu className="size-5" />
+                                </button>
+                            </SheetTrigger>
+                            <SheetContent
+                                side="left"
+                                aria-describedby={undefined}
+                                className="w-[min(84vw,320px)] p-0 motion-reduce:animate-none lg:hidden"
+                            >
+                                <SheetTitle className="sr-only">
+                                    Reader navigation
+                                </SheetTitle>
+                                <ReaderLibrary
+                                    activeBookCode={book.code}
+                                    books={libraryBooks}
+                                    dark={typography.theme === 'dark'}
+                                    onNavigate={() => setReaderNavOpen(false)}
+                                />
+                            </SheetContent>
+                        </Sheet>
                     </div>
                 </header>
 
                 <section
-                    className="relative h-[30rem] overflow-hidden lg:h-[25.5rem]"
+                    className="relative h-[max(14rem,36svh)] overflow-hidden sm:h-[30rem] lg:h-[25.5rem]"
                     style={
                         bookReadingTransition
                             ? { viewTransitionName: 'book-card' }
@@ -3141,7 +3208,7 @@ export default function Reader({
                     <div
                         ref={heroTextRef}
                         data-reader-hero-text
-                        className="absolute inset-x-0 bottom-14 z-10 px-7 will-change-transform sm:px-12 lg:bottom-12 lg:px-[3.4rem]"
+                        className="absolute inset-x-0 bottom-9 z-10 px-7 will-change-transform sm:bottom-14 sm:px-12 lg:bottom-12 lg:px-[3.4rem]"
                     >
                         <p
                             className="inline-flex rounded-full bg-black/60 px-3 py-1.5 text-[0.67rem] font-semibold tracking-[0.24em] text-[#fff4e7] uppercase shadow-sm backdrop-blur-[2px]"
@@ -3154,7 +3221,7 @@ export default function Reader({
                             {bookMetadata.category}
                         </p>
                         <h1
-                            className="mt-3 font-serif text-[4.4rem] leading-none font-black tracking-[-0.04em] lg:text-[4.8rem]"
+                            className="mt-3 font-serif text-[clamp(2rem,9.5vw,4.4rem)] [overflow-wrap:anywhere] leading-none font-black tracking-[-0.04em] lg:text-[4.8rem]"
                             style={
                                 bookReadingTransition
                                     ? { viewTransitionName: 'book-title' }
@@ -3194,12 +3261,12 @@ export default function Reader({
                     }
                 >
                     <div
-                        className={`mx-auto px-7 sm:px-12 lg:px-14 ${comparison ? 'min-h-screen max-w-[86rem] pb-0' : 'max-w-[52rem] pb-24'}`}
+                        className={`mx-auto px-3 sm:px-7 lg:px-14 ${comparison ? 'min-h-screen max-w-[86rem] pb-0' : 'max-w-[52rem] pb-24'}`}
                     >
                         <div
-                            className={`sticky top-[3.75rem] z-20 -mx-2 flex h-[5.4rem] items-center justify-between border-b px-2 backdrop-blur-[2px] ${readerHeaderSurface}`}
+                            className={`sticky top-[3.75rem] z-20 -mx-2 flex h-[5.4rem] items-center justify-between gap-1 rounded-t-[2rem] border-b px-2 backdrop-blur-[2px] lg:rounded-t-[1.8rem] ${readerHeaderSurface}`}
                         >
-                            <div className="flex items-center gap-3">
+                            <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
                                 <a
                                     href={
                                         backUrl ??
@@ -3230,11 +3297,12 @@ export default function Reader({
                                               ? 'Back to search results'
                                               : 'Back to books'
                                     }
-                                    className={`grid size-9 place-items-center rounded-full ${readerControl}`}
+                                    className={`grid size-9 shrink-0 place-items-center rounded-full ${readerControl}`}
                                 >
                                     <ArrowLeft className="size-5" />
                                 </a>
                                 <div
+                                    className="min-w-0"
                                     title={
                                         comparison
                                             ? 'Close comparison to change chapter'
@@ -3250,18 +3318,19 @@ export default function Reader({
                                             value: number,
                                             label: number,
                                             triggerLabel: `${book.name} ${number}`,
+                                            shortTriggerLabel: `${BOOK_ABBREVIATIONS[book.code] ?? book.name} ${number}`,
                                         }))}
                                         theme={typography.theme}
                                         variant="inline"
                                         layout="chapter-grid"
                                         className="font-serif text-lg font-semibold"
-                                        triggerClassName="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] focus-visible:ring-0"
+                                        triggerClassName="max-sm:gap-1 max-sm:px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] focus-visible:ring-0"
                                     />
                                 </div>
                                 {typeof window !== 'undefined' &&
                                     createPortal(
                                         <div
-                                            className={`fixed top-2.5 left-4 z-40 flex h-10 items-center rounded-full border p-1 lg:left-[16.5rem] ${topbarSurface}`}
+                                            className={`fixed top-2.5 left-2 z-40 flex h-10 items-center rounded-full border p-1 sm:left-4 lg:left-[16.5rem] ${topbarSurface}`}
                                         >
                                             <div
                                                 ref={translationRef}
@@ -3401,7 +3470,7 @@ export default function Reader({
                                     createPortal(
                                         <div
                                             ref={comparisonRef}
-                                            className="fixed top-2.5 left-[6.75rem] z-40 lg:left-[22.75rem]"
+                                            className="fixed top-2.5 left-[6rem] z-40 sm:left-[6.75rem] lg:left-[22.75rem]"
                                         >
                                             <button
                                                 type="button"
@@ -3427,7 +3496,7 @@ export default function Reader({
                                                 <section
                                                     role="dialog"
                                                     aria-labelledby="comparison-title"
-                                                    className={`absolute top-12 left-0 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                                    className={`fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-12 sm:left-0 sm:w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
                                                 >
                                                     <div
                                                         className={`flex items-start justify-between gap-3 border-b px-5 py-4 ${readerDivider}`}
@@ -3665,7 +3734,10 @@ export default function Reader({
                                 >
                                     <ArrowRight className="size-4" />
                                 </button>
-                                <div ref={typographyRef} className="relative">
+                                <div
+                                    ref={typographyRef}
+                                    className="sm:relative"
+                                >
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -3683,7 +3755,7 @@ export default function Reader({
                                         </span>
                                     </button>
                                     {typographyOpen && (
-                                        <section className="absolute top-12 right-0 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-[#fffdf9] p-5 font-sans text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.2)]">
+                                        <section className="absolute top-full right-0 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-[#fffdf9] p-5 font-sans text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.2)] sm:top-12">
                                             <p className="sr-only">
                                                 Reading appearance
                                             </p>
@@ -3738,35 +3810,11 @@ export default function Reader({
                                                         )
                                                     }
                                                 />
-                                                <TypographyChoice
-                                                    label="Reading mode"
-                                                    value={typography.theme}
-                                                    options={[
-                                                        {
-                                                            value: 'light',
-                                                            label: 'Light',
-                                                        },
-                                                        {
-                                                            value: 'sepia',
-                                                            label: 'Sepia',
-                                                        },
-                                                        {
-                                                            value: 'dark',
-                                                            label: 'Dark',
-                                                        },
-                                                    ]}
-                                                    onChange={(value) =>
-                                                        updateTypography(
-                                                            'theme',
-                                                            value,
-                                                        )
-                                                    }
-                                                />
                                             </div>
                                         </section>
                                     )}
                                 </div>
-                                <div ref={outlineRef} className="relative">
+                                <div ref={outlineRef} className="sm:relative">
                                     <button
                                         type="button"
                                         aria-label="Chapter outline"
@@ -3777,14 +3825,14 @@ export default function Reader({
                                             setEditionPreferencesOpen(false);
                                             setHighlightOpen(false);
                                         }}
-                                        className={`hidden size-11 place-items-center rounded-full sm:grid ${readerPanelControl} ${readerPanelControlState(outlineOpen)}`}
+                                        className={`grid size-9 place-items-center rounded-full sm:size-11 ${readerPanelControl} ${readerPanelControlState(outlineOpen)}`}
                                     >
                                         <List className="size-5" />
                                     </button>
                                     {outlineOpen && (
                                         <section
                                             aria-labelledby="chapter-outline-title"
-                                            className={`absolute top-12 right-0 z-50 w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                            className={`absolute top-full right-0 z-50 w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] sm:top-12 ${outlineSurface}`}
                                         >
                                             <div
                                                 className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
@@ -3880,7 +3928,7 @@ export default function Reader({
                                     createPortal(
                                         <div
                                             ref={highlightRef}
-                                            className={`fixed top-2.5 left-[9.375rem] z-40 flex h-10 items-center rounded-full lg:left-[25.375rem] ${typography.theme === 'dark' ? 'bg-[#191a17]' : 'bg-[#f7f3eb]'}`}
+                                            className={`${studyActionClass} max-sm:right-[4.5rem] sm:left-[9.375rem] lg:left-[25.375rem]`}
                                         >
                                             <button
                                                 type="button"
@@ -3895,7 +3943,7 @@ export default function Reader({
                                                         event.preventDefault();
                                                 }}
                                                 onClick={openHighlights}
-                                                className={`relative grid size-10 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)] ${topbarControl}`}
+                                                className={`relative grid size-[2.875rem] cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a95624] sm:size-10 ${topbarControl}`}
                                             >
                                                 {highlights.length ? (
                                                     <FilledHighlighter className="size-5" />
@@ -3914,7 +3962,7 @@ export default function Reader({
                                             {highlightOpen && (
                                                 <section
                                                     aria-labelledby="highlights-panel-title"
-                                                    className={`absolute top-12 left-0 z-50 w-[min(25rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                                    className={`${studyPanelClass} sm:w-[25rem]`}
                                                 >
                                                     <div
                                                         className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
@@ -4125,7 +4173,7 @@ export default function Reader({
                                     createPortal(
                                         <div
                                             ref={bookmarkRef}
-                                            className={`fixed top-2.5 left-[12rem] z-40 flex h-10 items-center rounded-full lg:left-[28rem] ${typography.theme === 'dark' ? 'bg-[#191a17]' : 'bg-[#f7f3eb]'}`}
+                                            className={`${studyActionClass} max-sm:right-4 sm:left-[12rem] lg:left-[28rem]`}
                                         >
                                             <button
                                                 type="button"
@@ -4136,7 +4184,7 @@ export default function Reader({
                                                 }
                                                 aria-expanded={bookmarkOpen}
                                                 onClick={openBookmarks}
-                                                className={`relative grid size-10 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--reader-accent)] ${topbarControl}`}
+                                                className={`relative grid size-[2.875rem] cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a95624] sm:size-10 ${topbarControl}`}
                                             >
                                                 <Bookmark
                                                     className={`size-5 ${bookmarks.length ? 'fill-current' : ''}`}
@@ -4153,7 +4201,7 @@ export default function Reader({
                                             {bookmarkOpen && (
                                                 <section
                                                     aria-labelledby="bookmark-panel-title"
-                                                    className={`absolute top-12 left-0 z-50 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                                    className={`${studyPanelClass} sm:w-[26rem]`}
                                                 >
                                                     <div
                                                         className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
@@ -4190,7 +4238,7 @@ export default function Reader({
                                                                     false,
                                                                 )
                                                             }
-                                                            className={`grid size-9 place-items-center rounded-full ${readerControl}`}
+                                                            className={`grid size-9 shrink-0 place-items-center rounded-full ${readerControl}`}
                                                         >
                                                             <X className="size-4" />
                                                         </button>
@@ -4207,22 +4255,24 @@ export default function Reader({
                                                                             key={
                                                                                 bookmark.id
                                                                             }
-                                                                            className={`rounded-xl border p-4 ${readerDivider}`}
+                                                                            className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${readerDivider}`}
                                                                         >
-                                                                            <p className="font-serif text-base font-semibold">
-                                                                                {bookmark.title ||
-                                                                                    bookmarkReference(
+                                                                            <div className="min-w-0">
+                                                                                <p className="font-serif text-base font-semibold">
+                                                                                    {bookmark.title ||
+                                                                                        bookmarkReference(
+                                                                                            bookmark,
+                                                                                        )}
+                                                                                </p>
+                                                                                <p
+                                                                                    className={`mt-1 text-xs ${readerMutedText}`}
+                                                                                >
+                                                                                    {bookmarkReference(
                                                                                         bookmark,
                                                                                     )}
-                                                                            </p>
-                                                                            <p
-                                                                                className={`mt-1 text-xs ${readerMutedText}`}
-                                                                            >
-                                                                                {bookmarkReference(
-                                                                                    bookmark,
-                                                                                )}
-                                                                            </p>
-                                                                            <div className="mt-3 flex gap-2">
+                                                                                </p>
+                                                                            </div>
+                                                                            <div className="flex shrink-0 gap-1">
                                                                                 <button
                                                                                     type="button"
                                                                                     onClick={() =>
@@ -4230,9 +4280,13 @@ export default function Reader({
                                                                                             bookmark,
                                                                                         )
                                                                                     }
-                                                                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${outlineItemHover}`}
+                                                                                    aria-label="Edit bookmark"
+                                                                                    className={`inline-flex min-h-10 items-center gap-1 rounded-lg border px-2 text-xs font-semibold ${readerDivider} ${outlineItemHover}`}
                                                                                 >
-                                                                                    Edit
+                                                                                    <Pencil className="size-4" />{' '}
+                                                                                    <span className="hidden sm:inline">
+                                                                                        Edit
+                                                                                    </span>
                                                                                 </button>
                                                                                 <button
                                                                                     type="button"
@@ -4241,9 +4295,13 @@ export default function Reader({
                                                                                             bookmark,
                                                                                         )
                                                                                     }
-                                                                                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                                                                    aria-label="Remove bookmark"
+                                                                                    className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-current px-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950"
                                                                                 >
-                                                                                    Remove
+                                                                                    <Trash2 className="size-4" />{' '}
+                                                                                    <span className="hidden sm:inline">
+                                                                                        Remove
+                                                                                    </span>
                                                                                 </button>
                                                                             </div>
                                                                         </article>
@@ -4483,7 +4541,7 @@ export default function Reader({
                                     createPortal(
                                         <div
                                             ref={readerToolsRef}
-                                            className="fixed top-2.5 left-[14.625rem] z-40 lg:left-[30.625rem]"
+                                            className="fixed top-2.5 left-[9rem] z-40 sm:left-[14.625rem] lg:left-[30.625rem]"
                                         >
                                             <button
                                                 type="button"
@@ -4510,7 +4568,7 @@ export default function Reader({
                                             {readerToolsOpen && (
                                                 <section
                                                     aria-labelledby="translation-tools-title"
-                                                    className={`absolute top-12 left-0 w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                                    className={`fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-12 sm:left-0 sm:w-[min(23rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
                                                 >
                                                     <div
                                                         className={`border-b px-5 py-4 ${readerDivider}`}
@@ -4907,13 +4965,13 @@ export default function Reader({
                                                         className={`pointer-events-none sticky z-10 h-0 w-16 ${focusedPassage ? 'top-[20.75rem] sm:top-[17.65rem]' : 'top-[13.4rem]'}`}
                                                     >
                                                         <span
-                                                            className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-[2.75rem]' : 'text-[3.5rem]'}`}
+                                                            className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
                                                         >
                                                             {chapter}
                                                         </span>
                                                     </div>
                                                 )}
-                                                <div className="md:mr-[2.25rem] md:ml-[4.5rem]">
+                                                <div className="ml-9 md:mr-[2.25rem] md:ml-[4.5rem]">
                                                     {alignedComparisonRows.map(
                                                         (row, rowIndex) => (
                                                             <div
@@ -5129,14 +5187,14 @@ export default function Reader({
                                                         className="pointer-events-none absolute top-4 z-10 h-0 w-16"
                                                     >
                                                         <span
-                                                            className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-[2.75rem]' : 'text-[3.5rem]'}`}
+                                                            className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
                                                         >
                                                             {chapter}
                                                         </span>
                                                     </div>
                                                 )}
                                                 <div
-                                                    className={`relative grid gap-8 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:hidden before:w-px before:-translate-x-1/2 md:mr-[2.25rem] md:ml-[4.5rem] md:grid-cols-2 md:before:block ${comparison.mode === 'passage' ? 'h-full min-h-0 grid-rows-[minmax(0,1fr)]' : '-mt-1'} ${readerDividerBackground}`}
+                                                    className={`relative grid gap-8 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:hidden before:w-px before:-translate-x-1/2 md:mr-[2.25rem] md:ml-[4.5rem] md:grid-cols-2 md:before:block ${comparison.mode === 'passage' ? 'h-full min-h-0 grid-rows-[minmax(0,1fr)]' : '-mt-1 ml-9'} ${readerDividerBackground}`}
                                                 >
                                                     {renderIndependentComparisonColumn(
                                                         'primary',
@@ -5155,7 +5213,7 @@ export default function Reader({
                                             key={item.key}
                                             id={`section-${item.key}`}
                                             data-heading-style={item.style}
-                                            className={`group/section grid scroll-mt-[10rem] grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 ${readingHeadingLayoutClass(content, index, readerSectionDivider)} ${isMajorHeading(item) ? 'mb-2' : 'mb-4'}`}
+                                            className={`group/section grid scroll-mt-[10rem] grid-cols-[2rem_1rem_minmax(0,1fr)_2rem] sm:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 ${readingHeadingLayoutClass(content, index, readerSectionDivider)} ${isMajorHeading(item) ? 'mb-2' : 'mb-4'}`}
                                         >
                                             <h2
                                                 className={`col-start-3 ${headingTextClass(item, readerMutedText)}`}
@@ -5184,7 +5242,7 @@ export default function Reader({
                                     ) : item.kind === 'continuation' ? (
                                         <div
                                             key={item.key}
-                                            className="grid grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] gap-x-2 py-1.5"
+                                            className="grid grid-cols-[2rem_1rem_minmax(0,1fr)_2rem] sm:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] gap-x-2 py-1.5"
                                         >
                                             <div className="col-start-3">
                                                 {renderStyledSegments(
@@ -5206,10 +5264,10 @@ export default function Reader({
                                                     item.number ===
                                                         focusedPassage.verseStart)) && (
                                                 <div
-                                                    className={`pointer-events-none sticky z-10 h-0 w-[4.5rem] ${focusedPassage ? 'top-[17.5rem] sm:top-[14.4rem]' : 'top-[10.15rem]'}`}
+                                                    className={`pointer-events-none sticky z-10 ml-2 h-0 w-8 sm:ml-0 sm:w-[4.5rem] ${focusedPassage ? 'top-[17.5rem] sm:top-[14.4rem]' : 'top-[10.15rem]'}`}
                                                 >
                                                     <span
-                                                        className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-[2.75rem]' : 'text-[3.5rem]'}`}
+                                                        className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
                                                     >
                                                         {chapter}
                                                     </span>
@@ -5217,7 +5275,7 @@ export default function Reader({
                                             )}
                                             <div
                                                 id={`verse-${item.number}`}
-                                                className={`group/verse grid scroll-mt-[10rem] grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2 py-1.5 ${item.breakBefore ? 'mt-5' : ''}`}
+                                                className={`group/verse grid scroll-mt-[10rem] grid-cols-[2rem_1rem_minmax(0,1fr)_2rem] sm:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2 py-1.5 ${item.breakBefore ? 'mt-5' : ''}`}
                                             >
                                                 <span aria-hidden="true" />
                                                 <span
@@ -5324,7 +5382,7 @@ export default function Reader({
                                                             false,
                                                         );
                                                     }}
-                                                    className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-[#9a5428]"
+                                                    className="hidden size-10 cursor-pointer place-items-center rounded-full hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-[#9a5428] sm:grid"
                                                     aria-label={
                                                         noteExpanded
                                                             ? 'Exit fullscreen writing'
@@ -5675,19 +5733,8 @@ export default function Reader({
 
                             {noteMode !== 'list' && (
                                 <footer
-                                    className={`flex flex-wrap items-center gap-2 border-t border-stone-200 bg-stone-50/90 px-5 py-4 ${noteExpanded ? 'justify-end md:px-10 lg:px-16' : ''}`}
+                                    className={`flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50/90 px-5 py-4 ${noteExpanded ? 'md:px-10 lg:px-16' : ''}`}
                                 >
-                                    <button
-                                        type="button"
-                                        disabled={noteProcessing}
-                                        onClick={saveNote}
-                                        className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-positive px-5 py-3 font-serif text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive disabled:opacity-55 ${noteExpanded ? 'min-w-40' : 'flex-1'}`}
-                                    >
-                                        <Save className="size-4" />{' '}
-                                        {noteProcessing
-                                            ? 'Saving…'
-                                            : 'Save note'}
-                                    </button>
                                     {editingNote && (
                                         <button
                                             type="button"
@@ -5699,6 +5746,17 @@ export default function Reader({
                                             <Trash2 className="size-4" /> Delete
                                         </button>
                                     )}
+                                    <button
+                                        type="button"
+                                        disabled={noteProcessing}
+                                        onClick={saveNote}
+                                        className={`ml-auto inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-positive px-5 py-3 font-serif text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive disabled:opacity-55 ${noteExpanded ? 'min-w-40' : ''}`}
+                                    >
+                                        <Save className="size-4" />{' '}
+                                        {noteProcessing
+                                            ? 'Saving…'
+                                            : 'Save note'}
+                                    </button>
                                 </footer>
                             )}
                         </aside>
@@ -5710,7 +5768,7 @@ export default function Reader({
                         role="toolbar"
                         aria-label="Highlight selected text"
                         onPointerDown={(event) => event.preventDefault()}
-                        className="fixed z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full border border-stone-200 bg-[#fffdf9] p-2 shadow-[0_12px_35px_rgba(41,37,36,0.3)]"
+                        className="fixed z-[70] flex -translate-x-1/2 items-center gap-2 rounded-full border border-stone-200 bg-[#fffdf9] p-2 shadow-[0_12px_35px_rgba(41,37,36,0.3)] [@media(pointer:coarse)]:inset-x-0 [@media(pointer:coarse)]:bottom-[max(1rem,env(safe-area-inset-bottom))] [@media(pointer:coarse)]:top-auto! [@media(pointer:coarse)]:left-0! [@media(pointer:coarse)]:mx-auto [@media(pointer:coarse)]:w-max [@media(pointer:coarse)]:translate-x-0"
                         style={{
                             top: pendingHighlight.position.top,
                             left: Math.max(

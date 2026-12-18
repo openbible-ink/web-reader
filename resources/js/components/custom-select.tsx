@@ -14,6 +14,7 @@ export interface SelectOption<Value extends string = string> {
     value: Value;
     label: string;
     triggerLabel?: string;
+    shortTriggerLabel?: string;
 }
 
 interface CustomSelectProps<Value extends string = string> {
@@ -231,7 +232,20 @@ export default function CustomSelect<Value extends string = string>({
                 className={`flex w-full cursor-pointer items-center justify-between gap-3 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-[#a95624]/35 disabled:cursor-not-allowed disabled:opacity-45 ${variant === 'inline' ? `rounded-full border py-2 ps-4 pe-3 ${palette.inlineTrigger}` : `rounded-xl border px-3 py-2.5 shadow-[0_1px_0_rgba(255,255,255,0.7)_inset] ${palette.trigger}`} ${triggerClassName}`}
             >
                 <span className="min-w-0 truncate">
-                    {selected?.triggerLabel ?? selected?.label ?? placeholder}
+                    {selected?.shortTriggerLabel ? (
+                        <>
+                            <span className="sm:hidden">
+                                {selected.shortTriggerLabel}
+                            </span>
+                            <span className="hidden sm:inline">
+                                {selected.triggerLabel ?? selected.label}
+                            </span>
+                        </>
+                    ) : (
+                        (selected?.triggerLabel ??
+                        selected?.label ??
+                        placeholder)
+                    )}
                 </span>
                 <ChevronDown
                     className={`size-4 shrink-0 transition-transform ${palette.muted} ${open ? 'rotate-180' : ''}`}

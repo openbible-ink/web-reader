@@ -81,7 +81,7 @@ export function readingHeadingLayoutClass(
     if (index === 0) return '';
     if (items[index - 1]?.kind === 'heading') return 'mt-3';
 
-    return `relative mt-12 pt-7 before:pointer-events-none before:absolute before:top-0 before:right-0 before:left-[5rem] before:border-t before:content-[''] ${dividerClass}`;
+    return `relative mt-12 pt-7 before:pointer-events-none before:absolute before:top-0 before:right-0 before:left-10 sm:before:left-[5rem] before:border-t before:content-[''] ${dividerClass}`;
 }
 
 export function chapterContent(

@@ -189,6 +189,12 @@ class ScriptureSearchTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('results.total', 2));
 
+        $this->get('/search?q=light+of+the+world')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('results.total', 1)
+                ->where('results.data.0.verse', '12'));
+
         $this->get('/search?q=%22light+of+the+world%22')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
