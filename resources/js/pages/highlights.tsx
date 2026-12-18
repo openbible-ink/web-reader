@@ -158,13 +158,13 @@ export default function Highlights({
                     </nav>
 
                     {highlights.data.length ? (
-                        <div className="mt-9 grid gap-4 sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-[var(--ob-border)] sm:bg-[var(--ob-panel)]/80">
+                        <div className="mt-9 grid gap-4 lg:gap-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[var(--ob-border)] lg:bg-[var(--ob-panel)]/80">
                             {highlights.data.map((highlight) => {
                                 const colour = colours[highlight.color];
                                 return (
                                     <article
                                         key={highlight.id}
-                                        className="overflow-hidden rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/80 sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent sm:last:border-b-0"
+                                        className="overflow-hidden rounded-2xl border border-[var(--ob-border)] bg-[var(--ob-panel)]/80 lg:rounded-none lg:border-0 lg:border-b lg:bg-transparent lg:last:border-b-0"
                                     >
                                         <div className="flex items-start gap-4 p-5 sm:p-6">
                                             <span

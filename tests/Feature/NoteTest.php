@@ -89,11 +89,23 @@ class NoteTest extends TestCase
                 ->where('notes.0.segments.0.verse', '1'),
         );
 
-        $this->actingAs($user)->get("/read/JHN/1?note={$note->id}&fullscreen=1")->assertOk()->assertInertia(
-            fn (Assert $page) => $page
-                ->where('focusedNoteId', $note->id)
-                ->where('focusedNoteExpanded', true),
-        );
+        $other = BibleEdition::query()->create([
+            'slug' => 'webp', 'name' => 'World English Bible', 'abbreviation' => 'WEB',
+            'language' => 'en', 'source_format' => 'usfm',
+        ]);
+        $other->books()->create([
+            'book_code' => 'JHN', 'name' => 'John',
+            'source_path' => '/webp-john.usfm', 'chapter_count' => 21,
+        ]);
+
+        $this->withSession(['reader_edition_slug' => 'webp'])
+            ->get("/read/JHN/1?note={$note->id}&fullscreen=1")->assertOk()->assertInertia(
+                fn (Assert $page) => $page
+                    ->where('edition.slug', 'oeb')
+                    ->where('focusedNoteId', $note->id)
+                    ->where('notes.0.id', $note->id)
+                    ->where('focusedNoteExpanded', true),
+            )->assertSessionHas('reader_edition_slug', 'webp');
 
         $payload['title'] = 'Creation and the Word';
         $this->actingAs($user)

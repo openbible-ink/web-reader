@@ -23,7 +23,22 @@ class ReaderController extends Controller
     {
         $authenticatedUser = Auth::user();
         $user = $authenticatedUser instanceof User ? $authenticatedUser : null;
-        $book = $resolver->resolveBook($request, $book);
+        $focusedNote = null;
+        if ($request->filled('note')) {
+            abort_unless($user !== null, 404);
+            $focusedNote = $user->notes()
+                ->with('book.edition')
+                ->whereKey($request->string('note')->toString())
+                ->where('chapter', $chapter)
+                ->whereHas('book', fn ($query) => $query->where('book_code', strtoupper($book)))
+                ->firstOrFail();
+        }
+
+        $useNoteBook = $focusedNote !== null && ! $request->filled('translation')
+            && ($request->boolean('fullscreen') || $focusedNote->anchor_type === 'selection' || $focusedNote->book_code === null);
+        $book = $useNoteBook
+            ? $focusedNote->book
+            : $resolver->resolveBook($request, $book);
         $edition = $book->edition;
 
         abort_unless(ctype_digit($chapter) && (int) $chapter >= 1 && (int) $chapter <= $book->chapter_count, 404);
@@ -42,23 +57,13 @@ class ReaderController extends Controller
                 ->firstOrFail();
         }
 
-        $focusedNoteId = null;
-        if ($request->filled('note')) {
-            abort_unless($request->user() !== null, 404);
-            $focusedNoteId = $request->user()->notes()
-                ->whereKey($request->string('note')->toString())
-                ->where(fn ($query) => $query
-                    ->where('book_code', $book->book_code)
-                    ->orWhere(fn ($legacy) => $legacy
-                        ->whereNull('book_code')
-                        ->where('bible_book_id', $book->id)))
-                ->where(fn ($query) => $query
-                    ->where('anchor_type', '!=', 'selection')
-                    ->orWhere('bible_book_id', $book->id))
-                ->where('chapter', $chapter)
-                ->value('id');
-            abort_unless($focusedNoteId, 404);
-        }
+        abort_if(
+            $focusedNote
+                && ($focusedNote->anchor_type === 'selection' || $focusedNote->book_code === null)
+                && $focusedNote->bible_book_id !== $book->id,
+            404,
+        );
+        $focusedNoteId = $focusedNote?->id;
         $focusedNoteExpanded = (bool) $focusedNoteId && $request->boolean('fullscreen');
 
         $backUrl = null;

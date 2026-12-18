@@ -347,12 +347,12 @@ export default function NoteShow({
         <>
             <Head title={note.title} />
             <SavedItemsPageShell active="notes">
-                <div className="relative min-h-svh overflow-hidden bg-[#f4efe6] text-[var(--ob-ink)]">
+                <div className="relative min-h-svh bg-[#f4efe6] text-[var(--ob-ink)]">
                     <div
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-x-0 top-0 h-[27rem] bg-[linear-gradient(180deg,rgba(255,252,246,0.08),#f4efe6_95%),url('/images/scripture/john-olive-branch.png')] bg-cover bg-[center_34%] opacity-35"
                     />
-                    <header className="relative z-10 border-b border-[#dcd2c4]/80 bg-[var(--ob-panel)]/82 backdrop-blur-md">
+                    <header className="sticky top-20 z-20 border-b border-[#dcd2c4]/80 bg-[var(--ob-panel)]/95 backdrop-blur-md lg:top-0">
                         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
                             <Link
                                 href="/notes"

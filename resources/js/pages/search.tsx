@@ -299,7 +299,7 @@ function SearchResultsSkeleton() {
                 </div>
                 <div className="h-12 w-48 rounded-2xl bg-[var(--ob-border-strong)]/35" />
             </div>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
                 {Array.from({ length: 6 }, (_, index) => (
                     <div
                         key={index}
@@ -1322,7 +1322,7 @@ export default function Search({
                                 ) : results.data.length ? (
                                     <div
                                         key={resultsAnimationKey}
-                                        className="mt-5 grid gap-4 lg:grid-cols-2"
+                                        className="mt-5 grid gap-4 md:grid-cols-2"
                                     >
                                         {results.data.map((result, index) =>
                                             result.kind === 'note' ? (
