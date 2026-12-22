@@ -1492,7 +1492,10 @@ export default function Search({
                                                             }
                                                         </span>
                                                     </div>
-                                                    <p className="mt-5 line-clamp-5 font-serif text-lg leading-8 text-[var(--ob-ink)]">
+                                                    <p
+                                                        dir="auto"
+                                                        className="mt-5 line-clamp-5 font-serif text-lg leading-8 text-[var(--ob-ink)]"
+                                                    >
                                                         <Highlighted
                                                             text={result.text}
                                                             query={searchText}

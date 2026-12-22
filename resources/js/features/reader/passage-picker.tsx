@@ -22,12 +22,14 @@ export function PassagePicker({
     book,
     chapter,
     books,
+    language,
     disabled,
     onNavigate,
 }: {
     book: ReaderProps['book'];
     chapter: string;
     books: ReaderProps['libraryBooks'];
+    language: string;
     disabled: boolean;
     onNavigate: (bookCode: string, chapter: string) => void;
 }) {
@@ -66,7 +68,9 @@ export function PassagePicker({
                 >
                     <span className="min-w-0 truncate">
                         <span className="sm:hidden">
-                            {BOOK_ABBREVIATIONS[book.code] ?? book.name}{' '}
+                            {(language.startsWith('en') &&
+                                BOOK_ABBREVIATIONS[book.code]) ||
+                                book.name}{' '}
                             {chapter}
                         </span>
                         <span className="hidden sm:inline">

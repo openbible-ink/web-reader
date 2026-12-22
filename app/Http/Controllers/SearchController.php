@@ -76,7 +76,7 @@ class SearchController extends Controller
                     }))
                     ->when($categoryBookCodes->isNotEmpty(), fn (Builder $builder) => $builder->whereIn('book_code', $categoryBookCodes))
                     ->when($strongNumbers->isNotEmpty(), fn (Builder $builder) => $this->applyStrongFilters($builder, $strongNumbers))
-                    ->when($terms->isNotEmpty(), fn (Builder $builder) => $this->applyScriptureTextSearch($builder, $columns, $terms))
+                    ->when($terms->isNotEmpty(), fn (Builder $builder) => $this->applyScriptureTextSearch($builder, $columns, $terms, $edition))
                     ->when($terms->isEmpty(), function (Builder $builder) use ($columns): void {
                         $builder->where(function (Builder $match) use ($columns): void {
                             foreach ($columns as $column) {
@@ -347,7 +347,7 @@ class SearchController extends Controller
             return $this->distributionFromCounts($books, $edition, $counts);
         }
 
-        $this->applyScriptureTextSearch($base, $columns, $terms);
+        $this->applyScriptureTextSearch($base, $columns, $terms, $edition);
         $counts = collect();
 
         foreach ($columns as $column) {
@@ -520,14 +520,15 @@ class SearchController extends Controller
                 if (preg_match('/^[GH][0-9]{1,5}$/', $strong) !== 1) {
                     return $match[0];
                 }
+                $strong = $strong[0].(int) substr($strong, 1);
                 $filters->push(['kind' => 'strong', 'value' => $strong, 'label' => $strong]);
 
                 return ' ';
             }
             if ($kind === 'book') {
-                $needle = Str::of($value)->replace('-', '')->replaceMatches('/[^a-z0-9]+/u', '')->toString();
+                $needle = self::bookLookupKey($value);
                 $book = $books->first(fn (BibleBook $book) => collect([$book->book_code, $book->name, $book->long_name])
-                    ->filter()->contains(fn (string $name) => Str::of($name)->lower()->replaceMatches('/[^a-z0-9]+/u', '')->toString() === $needle)
+                    ->filter()->contains(fn (string $name) => self::bookLookupKey($name) === $needle)
                     || $this->commonAlias($needle) === $book->book_code);
                 if (! $book) {
                     return $match[0];
@@ -670,7 +671,7 @@ class SearchController extends Controller
                 }
             }))
             ->when($categoryBookCodes->isNotEmpty(), fn (Builder $builder) => $builder->whereIn('book_code', $categoryBookCodes))
-            ->when($terms->isNotEmpty(), fn (Builder $builder) => $this->applyScriptureTextSearch($builder, $columns, $terms))
+            ->when($terms->isNotEmpty(), fn (Builder $builder) => $this->applyScriptureTextSearch($builder, $columns, $terms, $edition))
             ->when(
                 $regex !== null && DB::getDriverName() === 'pgsql' && $databaseRegex !== null,
                 fn (Builder $builder) => $this->applyScriptureRegexSearch($builder, $searchScopes, $databaseRegex),
@@ -893,11 +894,11 @@ class SearchController extends Controller
             return null;
         }
 
-        $needle = Str::of($match[1])->lower()->replaceMatches('/[^a-z0-9]+/u', '')->toString();
+        $needle = self::bookLookupKey($match[1]);
         $book = $edition->books()->get()->first(function (BibleBook $book) use ($needle): bool {
             $names = [$book->book_code, $book->name, $book->long_name];
 
-            return collect($names)->filter()->contains(fn (string $name) => Str::of($name)->lower()->replaceMatches('/[^a-z0-9]+/u', '')->toString() === $needle)
+            return collect($names)->filter()->contains(fn (string $name) => self::bookLookupKey($name) === $needle)
                 || $this->commonAlias($needle) === $book->book_code;
         });
         if (! $book || (int) $match[2] < 1 || (int) $match[2] > $book->chapter_count) {
@@ -931,6 +932,16 @@ class SearchController extends Controller
         ];
     }
 
+    private static function bookLookupKey(string $name): string
+    {
+        $name = preg_replace('/[\p{M}\x{0640}]/u', '', $name) ?? $name;
+        if (preg_match('/\p{Arabic}/u', $name) === 1) {
+            return Str::of($name)->replaceMatches('/[^\p{L}\p{N}]+/u', '')->toString();
+        }
+
+        return Str::of($name)->ascii()->lower()->replaceMatches('/[^a-z0-9]+/u', '')->toString();
+    }
+
     private function commonAlias(string $alias): ?string
     {
         return [
@@ -952,9 +963,9 @@ class SearchController extends Controller
      * @param  Collection<int, string>  $columns
      * @param  Collection<int, string>  $terms
      */
-    private function applyScriptureTextSearch(Builder $query, Collection $columns, Collection $terms): void
+    private function applyScriptureTextSearch(Builder $query, Collection $columns, Collection $terms, BibleEdition $edition): void
     {
-        if (DB::getDriverName() === 'pgsql') {
+        if (DB::getDriverName() === 'pgsql' && str_starts_with($edition->language, 'en')) {
             foreach ($terms as $term) {
                 $query->where(function (Builder $match) use ($columns, $term): void {
                     foreach ($columns as $column) {
@@ -965,6 +976,7 @@ class SearchController extends Controller
                         };
                         if (str_contains($term, ' ')) {
                             $this->addColumnTerm($match, $column, $term);
+
                             continue;
                         }
 

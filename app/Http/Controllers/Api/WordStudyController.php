@@ -18,6 +18,8 @@ class WordStudyController extends Controller
         $strong = strtoupper($strong);
         abort_unless(preg_match('/^[GH][0-9]{1,5}$/', $strong) === 1, 404);
 
+        $strong = $strong[0].(int) substr($strong, 1);
+
         $lexicon = Cache::rememberForever('strongs-lexicon', function (): array {
             $path = resource_path('bible/strongs/lexicon.json');
             if (! is_file($path)) {
@@ -34,14 +36,16 @@ class WordStudyController extends Controller
         $entry = $lexicon[$strong] ?? null;
         abort_if($entry === null, 404);
 
-        $editionId = BibleEdition::query()->where('slug', 'webp')->value('id');
+        $translation = $request->string('translation', 'webp')->limit(32)->toString();
+        $edition = BibleEdition::query()->where('slug', $translation)->first();
+        abort_if($request->has('translation') && $edition === null, 404);
         $query = Str::lower(trim($request->string('q')->limit(80)->toString()));
         $exclude = $request->string('exclude')->limit(32)->toString();
         $excludedReference = preg_match('/^([A-Z0-9]{3}):(\d{1,3}):(\d{1,3}[a-z]?)$/', strtoupper($exclude), $match)
             ? [$match[1], $match[2], $match[3]]
             : null;
         $occurrenceQuery = ScriptureSearchVerse::query()
-            ->when($editionId, fn ($query) => $query->where('edition_id', $editionId))
+            ->where('edition_id', $edition?->id)
             ->whereJsonContains('strong_numbers', $strong)
             ->when($excludedReference, fn ($builder) => $builder->where(fn ($query) => $query
                 ->where('book_code', '!=', $excludedReference[0])
@@ -86,7 +90,7 @@ class WordStudyController extends Controller
                 'url' => route('reader.show', [
                     'book' => $verse->book_code,
                     'chapter' => $verse->chapter,
-                    'translation' => 'webp',
+                    'translation' => $translation,
                     'verses' => $verse->verse,
                 ], absolute: false),
             ])->values(),

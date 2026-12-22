@@ -136,7 +136,9 @@ function extractVerses(document) {
             for (const strong of (node.attributes?.strong ?? '').matchAll(
                 /[GH][0-9]{1,5}/giu,
             )) {
-                const number = strong[0].toUpperCase();
+                const number = strong[0]
+                    .toUpperCase()
+                    .replace(/^([GH])0+(?=\d)/u, '$1');
                 current.strongNumbers.add(number);
                 if (surface) {
                     if (!current.strongTerms.has(number))
@@ -152,6 +154,7 @@ function extractVerses(document) {
             return;
         }
         if (node.type === 'block') {
+            if (['r', 'mr', 'qa'].includes(node.style)) return;
             if (current?.text && !/\s$/u.test(current.text))
                 current.text += ' ';
             node.children?.forEach(visit);

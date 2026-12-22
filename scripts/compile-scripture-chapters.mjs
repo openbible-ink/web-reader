@@ -29,23 +29,23 @@ const editions = {
             });
         },
     },
-    webp: {
-        name: 'World English Bible',
-        abbreviation: 'WEB',
-        language: 'en-US',
+    webp: usfmEdition('webp', 'World English Bible', 'WEB', 'en-US'),
+    bsb: usfmEdition('bsb', 'Berean Standard Bible', 'BSB', 'en'),
+    ylt: usfmEdition('ylt', "Young's Literal Translation", 'YLT', 'en-GB'),
+    'arb-vd': usfmEdition('arb-vd', 'Arabic Van Dyck Bible', 'AVD', 'ar'),
+    rv1909: usfmEdition('rv1909', 'Reina-Valera 1909', 'RV1909', 'es'),
+};
+
+function usfmEdition(id, name, abbreviation, language) {
+    return {
         extensions: ['.usfm'],
         parse(source) {
             return parseUsfm(source, {
-                edition: {
-                    id: 'webp',
-                    name: 'World English Bible',
-                    abbreviation: 'WEB',
-                    language: 'en-US',
-                },
+                edition: { id, name, abbreviation, language },
             });
         },
-    },
-};
+    };
+}
 
 function isSectionHeading(node) {
     return (

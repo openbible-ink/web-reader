@@ -2,20 +2,52 @@
 
 The parser remains the source-ingestion boundary; the reader does not parse whole
 USFM books during normal use. `npm run scripture:compile` projects the supported
-default OEB profile and parses every imported OEB and WEB source into versioned,
+default OEB profile and parses the supported USFM editions into versioned,
 chapter-level semantic payloads.
 
 Artifacts are written to `storage/app/private/scripture/v1` as pre-gzipped JSON.
-They are derived files and are not committed. Both import commands regenerate the
+They are derived files and are not committed. The import commands regenerate the
 affected edition automatically:
 
 ```sh
 php artisan bible:import-oeb /path/to/oeb/source
 php artisan bible:import-webp /path/to/engwebp_usfm.zip
+php artisan bible:import-usfm bsb /path/to/engbsb_usfm.zip
+php artisan bible:import-usfm rv1909 /path/to/spaRV1909_usfm.zip
+php artisan bible:import-usfm ylt /path/to/engylt_usfm.zip
+php artisan bible:import-usfm arb-vd /path/to/arb-vd_usfm.zip
 ```
 
 Deployments and fresh checkouts must run the compiler after installing Node
 dependencies. The CI quality gate does this before application and browser tests.
+
+The BSB import uses the public-domain eBible.org `engbsb` USFM distribution.
+It stores the 66 upstream book files unchanged in `public/bibles/bsb`, using
+the project's canonical filenames. After checkout or deployment, run
+`php artisan bible:import-usfm bsb public/bibles/bsb` to register the checked-in
+files, compile chapter payloads and populate the search index.
+
+The import preserves the upstream wording and markup. The parser recognises
+BSB's additional poetry, list, reference and italic markers, including the
+closing musical direction in Habakkuk 3.
+
+RV1909 uses the public-domain eBible.org `spaRV1909` USFM distribution.
+Run `php artisan bible:import-usfm rv1909 public/bibles/rv1909` to register,
+compile and index the bundled source. The original Spanish wording and markup
+are preserved. The reader uses the source's Spanish book names, and the index
+normalises zero-padded Strong’s identifiers without changing the source files.
+Spanish text queries use case-insensitive literal matching, independent of the
+English stemming index.
+
+YLT uses the public-domain eBible.org `engylt` USFM distribution.
+Run `php artisan bible:import-usfm ylt public/bibles/ylt` to register, compile
+and index the bundled source.
+
+Arabic Van Dyck uses the public-domain eBible.org `arb-vd` USFM
+distribution. Run `php artisan bible:import-usfm arb-vd public/bibles/arb-vd`
+to register, compile and index the bundled source. The reader uses the Arabic
+book names and lays out scripture right to left, including within comparison
+columns.
 
 ## Public contract
 
@@ -39,10 +71,10 @@ penalising the normal reader bundle.
 
 ## Original-language word study
 
-WEB word attributes containing Strong’s identifiers are retained in the chapter
+WEB, BSB and RV1909 word attributes containing Strong’s identifiers are retained in the chapter
 payloads. `php artisan bible:index-search --edition=webp` also projects the
 identifiers into the verse search index, which powers the occurrence list in the
-reader’s opt-in word-study cards. Run the indexer after importing or updating WEB.
+reader’s opt-in word-study cards. Use `--edition=bsb` to rebuild the BSB index. The word-study drawer uses the edition of the selected verse for occurrences.
 
 Lexicon definitions are served locally from `resources/bible/strongs/lexicon.json`.
 The data comes from the Open Scriptures Hebrew and Greek Strong’s dictionaries;

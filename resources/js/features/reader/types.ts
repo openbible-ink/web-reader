@@ -123,6 +123,7 @@ export interface WordStudyPreview {
     strong: string;
     surface: string;
     originReference?: string;
+    translation: string;
     position: { top: number; left: number; placement: 'above' | 'below' };
     entry?: WordStudyEntry;
     loading: boolean;
@@ -188,6 +189,7 @@ export interface ReaderProps {
             language: string;
             sourceFormat: string;
             variantProfile?: string | null;
+            capabilities: { originalLanguageTools: boolean };
         };
         book: {
             code: string;

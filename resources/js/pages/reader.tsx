@@ -57,6 +57,11 @@ import {
 } from '@/components/ui/sheet';
 import { useReaderScripture } from '@/features/reader/use-reader-scripture';
 import { useReaderPreferences } from '@/features/reader/use-reader-preferences';
+import {
+    ParallelPassageDrawer,
+    ParallelPassageLinks,
+    type ParallelPassage,
+} from '@/features/reader/parallel-passage';
 import { ReaderLibrary } from '@/features/reader/reader-library';
 import {
     FilledHighlighter,
@@ -322,7 +327,12 @@ function renderInline(
                 return (
                     <span className="font-semibold uppercase">{content}</span>
                 );
-            if (node.style === 'em' || node.style === 'qs')
+            if (
+                node.style === 'em' ||
+                node.style === 'it' ||
+                node.style === 'add' ||
+                node.style === 'qs'
+            )
                 return <em>{content}</em>;
             if (node.style === 'wj' || node.style === '+wj')
                 return <span data-words-of-jesus>{content}</span>;
@@ -330,8 +340,10 @@ function renderInline(
                 (node.style === 'w' || node.style === '+w') &&
                 onStrongWordClick
             ) {
-                const strong =
-                    node.attributes?.strong?.match(/[GH][0-9]{1,5}/i)?.[0];
+                const strong = node.attributes?.strong
+                    ?.match(/[GH][0-9]{1,5}/i)?.[0]
+                    .toUpperCase()
+                    .replace(/^([GH])0+(?=\d)/u, '$1');
                 if (strong) {
                     const surface = inlinePlainText(node.children);
                     return (
@@ -457,6 +469,7 @@ function verseSegmentClass(style: string, index: number): string {
     if (/^(?:q2|qm2)$/u.test(style)) return 'block ps-5 sm:ps-7';
     if (/^(?:q3|qm3)$/u.test(style)) return 'block ps-10 sm:ps-14';
     if (/^(?:q4|qm4)$/u.test(style)) return 'block ps-14 sm:ps-20';
+    if (style === 'qr') return 'block text-end italic';
     if (/^li/u.test(style))
         return 'relative block ps-5 before:absolute before:start-1 before:content-["•"]';
     if (/^(?:pi\d*|mi)$/u.test(style)) return 'block ps-5 sm:ps-7';
@@ -585,6 +598,9 @@ export default function Reader({
     const [redLetterWordsEnabled, setRedLetterWordsEnabled] =
         useState(redLetterWords);
     const [redLetterWordsSaving, setRedLetterWordsSaving] = useState(false);
+    const canUseOriginalLanguageTools =
+        edition.capabilities.originalLanguageTools ||
+        comparison?.edition.capabilities.originalLanguageTools;
     const [originalLanguageToolsEnabled, setOriginalLanguageToolsEnabled] =
         useState(originalLanguageTools);
     const [originalLanguageToolsSaving, setOriginalLanguageToolsSaving] =
@@ -698,6 +714,8 @@ export default function Reader({
     const [highlightProcessing, setHighlightProcessing] = useState(false);
     const [selectionNotePreview, setSelectionNotePreview] =
         useState<SelectionNotePreview>();
+    const [parallelPassage, setParallelPassage] = useState<ParallelPassage>();
+    const [parallelPassageOpen, setParallelPassageOpen] = useState(false);
     const [footnotePreview, setFootnotePreview] = useState<FootnotePreview>();
     const [wordStudyPreview, setWordStudyPreview] =
         useState<WordStudyPreview>();
@@ -1030,7 +1048,13 @@ export default function Reader({
 
     const openWordStudy = useCallback(
         (strong: string, surface: string, trigger: HTMLElement) => {
-            if (wordStudyPreview?.strong === strong) {
+            const translation =
+                trigger.closest<HTMLElement>('[data-edition]')?.dataset
+                    .edition ?? edition.slug;
+            if (
+                wordStudyPreview?.strong === strong &&
+                wordStudyPreview.translation === translation
+            ) {
                 closeWordStudy();
                 return;
             }
@@ -1044,12 +1068,13 @@ export default function Reader({
             const originReference = originVerse
                 ? `${book.code}:${chapter}:${originVerse}`
                 : undefined;
-            const initialCacheKey = `${strong}:${originReference ?? ''}::1`;
+            const initialCacheKey = `${translation}:${strong}:${originReference ?? ''}::1`;
             const cached = wordStudyCache.current.get(initialCacheKey);
             const preview: WordStudyPreview = {
                 strong,
                 surface,
                 originReference,
+                translation,
                 loading: !cached,
                 entry: cached,
                 position: {
@@ -1079,6 +1104,7 @@ export default function Reader({
                 window.location.origin,
             );
             initialUrl.searchParams.set('page', '1');
+            initialUrl.searchParams.set('translation', translation);
             if (preview.originReference) {
                 initialUrl.searchParams.set('exclude', preview.originReference);
             }
@@ -1093,14 +1119,16 @@ export default function Reader({
                 .then((entry) => {
                     wordStudyCache.current.set(initialCacheKey, entry);
                     setWordStudyPreview((current) =>
-                        current?.strong === strong
+                        current?.strong === strong &&
+                        current.translation === translation
                             ? { ...current, entry, loading: false }
                             : current,
                     );
                 })
                 .catch(() => {
                     setWordStudyPreview((current) =>
-                        current?.strong === strong
+                        current?.strong === strong &&
+                        current.translation === translation
                             ? {
                                   ...current,
                                   loading: false,
@@ -1110,14 +1138,21 @@ export default function Reader({
                     );
                 });
         },
-        [book.code, chapter, closeWordStudy, wordStudyPreview?.strong],
+        [
+            book.code,
+            chapter,
+            closeWordStudy,
+            edition.slug,
+            wordStudyPreview?.strong,
+            wordStudyPreview?.translation,
+        ],
     );
 
     const loadWordStudyOccurrencePage = useCallback(
         (page: number) => {
             if (!wordStudyPreview?.entry || wordStudyOccurrencesLoading) return;
-            const { strong } = wordStudyPreview;
-            const cacheKey = `${strong}:${wordStudyPreview.originReference ?? ''}:${wordStudyOccurrenceQuery}:${page}`;
+            const { strong, translation } = wordStudyPreview;
+            const cacheKey = `${translation}:${strong}:${wordStudyPreview.originReference ?? ''}:${wordStudyOccurrenceQuery}:${page}`;
             const cached = wordStudyCache.current.get(cacheKey);
             const scrollToOccurrences = () => {
                 window.requestAnimationFrame(() =>
@@ -1133,7 +1168,8 @@ export default function Reader({
             };
             if (cached) {
                 setWordStudyPreview((current) =>
-                    current?.strong === strong
+                    current?.strong === strong &&
+                    current.translation === translation
                         ? { ...current, entry: cached }
                         : current,
                 );
@@ -1147,6 +1183,7 @@ export default function Reader({
                 window.location.origin,
             );
             occurrenceUrl.searchParams.set('page', String(page));
+            occurrenceUrl.searchParams.set('translation', translation);
             if (wordStudyOccurrenceQuery.trim()) {
                 occurrenceUrl.searchParams.set(
                     'q',
@@ -1170,7 +1207,8 @@ export default function Reader({
                 .then((entry) => {
                     wordStudyCache.current.set(cacheKey, entry);
                     setWordStudyPreview((current) =>
-                        current?.strong === strong
+                        current?.strong === strong &&
+                        current.translation === translation
                             ? { ...current, entry }
                             : current,
                     );
@@ -1778,7 +1816,11 @@ export default function Reader({
         }
 
         const normalise = (text: string) =>
-            text.toLowerCase().replace(/[^a-z0-9]/gu, '');
+            text
+                .normalize('NFD')
+                .toLowerCase()
+                .replace(/[\p{M}\u0640]/gu, '')
+                .replace(/[^\p{L}\p{N}]/gu, '');
         const requestedBook = normalise(match[1]!);
         const commonAliases: Record<string, string> = {
             jn: 'JHN',
@@ -2670,6 +2712,21 @@ export default function Reader({
             : 'border-transparent';
     const readerMutedText =
         typography.theme === 'dark' ? 'text-stone-400' : 'text-stone-500';
+    const parallelReferences = (
+        heading: Extract<ReadingItem, { kind: 'heading' }>,
+        translation: ParallelPassage['edition'] = edition,
+    ) => (
+        <ParallelPassageLinks
+            references={heading.parallelReferences}
+            books={libraryBooks}
+            className={readerMutedText}
+            onOpen={(passage, trigger) => {
+                setParallelPassage({ passage, edition: translation, trigger });
+                setParallelPassageOpen(true);
+            }}
+        />
+    );
+
     const readerDivider =
         typography.theme === 'dark' ? 'border-stone-700' : 'border-stone-200';
     const readerDividerBackground =
@@ -2817,6 +2874,8 @@ export default function Reader({
                 return (
                     <div
                         key={`${side}-${row.number}`}
+                        lang={activeEdition?.language}
+                        dir={activeEdition?.language === 'ar' ? 'rtl' : 'ltr'}
                         className="py-4"
                         style={{
                             ...(rowIndex > 0
@@ -2836,25 +2895,31 @@ export default function Reader({
                         {headings.map((heading) => (
                             <div
                                 key={heading.key}
-                                className="group/section ml-[1.625rem] mb-4 flex items-center gap-3"
+                                className="group/section ms-[1.625rem] mb-4 flex items-center gap-3"
                             >
-                                <h2
-                                    data-heading-style={heading.style}
-                                    className={
-                                        heading.style === 'd'
-                                            ? `font-serif text-sm italic ${readerMutedText}`
-                                            : heading.style === 'sp'
-                                              ? 'font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase'
-                                              : isMajorHeading(heading)
-                                                ? 'font-serif text-lg leading-tight font-semibold'
-                                                : `font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`
-                                    }
-                                >
-                                    {renderInlineSequence(
-                                        heading.content,
-                                        openFootnote,
+                                <div className="min-w-0">
+                                    <h2
+                                        data-heading-style={heading.style}
+                                        className={
+                                            heading.style === 'd'
+                                                ? `font-serif text-sm italic ${readerMutedText}`
+                                                : heading.style === 'sp'
+                                                  ? 'font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase'
+                                                  : isMajorHeading(heading)
+                                                    ? 'font-serif text-lg leading-tight font-semibold'
+                                                    : `font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`
+                                        }
+                                    >
+                                        {renderInlineSequence(
+                                            heading.content,
+                                            openFootnote,
+                                        )}
+                                    </h2>
+                                    {parallelReferences(
+                                        heading,
+                                        activeEdition ?? edition,
                                     )}
-                                </h2>
+                                </div>
                                 {side === 'primary' &&
                                     notesForSection(heading).length > 0 && (
                                         <NoteMarker
@@ -2869,7 +2934,7 @@ export default function Reader({
                         ))}
                         <div className="group/verse grid grid-cols-[1.25rem_minmax(0,1fr)_2rem] items-start gap-x-1.5">
                             <span
-                                className={`pt-1 text-right font-sans text-sm tabular-nums ${readerMutedText}`}
+                                className={`pt-1 text-end font-sans text-sm tabular-nums ${readerMutedText}`}
                             >
                                 {row.number}
                             </span>
@@ -2882,7 +2947,8 @@ export default function Reader({
                                           verse,
                                           openFootnote,
                                           originalLanguageToolsEnabled &&
-                                              activeEdition?.slug === 'webp'
+                                              activeEdition?.capabilities
+                                                  .originalLanguageTools
                                               ? openWordStudy
                                               : undefined,
                                       )
@@ -3231,7 +3297,9 @@ export default function Reader({
                             {bookMetadata.category}
                         </p>
                         <h1
-                            className="mt-3 font-serif text-[clamp(2rem,9.5vw,4.4rem)] [overflow-wrap:anywhere] leading-none font-black tracking-[-0.04em] lg:text-[4.8rem]"
+                            lang={edition.language}
+                            dir="auto"
+                            className="mt-3 text-left font-serif text-[clamp(2rem,9.5vw,4.4rem)] [overflow-wrap:anywhere] leading-none font-black tracking-[-0.04em] lg:text-[4.8rem] [&:lang(ar)]:leading-[1.4]"
                             style={
                                 bookReadingTransition
                                     ? { viewTransitionName: 'book-title' }
@@ -3316,6 +3384,7 @@ export default function Reader({
                                     book={book}
                                     chapter={chapter}
                                     books={libraryBooks}
+                                    language={edition.language}
                                     disabled={Boolean(comparison)}
                                     onNavigate={(code, number) =>
                                         changeChapter(number, code)
@@ -3323,12 +3392,10 @@ export default function Reader({
                                 />
                                 {typeof window !== 'undefined' &&
                                     createPortal(
-                                        <div
-                                            className={`fixed top-2.5 left-2 z-40 flex h-10 items-center rounded-full border p-1 sm:left-4 lg:left-[16.5rem] ${topbarSurface}`}
-                                        >
+                                        <div className="fixed top-2.5 left-2 z-40 flex items-center gap-1 sm:left-4 lg:left-[16.5rem]">
                                             <div
                                                 ref={translationRef}
-                                                className="relative"
+                                                className={`relative flex h-10 w-[5.5rem] shrink-0 items-center rounded-full border p-1 ${topbarSurface}`}
                                             >
                                                 <button
                                                     type="button"
@@ -3350,11 +3417,11 @@ export default function Reader({
                                                         );
                                                         setHighlightOpen(false);
                                                     }}
-                                                    className={`flex h-8 cursor-pointer items-center gap-1 rounded-full border border-transparent px-2.5 text-xs font-semibold tracking-[0.08em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] sm:px-3 ${topbarControl} ${readerPanelControlState(translationOpen)}`}
+                                                    className={`flex h-8 w-full cursor-pointer items-center justify-between gap-1 rounded-full border border-transparent px-2 text-xs font-semibold tracking-[0.08em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] ${topbarControl} ${readerPanelControlState(translationOpen)}`}
                                                 >
                                                     {edition.abbreviation}
                                                     <ChevronDown
-                                                        className={`size-3.5 transition-transform ${translationOpen ? 'rotate-180' : ''}`}
+                                                        className={`size-3.5 shrink-0 transition-transform ${translationOpen ? 'rotate-180' : ''}`}
                                                     />
                                                 </button>
                                                 {translationOpen && (
@@ -3398,7 +3465,7 @@ export default function Reader({
                                                                             }
                                                                             className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--reader-accent)] ${selected ? (typography.theme === 'dark' ? 'bg-white/10' : 'bg-[#f4eadc]') : outlineItemHover}`}
                                                                         >
-                                                                            <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-current/15 font-serif text-xs font-bold">
+                                                                            <span className="grid h-8 w-16 shrink-0 place-items-center rounded-lg border border-current/15 px-2 font-serif text-xs font-bold whitespace-nowrap">
                                                                                 {
                                                                                     available.abbreviation
                                                                                 }
@@ -3457,230 +3524,236 @@ export default function Reader({
                                                     </section>
                                                 )}
                                             </div>
-                                        </div>,
-                                        window.document.body,
-                                    )}
-                                {typeof window !== 'undefined' &&
-                                    createPortal(
-                                        <div
-                                            ref={comparisonRef}
-                                            className="fixed top-2.5 left-[6rem] z-40 sm:left-[6.75rem] lg:left-[22.75rem]"
-                                        >
-                                            <button
-                                                type="button"
-                                                aria-label="Compare passages"
-                                                aria-haspopup="dialog"
-                                                aria-expanded={comparisonOpen}
-                                                onClick={() => {
-                                                    setComparisonOpen(
-                                                        (open) => !open,
-                                                    );
-                                                    setTranslationOpen(false);
-                                                    setReaderToolsOpen(false);
-                                                    setEditionPreferencesOpen(
-                                                        false,
-                                                    );
-                                                }}
-                                                className={`grid size-10 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] ${comparison || comparisonOpen ? topbarControlActive : `border-transparent ${topbarControl}`}`}
+                                            <div
+                                                ref={comparisonRef}
+                                                className="relative shrink-0"
                                             >
-                                                <Columns2 className="size-5" />
-                                            </button>
-
-                                            {comparisonOpen && (
-                                                <section
-                                                    role="dialog"
-                                                    aria-labelledby="comparison-title"
-                                                    className={`fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-12 sm:left-0 sm:w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
+                                                <button
+                                                    type="button"
+                                                    aria-label="Compare passages"
+                                                    aria-haspopup="dialog"
+                                                    aria-expanded={
+                                                        comparisonOpen
+                                                    }
+                                                    onClick={() => {
+                                                        setComparisonOpen(
+                                                            (open) => !open,
+                                                        );
+                                                        setTranslationOpen(
+                                                            false,
+                                                        );
+                                                        setReaderToolsOpen(
+                                                            false,
+                                                        );
+                                                        setEditionPreferencesOpen(
+                                                            false,
+                                                        );
+                                                    }}
+                                                    className={`grid size-10 cursor-pointer place-items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] ${comparison || comparisonOpen ? topbarControlActive : `border-transparent ${topbarControl}`}`}
                                                 >
-                                                    <div
-                                                        className={`flex items-start justify-between gap-3 border-b px-5 py-4 ${readerDivider}`}
+                                                    <Columns2 className="size-5" />
+                                                </button>
+
+                                                {comparisonOpen && (
+                                                    <section
+                                                        role="dialog"
+                                                        aria-labelledby="comparison-title"
+                                                        className={`fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-12 sm:left-0 sm:w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
                                                     >
-                                                        <div>
-                                                            <h2
-                                                                id="comparison-title"
-                                                                className="font-serif text-xl font-semibold"
-                                                            >
-                                                                Compare
-                                                            </h2>
-                                                            <p
-                                                                className={`mt-1 text-xs leading-5 ${readerMutedText}`}
-                                                            >
-                                                                Read another
-                                                                translation or
-                                                                passage beside
-                                                                this one.
-                                                            </p>
-                                                        </div>
-                                                        {comparison && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={
-                                                                    closeComparison
-                                                                }
-                                                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[var(--reader-accent)] focus-visible:outline-2 focus-visible:outline-[#805a36] ${outlineItemHover}`}
-                                                            >
-                                                                <X className="size-3.5" />
-                                                                Close
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                    <div className="p-3">
                                                         <div
-                                                            className={`grid grid-cols-2 rounded-full p-1 ${typography.theme === 'dark' ? 'bg-white/8' : 'bg-[#eee4d6]'}`}
+                                                            className={`flex items-start justify-between gap-3 border-b px-5 py-4 ${readerDivider}`}
                                                         >
-                                                            {(
-                                                                [
-                                                                    [
-                                                                        'translation',
-                                                                        'Translation',
-                                                                    ],
-                                                                    [
-                                                                        'passage',
-                                                                        'Passage',
-                                                                    ],
-                                                                ] as const
-                                                            ).map(
-                                                                ([
-                                                                    value,
-                                                                    label,
-                                                                ]) => (
-                                                                    <button
-                                                                        key={
-                                                                            value
-                                                                        }
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            setComparisonTab(
-                                                                                value,
-                                                                            )
-                                                                        }
-                                                                        className={`cursor-pointer rounded-full px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-[#805a36] ${comparisonTab === value ? (typography.theme === 'dark' ? 'bg-white/12 text-stone-100 shadow-sm' : 'bg-[#fffdf9] shadow-sm') : typography.theme === 'dark' ? 'text-stone-400 hover:text-stone-100' : 'text-stone-600 hover:text-stone-950'}`}
-                                                                    >
-                                                                        {label}
-                                                                    </button>
-                                                                ),
+                                                            <div>
+                                                                <h2
+                                                                    id="comparison-title"
+                                                                    className="font-serif text-xl font-semibold"
+                                                                >
+                                                                    Compare
+                                                                </h2>
+                                                                <p
+                                                                    className={`mt-1 text-xs leading-5 ${readerMutedText}`}
+                                                                >
+                                                                    Read another
+                                                                    translation
+                                                                    or passage
+                                                                    beside this
+                                                                    one.
+                                                                </p>
+                                                            </div>
+                                                            {comparison && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={
+                                                                        closeComparison
+                                                                    }
+                                                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[var(--reader-accent)] focus-visible:outline-2 focus-visible:outline-[#805a36] ${outlineItemHover}`}
+                                                                >
+                                                                    <X className="size-3.5" />
+                                                                    Close
+                                                                </button>
                                                             )}
                                                         </div>
-
-                                                        {comparisonTab ===
-                                                        'translation' ? (
-                                                            <div className="mt-3 grid gap-1">
-                                                                {availableEditions
-                                                                    .filter(
-                                                                        (
-                                                                            available,
-                                                                        ) =>
-                                                                            available.slug !==
-                                                                            edition.slug,
-                                                                    )
-                                                                    .map(
-                                                                        (
-                                                                            available,
-                                                                        ) => (
-                                                                            <button
-                                                                                key={
-                                                                                    available.slug
-                                                                                }
-                                                                                type="button"
-                                                                                onClick={() =>
-                                                                                    startComparison(
-                                                                                        available.slug,
-                                                                                    )
-                                                                                }
-                                                                                className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36] ${outlineItemHover}`}
-                                                                            >
-                                                                                <span className="grid size-9 place-items-center rounded-lg border border-stone-300 font-serif text-xs font-bold">
-                                                                                    {
-                                                                                        available.abbreviation
-                                                                                    }
-                                                                                </span>
-                                                                                <span>
-                                                                                    <span className="block font-serif text-sm font-semibold">
-                                                                                        {
-                                                                                            available.name
-                                                                                        }
-                                                                                    </span>
-                                                                                    <span
-                                                                                        className={`text-xs ${readerMutedText}`}
-                                                                                    >
-                                                                                        {
-                                                                                            available.language
-                                                                                        }
-                                                                                    </span>
-                                                                                </span>
-                                                                            </button>
-                                                                        ),
-                                                                    )}
-                                                                {availableEditions.length <=
-                                                                    1 && (
-                                                                    <p className="px-3 py-4 text-sm text-stone-500">
-                                                                        No other
-                                                                        translation
-                                                                        contains
-                                                                        this
-                                                                        passage.
-                                                                    </p>
+                                                        <div className="p-3">
+                                                            <div
+                                                                className={`grid grid-cols-2 rounded-full p-1 ${typography.theme === 'dark' ? 'bg-white/8' : 'bg-[#eee4d6]'}`}
+                                                            >
+                                                                {(
+                                                                    [
+                                                                        [
+                                                                            'translation',
+                                                                            'Translation',
+                                                                        ],
+                                                                        [
+                                                                            'passage',
+                                                                            'Passage',
+                                                                        ],
+                                                                    ] as const
+                                                                ).map(
+                                                                    ([
+                                                                        value,
+                                                                        label,
+                                                                    ]) => (
+                                                                        <button
+                                                                            key={
+                                                                                value
+                                                                            }
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                setComparisonTab(
+                                                                                    value,
+                                                                                )
+                                                                            }
+                                                                            className={`cursor-pointer rounded-full px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-[#805a36] ${comparisonTab === value ? (typography.theme === 'dark' ? 'bg-white/12 text-stone-100 shadow-sm' : 'bg-[#fffdf9] shadow-sm') : typography.theme === 'dark' ? 'text-stone-400 hover:text-stone-100' : 'text-stone-600 hover:text-stone-950'}`}
+                                                                        >
+                                                                            {
+                                                                                label
+                                                                            }
+                                                                        </button>
+                                                                    ),
                                                                 )}
                                                             </div>
-                                                        ) : (
-                                                            <form
-                                                                className="mt-4"
-                                                                onSubmit={(
-                                                                    event,
-                                                                ) => {
-                                                                    event.preventDefault();
-                                                                    startPassageComparison();
-                                                                }}
-                                                            >
-                                                                <label
-                                                                    htmlFor="comparison-passage"
-                                                                    className="text-xs font-semibold tracking-[0.16em] text-stone-500 uppercase"
-                                                                >
-                                                                    Passage
-                                                                </label>
-                                                                <div className="mt-2 flex gap-2">
-                                                                    <input
-                                                                        id="comparison-passage"
-                                                                        value={
-                                                                            comparisonPassageInput
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) => {
-                                                                            setComparisonPassageInput(
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            );
-                                                                            setComparisonPassageError(
-                                                                                undefined,
-                                                                            );
-                                                                        }}
-                                                                        placeholder="Genesis 1"
-                                                                        className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm focus:border-[#805a36] focus:outline-none ${typography.theme === 'dark' ? 'border-stone-600 bg-black/20 text-stone-100 placeholder:text-stone-500' : 'border-stone-300 bg-white'}`}
-                                                                    />
-                                                                    <button
-                                                                        type="submit"
-                                                                        className="cursor-pointer rounded-xl bg-[#9a5428] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7f4320] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36]"
-                                                                    >
-                                                                        Compare
-                                                                    </button>
+
+                                                            {comparisonTab ===
+                                                            'translation' ? (
+                                                                <div className="mt-3 grid gap-1">
+                                                                    {availableEditions
+                                                                        .filter(
+                                                                            (
+                                                                                available,
+                                                                            ) =>
+                                                                                available.slug !==
+                                                                                edition.slug,
+                                                                        )
+                                                                        .map(
+                                                                            (
+                                                                                available,
+                                                                            ) => (
+                                                                                <button
+                                                                                    key={
+                                                                                        available.slug
+                                                                                    }
+                                                                                    type="button"
+                                                                                    onClick={() =>
+                                                                                        startComparison(
+                                                                                            available.slug,
+                                                                                        )
+                                                                                    }
+                                                                                    className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36] ${outlineItemHover}`}
+                                                                                >
+                                                                                    <span className="grid h-9 w-16 shrink-0 place-items-center rounded-lg border border-stone-300 px-2 font-serif text-xs font-bold whitespace-nowrap">
+                                                                                        {
+                                                                                            available.abbreviation
+                                                                                        }
+                                                                                    </span>
+                                                                                    <span>
+                                                                                        <span className="block font-serif text-sm font-semibold">
+                                                                                            {
+                                                                                                available.name
+                                                                                            }
+                                                                                        </span>
+                                                                                        <span
+                                                                                            className={`text-xs ${readerMutedText}`}
+                                                                                        >
+                                                                                            {
+                                                                                                available.language
+                                                                                            }
+                                                                                        </span>
+                                                                                    </span>
+                                                                                </button>
+                                                                            ),
+                                                                        )}
+                                                                    {availableEditions.length <=
+                                                                        1 && (
+                                                                        <p className="px-3 py-4 text-sm text-stone-500">
+                                                                            No
+                                                                            other
+                                                                            translation
+                                                                            contains
+                                                                            this
+                                                                            passage.
+                                                                        </p>
+                                                                    )}
                                                                 </div>
-                                                                {comparisonPassageError && (
-                                                                    <p
-                                                                        role="alert"
-                                                                        className="mt-2 text-xs text-red-700"
+                                                            ) : (
+                                                                <form
+                                                                    className="mt-4"
+                                                                    onSubmit={(
+                                                                        event,
+                                                                    ) => {
+                                                                        event.preventDefault();
+                                                                        startPassageComparison();
+                                                                    }}
+                                                                >
+                                                                    <label
+                                                                        htmlFor="comparison-passage"
+                                                                        className="text-xs font-semibold tracking-[0.16em] text-stone-500 uppercase"
                                                                     >
-                                                                        {
-                                                                            comparisonPassageError
-                                                                        }
-                                                                    </p>
-                                                                )}
-                                                            </form>
-                                                        )}
-                                                    </div>
-                                                </section>
-                                            )}
+                                                                        Passage
+                                                                    </label>
+                                                                    <div className="mt-2 flex gap-2">
+                                                                        <input
+                                                                            id="comparison-passage"
+                                                                            value={
+                                                                                comparisonPassageInput
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) => {
+                                                                                setComparisonPassageInput(
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                                );
+                                                                                setComparisonPassageError(
+                                                                                    undefined,
+                                                                                );
+                                                                            }}
+                                                                            placeholder="Genesis 1"
+                                                                            className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm focus:border-[#805a36] focus:outline-none ${typography.theme === 'dark' ? 'border-stone-600 bg-black/20 text-stone-100 placeholder:text-stone-500' : 'border-stone-300 bg-white'}`}
+                                                                        />
+                                                                        <button
+                                                                            type="submit"
+                                                                            className="cursor-pointer rounded-xl bg-[#9a5428] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7f4320] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36]"
+                                                                        >
+                                                                            Compare
+                                                                        </button>
+                                                                    </div>
+                                                                    {comparisonPassageError && (
+                                                                        <p
+                                                                            role="alert"
+                                                                            className="mt-2 text-xs text-red-700"
+                                                                        >
+                                                                            {
+                                                                                comparisonPassageError
+                                                                            }
+                                                                        </p>
+                                                                    )}
+                                                                </form>
+                                                            )}
+                                                        </div>
+                                                    </section>
+                                                )}
+                                            </div>
                                         </div>,
                                         window.document.body,
                                     )}
@@ -4529,7 +4602,7 @@ export default function Reader({
                                         </div>,
                                         window.document.body,
                                     )}
-                                {(edition.capabilities.originalLanguageTools ||
+                                {(canUseOriginalLanguageTools ||
                                     edition.capabilities.redLetterWords) &&
                                     typeof window !== 'undefined' &&
                                     createPortal(
@@ -4581,8 +4654,7 @@ export default function Reader({
                                                         </p>
                                                     </div>
                                                     <div className="grid gap-1 p-2">
-                                                        {edition.capabilities
-                                                            .originalLanguageTools && (
+                                                        {canUseOriginalLanguageTools && (
                                                             <button
                                                                 type="button"
                                                                 role="switch"
@@ -4918,6 +4990,13 @@ export default function Reader({
                         <article
                             ref={readerArticleRef}
                             data-reader-chapter-content
+                            lang={edition.language}
+                            dir={
+                                !comparison && edition.language === 'ar'
+                                    ? 'rtl'
+                                    : 'ltr'
+                            }
+                            data-edition={edition.slug}
                             onWheelCapture={handleComparisonFrameWheel}
                             className={`${comparison ? 'pt-0' : 'pt-8'} ${comparison?.mode === 'passage' ? (focusedPassage ? 'sticky top-[22.25rem] h-[calc(100vh-22.25rem)] overflow-hidden sm:top-[19.15rem] sm:h-[calc(100vh-19.15rem)]' : 'sticky top-[14.9rem] h-[calc(100vh-14.9rem)] overflow-hidden') : ''} font-serif`}
                             style={{
@@ -4984,6 +5063,15 @@ export default function Reader({
                                                                 }
                                                             >
                                                                 <div
+                                                                    lang={
+                                                                        edition.language
+                                                                    }
+                                                                    dir={
+                                                                        edition.language ===
+                                                                        'ar'
+                                                                            ? 'rtl'
+                                                                            : 'ltr'
+                                                                    }
                                                                     className={`${mobileComparisonSide === 'primary' ? 'block' : 'hidden'} md:block`}
                                                                     style={{
                                                                         viewTransitionName: `comparison-left-${rowIndex}`,
@@ -4998,31 +5086,36 @@ export default function Reader({
                                                                                     heading.key
                                                                                 }
                                                                                 id={`section-${heading.key}`}
-                                                                                className={`group/section ml-[1.625rem] flex items-center gap-3 scroll-mt-[9rem] ${isMajorHeading(heading) ? 'mt-1 mb-2' : 'mb-4'}`}
+                                                                                className={`group/section ms-[1.625rem] flex items-center gap-3 scroll-mt-[9rem] ${isMajorHeading(heading) ? 'mt-1 mb-2' : 'mb-4'}`}
                                                                             >
-                                                                                <h2
-                                                                                    data-heading-style={
-                                                                                        heading.style
-                                                                                    }
-                                                                                    className={
-                                                                                        heading.style ===
-                                                                                        'd'
-                                                                                            ? `font-serif text-sm italic ${readerMutedText}`
-                                                                                            : heading.style ===
-                                                                                                'sp'
-                                                                                              ? 'font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase'
-                                                                                              : isMajorHeading(
-                                                                                                      heading,
-                                                                                                  )
-                                                                                                ? 'font-serif text-lg leading-tight font-semibold'
-                                                                                                : `font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`
-                                                                                    }
-                                                                                >
-                                                                                    {renderInlineSequence(
-                                                                                        heading.content,
-                                                                                        openFootnote,
+                                                                                <div className="min-w-0">
+                                                                                    <h2
+                                                                                        data-heading-style={
+                                                                                            heading.style
+                                                                                        }
+                                                                                        className={
+                                                                                            heading.style ===
+                                                                                            'd'
+                                                                                                ? `font-serif text-sm italic ${readerMutedText}`
+                                                                                                : heading.style ===
+                                                                                                    'sp'
+                                                                                                  ? 'font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase'
+                                                                                                  : isMajorHeading(
+                                                                                                          heading,
+                                                                                                      )
+                                                                                                    ? 'font-serif text-lg leading-tight font-semibold'
+                                                                                                    : `font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`
+                                                                                        }
+                                                                                    >
+                                                                                        {renderInlineSequence(
+                                                                                            heading.content,
+                                                                                            openFootnote,
+                                                                                        )}
+                                                                                    </h2>
+                                                                                    {parallelReferences(
+                                                                                        heading,
                                                                                     )}
-                                                                                </h2>
+                                                                                </div>
                                                                                 {notesForSection(
                                                                                     heading,
                                                                                 )
@@ -5045,7 +5138,7 @@ export default function Reader({
                                                                     )}
                                                                     <div className="group/verse grid grid-cols-[1.25rem_minmax(0,1fr)_2rem] items-start gap-x-1.5">
                                                                         <span
-                                                                            className={`pt-1 text-right font-sans text-sm tabular-nums ${readerMutedText}`}
+                                                                            className={`pt-1 text-end font-sans text-sm tabular-nums ${readerMutedText}`}
                                                                         >
                                                                             {
                                                                                 row.number
@@ -5064,8 +5157,9 @@ export default function Reader({
                                                                                       row.primary,
                                                                                       openFootnote,
                                                                                       originalLanguageToolsEnabled &&
-                                                                                          edition.slug ===
-                                                                                              'webp'
+                                                                                          edition
+                                                                                              .capabilities
+                                                                                              .originalLanguageTools
                                                                                           ? openWordStudy
                                                                                           : undefined,
                                                                                   )
@@ -5085,6 +5179,19 @@ export default function Reader({
                                                                 </div>
                                                                 <div
                                                                     data-comparison-readonly
+                                                                    lang={
+                                                                        comparison
+                                                                            .edition
+                                                                            .language
+                                                                    }
+                                                                    dir={
+                                                                        comparison
+                                                                            .edition
+                                                                            .language ===
+                                                                        'ar'
+                                                                            ? 'rtl'
+                                                                            : 'ltr'
+                                                                    }
                                                                     className={`${mobileComparisonSide === 'comparison' ? 'block' : 'hidden'} md:block`}
                                                                     style={{
                                                                         viewTransitionName: `comparison-right-${rowIndex}`,
@@ -5094,25 +5201,33 @@ export default function Reader({
                                                                         (
                                                                             heading,
                                                                         ) => (
-                                                                            <h2
-                                                                                key={
-                                                                                    heading.key
-                                                                                }
-                                                                                data-heading-style={
-                                                                                    heading.style
-                                                                                }
-                                                                                className={`ml-[1.625rem] ${heading.style === 'd' ? `mb-4 font-serif text-sm italic ${readerMutedText}` : heading.style === 'sp' ? 'mb-3 font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase' : isMajorHeading(heading) ? 'mt-1 mb-2 font-serif text-lg leading-tight font-semibold' : `mb-4 font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`}`}
-                                                                            >
-                                                                                {renderInlineSequence(
-                                                                                    heading.content,
-                                                                                    openFootnote,
-                                                                                )}
-                                                                            </h2>
+                                                                            <div className="min-w-0">
+                                                                                <h2
+                                                                                    key={
+                                                                                        heading.key
+                                                                                    }
+                                                                                    data-heading-style={
+                                                                                        heading.style
+                                                                                    }
+                                                                                    className={`ms-[1.625rem] ${heading.style === 'd' ? `mb-4 font-serif text-sm italic ${readerMutedText}` : heading.style === 'sp' ? 'mb-3 font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase' : isMajorHeading(heading) ? 'mt-1 mb-2 font-serif text-lg leading-tight font-semibold' : `mb-4 font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`}`}
+                                                                                >
+                                                                                    {renderInlineSequence(
+                                                                                        heading.content,
+                                                                                        openFootnote,
+                                                                                    )}
+                                                                                </h2>
+                                                                                <div className="ms-[1.625rem]">
+                                                                                    {parallelReferences(
+                                                                                        heading,
+                                                                                        comparison.edition,
+                                                                                    )}
+                                                                                </div>
+                                                                            </div>
                                                                         ),
                                                                     )}
                                                                     <div className="group/verse grid grid-cols-[1.25rem_minmax(0,1fr)_2rem] items-start gap-x-1.5">
                                                                         <span
-                                                                            className={`pt-1 text-right font-sans text-sm tabular-nums ${readerMutedText}`}
+                                                                            className={`pt-1 text-end font-sans text-sm tabular-nums ${readerMutedText}`}
                                                                         >
                                                                             {
                                                                                 row.number
@@ -5135,8 +5250,8 @@ export default function Reader({
                                                                                       originalLanguageToolsEnabled &&
                                                                                           comparison
                                                                                               .edition
-                                                                                              .slug ===
-                                                                                              'webp'
+                                                                                              .capabilities
+                                                                                              .originalLanguageTools
                                                                                           ? openWordStudy
                                                                                           : undefined,
                                                                                   )
@@ -5209,14 +5324,17 @@ export default function Reader({
                                             data-heading-style={item.style}
                                             className={`group/section grid scroll-mt-[10rem] grid-cols-[1.5rem_minmax(0,1fr)_2rem] md:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 ${readingHeadingLayoutClass(content, index, readerSectionDivider)} ${isMajorHeading(item) ? 'mb-2' : 'mb-4'}`}
                                         >
-                                            <h2
-                                                className={`col-start-2 md:col-start-3 ${headingTextClass(item, readerMutedText)}`}
-                                            >
-                                                {renderInlineSequence(
-                                                    item.content,
-                                                    openFootnote,
-                                                )}
-                                            </h2>
+                                            <div className="col-start-2 min-w-0 md:col-start-3">
+                                                <h2
+                                                    className={`${headingTextClass(item, readerMutedText)}`}
+                                                >
+                                                    {renderInlineSequence(
+                                                        item.content,
+                                                        openFootnote,
+                                                    )}
+                                                </h2>
+                                                {parallelReferences(item)}
+                                            </div>
                                             {notesForSection(item).length >
                                                 0 && (
                                                 <NoteMarker
@@ -5245,7 +5363,8 @@ export default function Reader({
                                                     item.segments,
                                                     openFootnote,
                                                     originalLanguageToolsEnabled &&
-                                                        edition.slug === 'webp'
+                                                        edition.capabilities
+                                                            .originalLanguageTools
                                                         ? openWordStudy
                                                         : undefined,
                                                 )}
@@ -5256,7 +5375,7 @@ export default function Reader({
                                             {index === firstVerseIndex && (
                                                 <div
                                                     aria-hidden="true"
-                                                    className="mb-3 pl-8 text-5xl leading-none text-[var(--reader-accent)] md:hidden"
+                                                    className="mb-3 ps-8 text-5xl leading-none text-[var(--reader-accent)] md:hidden"
                                                 >
                                                     {chapter}
                                                 </div>
@@ -5279,9 +5398,12 @@ export default function Reader({
                                                 id={`verse-${item.number}`}
                                                 className={`group/verse grid scroll-mt-[10rem] grid-cols-[1.5rem_minmax(0,1fr)_2rem] md:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2 py-1.5 ${item.breakBefore ? 'mt-5' : ''}`}
                                             >
-                                                <span aria-hidden="true" className="hidden md:block" />
                                                 <span
-                                                    className={`pt-1 text-right text-sm tabular-nums ${readerMutedText}`}
+                                                    aria-hidden="true"
+                                                    className="hidden md:block"
+                                                />
+                                                <span
+                                                    className={`pt-1 text-end text-sm tabular-nums ${readerMutedText}`}
                                                 >
                                                     {item.number}
                                                 </span>
@@ -5294,8 +5416,8 @@ export default function Reader({
                                                         item,
                                                         openFootnote,
                                                         originalLanguageToolsEnabled &&
-                                                            edition.slug ===
-                                                                'webp'
+                                                            edition.capabilities
+                                                                .originalLanguageTools
                                                             ? openWordStudy
                                                             : undefined,
                                                     )}
@@ -5316,6 +5438,19 @@ export default function Reader({
                         </article>
                     </div>
                 </main>
+
+                {parallelPassage && (
+                    <ParallelPassageDrawer
+                        key={
+                            parallelPassage.edition.slug +
+                            ':' +
+                            parallelPassage.passage.label
+                        }
+                        target={parallelPassage}
+                        open={parallelPassageOpen}
+                        onClose={() => setParallelPassageOpen(false)}
+                    />
+                )}
 
                 {noteOpen && (
                     <>

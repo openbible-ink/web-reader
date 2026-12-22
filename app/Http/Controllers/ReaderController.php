@@ -147,6 +147,9 @@ class ReaderController extends Controller
                         'language' => $edition->language,
                         'sourceFormat' => $edition->source_format,
                         'variantProfile' => $edition->variant_profile,
+                        'capabilities' => [
+                            'originalLanguageTools' => $edition->supportsOriginalLanguageTools(),
+                        ],
                     ],
                     'book' => [
                         'code' => $comparisonBook->book_code,
@@ -178,6 +181,9 @@ class ReaderController extends Controller
                         'language' => $comparisonBook->edition->language,
                         'sourceFormat' => $comparisonBook->edition->source_format,
                         'variantProfile' => $comparisonBook->edition->variant_profile,
+                        'capabilities' => [
+                            'originalLanguageTools' => $comparisonBook->edition->supportsOriginalLanguageTools(),
+                        ],
                     ],
                     'book' => [
                         'code' => $comparisonBook->book_code,

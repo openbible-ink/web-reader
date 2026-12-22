@@ -9,8 +9,41 @@ use Illuminate\Support\Facades\File;
 use RuntimeException;
 use ZipArchive;
 
-class WebpLibrary
+class UsfmLibrary
 {
+    public const EDITIONS = [
+        'webp' => [
+            'name' => 'World English Bible',
+            'abbreviation' => 'WEB',
+            'language' => 'en-US',
+            'attribution' => 'World English Bible, Public Domain. “World English Bible” is a trademark of eBible.org.',
+        ],
+        'bsb' => [
+            'name' => 'Berean Standard Bible',
+            'abbreviation' => 'BSB',
+            'language' => 'en',
+            'attribution' => 'The Holy Bible, Berean Standard Bible, BSB. Public Domain. Source: eBible.org (engbsb).',
+        ],
+        'ylt' => [
+            'name' => "Young's Literal Translation",
+            'abbreviation' => 'YLT',
+            'language' => 'en-GB',
+            'attribution' => "Young's Literal Translation by Robert Young. Public Domain. Source: eBible.org (engylt).",
+        ],
+        'arb-vd' => [
+            'name' => 'Arabic Van Dyck Bible',
+            'abbreviation' => 'AVD',
+            'language' => 'ar',
+            'attribution' => 'Arabic Van Dyck Bible, Syrian Mission. Public Domain. Source: eBible.org (arb-vd), contributed by American Bible Society.',
+        ],
+        'rv1909' => [
+            'name' => 'Reina-Valera 1909',
+            'abbreviation' => 'RV1909',
+            'language' => 'es',
+            'attribution' => 'Santa Biblia, Reina-Valera 1909. Dominio público. Fuente: eBible.org (spaRV1909).',
+        ],
+    ];
+
     /** @var array<string, array{position: int, name: string}> */
     private const BOOKS = [
         'GEN' => ['position' => 1, 'name' => 'Genesis'], 'EXO' => ['position' => 2, 'name' => 'Exodus'],
@@ -49,8 +82,9 @@ class WebpLibrary
     ];
 
     /** @return array{imported: int, ignored: list<string>} */
-    public function import(string $source): array
+    public function import(string $slug, string $source): array
     {
+        $editionMetadata = self::EDITIONS[$slug] ?? throw new RuntimeException("Unsupported USFM edition: {$slug}");
         $entries = $this->readSource($source);
         $books = [];
         $ignored = [];
@@ -72,14 +106,14 @@ class WebpLibrary
 
             $metadata = $this->metadata($contents);
             if (isset($books[$metadata['code']])) {
-                throw new RuntimeException("Duplicate WEB book code {$metadata['code']} in source archive.");
+                throw new RuntimeException("Duplicate book code {$metadata['code']} in source archive.");
             }
             $books[$metadata['code']] = ['source' => $contents, ...$metadata];
         }
 
         $missing = array_diff(array_keys(self::BOOKS), array_keys($books));
         if ($missing !== []) {
-            throw new RuntimeException('WEB archive is incomplete; missing: '.implode(', ', $missing));
+            throw new RuntimeException('USFM archive is incomplete; missing: '.implode(', ', $missing));
         }
 
         uasort($books, fn (array $left, array $right): int => self::BOOKS[$left['code']]['position'] <=> self::BOOKS[$right['code']]['position']);
@@ -91,18 +125,15 @@ class WebpLibrary
                 fn (array $book): bool => str_contains($book['source'], '\\wj'),
             ),
         ];
-        $destination = public_path('bibles/webp');
+        $destination = public_path("bibles/{$slug}");
         File::ensureDirectoryExists($destination);
 
-        return DB::transaction(function () use ($books, $capabilities, $destination, $ignored): array {
+        return DB::transaction(function () use ($slug, $editionMetadata, $books, $capabilities, $destination, $ignored): array {
             $edition = BibleEdition::query()->updateOrCreate(
-                ['slug' => 'webp'],
+                ['slug' => $slug],
                 [
-                    'name' => 'World English Bible',
-                    'abbreviation' => 'WEB',
-                    'language' => 'en-US',
+                    ...$editionMetadata,
                     'licence' => 'Public Domain',
-                    'attribution' => 'World English Bible, Public Domain. “World English Bible” is a trademark of eBible.org.',
                     'source_format' => 'usfm',
                     'variant_profile' => null,
                     'capabilities' => $capabilities,
@@ -112,13 +143,16 @@ class WebpLibrary
             foreach ($books as $code => $book) {
                 $canonical = self::BOOKS[$code];
                 $filename = sprintf('%02d-%s.usfm', $canonical['position'], $code);
-                File::put($destination.DIRECTORY_SEPARATOR.$filename, $book['source']);
+                $path = $destination.DIRECTORY_SEPARATOR.$filename;
+                if (! File::exists($path) || File::get($path) !== $book['source']) {
+                    File::replace($path, $book['source']);
+                }
                 BibleBook::query()->updateOrCreate(
                     ['edition_id' => $edition->id, 'book_code' => $code],
                     [
-                        'name' => $canonical['name'],
+                        'name' => str_starts_with($editionMetadata['language'], 'en') ? $canonical['name'] : ($book['shortName'] ?? $canonical['name']),
                         'long_name' => $book['longName'],
-                        'source_path' => '/bibles/webp/'.$filename,
+                        'source_path' => "/bibles/{$slug}/".$filename,
                         'chapter_count' => $book['chapterCount'],
                         'canon_position' => $canonical['position'],
                     ],
@@ -141,12 +175,12 @@ class WebpLibrary
             return $entries;
         }
         if (! File::isFile($source)) {
-            throw new RuntimeException("WEB source does not exist: {$source}");
+            throw new RuntimeException("USFM source does not exist: {$source}");
         }
 
         $archive = new ZipArchive;
         if ($archive->open($source) !== true) {
-            throw new RuntimeException("Unable to open WEB ZIP archive: {$source}");
+            throw new RuntimeException("Unable to open USFM ZIP archive: {$source}");
         }
         $entries = [];
         try {
@@ -157,7 +191,7 @@ class WebpLibrary
                 }
                 $contents = $archive->getFromIndex($index);
                 if ($contents === false) {
-                    throw new RuntimeException("Unable to read {$name} from WEB archive.");
+                    throw new RuntimeException("Unable to read {$name} from USFM archive.");
                 }
                 $entries[basename($name)] = $contents;
             }
@@ -168,20 +202,22 @@ class WebpLibrary
         return $entries;
     }
 
-    /** @return array{code: string, longName: string|null, chapterCount: int} */
+    /** @return array{code: string, shortName: string|null, longName: string|null, chapterCount: int} */
     private function metadata(string $source): array
     {
         preg_match('/^\\\\id\s+([^\s]+)/m', $source, $id);
         preg_match('/^\\\\toc1\s+(.+)$/m', $source, $longName);
+        preg_match('/^\\\\toc2[ \t]+(.+)$/m', $source, $shortName);
         preg_match_all('/^\\\\c\s+([0-9]+)/m', $source, $chapters);
         $code = strtoupper(trim($id[1] ?? ''));
         $chapterNumbers = array_map('intval', $chapters[1]);
         if ($code === '' || ($chapterNumbers[0] ?? 0) !== 1) {
-            throw new RuntimeException('Unable to read complete WEB book metadata.');
+            throw new RuntimeException('Unable to read complete USFM book metadata.');
         }
 
         return [
             'code' => $code,
+            'shortName' => isset($shortName[1]) ? trim($shortName[1]) : null,
             'longName' => isset($longName[1]) ? trim($longName[1]) : null,
             'chapterCount' => max($chapterNumbers),
         ];

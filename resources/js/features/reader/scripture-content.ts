@@ -1,7 +1,13 @@
 import type { BibleDocument, FlowNode, InlineNode } from 'usfm-parser';
 
 export type ReadingItem =
-    | { key: string; kind: 'heading'; style: string; content: InlineNode[] }
+    | {
+          key: string;
+          kind: 'heading';
+          style: string;
+          content: InlineNode[];
+          parallelReferences?: string[];
+      }
     | {
           key: string;
           kind: 'continuation';
@@ -81,7 +87,7 @@ export function readingHeadingLayoutClass(
     if (index === 0) return '';
     if (items[index - 1]?.kind === 'heading') return 'mt-3';
 
-    return `relative mt-12 pt-7 before:pointer-events-none before:absolute before:top-0 before:right-0 before:left-8 md:before:left-[5rem] before:border-t before:content-[''] ${dividerClass}`;
+    return `relative mt-12 pt-7 before:pointer-events-none before:absolute before:top-0 before:end-0 before:start-8 md:before:start-[5rem] before:border-t before:content-[''] ${dividerClass}`;
 }
 
 export function chapterContent(
@@ -171,6 +177,24 @@ export function readingItems(nodes: FlowNode[]): ReadingItem[] {
                 style: node.style,
                 content: node.children,
             });
+            continue;
+        }
+        if (['mr', 'qa'].includes(node.style)) {
+            flushVerse();
+            items.push({
+                key: node.id,
+                kind: 'heading',
+                style: node.style,
+                content: node.children,
+            });
+            continue;
+        }
+        if (node.style === 'r') {
+            const heading = items.at(-1);
+            const reference = inlinePlainText(node.children);
+            if (heading?.kind === 'heading' && reference) {
+                (heading.parallelReferences ??= []).push(reference);
+            }
             continue;
         }
         if (node.style === 'b') {

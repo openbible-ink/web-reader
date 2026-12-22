@@ -1,12 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, Download, Pencil, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Download, Pencil } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    type ReactNode,
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-} from 'react';
+    ScriptureDrawer,
+    type PassageVerse,
+} from '@/components/scripture-drawer';
 import NoteContent from '@/components/note-content';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import {
@@ -58,12 +56,6 @@ interface LinkedPassage {
     label?: string;
     readerUrl?: string;
     selectedText?: string | null;
-}
-
-interface PassageVerse {
-    chapter: string;
-    number: string;
-    text: string;
 }
 
 const defaultOebPreferences: OebVariantOptions = {
@@ -176,25 +168,6 @@ function passageVerses(
         });
 }
 
-function passageContent(
-    verses: PassageVerse[],
-    showChapters: boolean,
-): ReactNode {
-    return verses.map((verse) => (
-        <p
-            key={`${verse.chapter}:${verse.number}`}
-            className="grid grid-cols-[2.75rem_1fr] gap-3"
-        >
-            <span className="pt-1 font-sans text-xs font-semibold text-[#9a5428]">
-                {showChapters
-                    ? `${verse.chapter}:${verse.number}`
-                    : verse.number}
-            </span>
-            <span>{verse.text}</span>
-        </p>
-    ));
-}
-
 export default function NoteShow({
     note,
     edition,
@@ -226,17 +199,6 @@ export default function NoteShow({
             .then(setSource)
             .catch(() => setSourceError(true));
     }, [book.sourceUrl, note.selectedText, source]);
-
-    useEffect(() => {
-        if (!linkedPassage) return;
-        const dismiss = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                if (linkedPassage) closeLinkedPassage();
-            }
-        };
-        window.document.addEventListener('keydown', dismiss);
-        return () => window.document.removeEventListener('keydown', dismiss);
-    }, [closeLinkedPassage, linkedPassage]);
 
     useEffect(() => {
         if (!linkedPassage || linkedPassage.kind === 'attachment') return;
@@ -443,94 +405,20 @@ export default function NoteShow({
                         </article>
                     </main>
                     {linkedPassage && (
-                        <div
-                            className={`fixed inset-0 z-[70] bg-stone-950/25 backdrop-blur-[2px] transition-[opacity,backdrop-filter] duration-300 motion-reduce:transition-none ${linkedPassageClosing ? 'opacity-0 backdrop-blur-none' : 'animate-in fade-in opacity-100'}`}
-                        >
-                            <button
-                                type="button"
-                                className="absolute inset-0 cursor-default"
-                                aria-label="Close linked passage"
-                                onClick={closeLinkedPassage}
-                            />
-                            <aside
-                                id="linked-passage-drawer"
-                                role="dialog"
-                                aria-modal="true"
-                                aria-labelledby="linked-passage-title"
-                                className={`absolute inset-y-0 right-0 flex w-[min(46rem,94vw)] flex-col border-l border-[#d8cab8] bg-[var(--ob-panel)] shadow-[-24px_0_70px_rgba(48,36,24,0.2)] transition-transform duration-300 ease-out motion-reduce:transition-none ${linkedPassageClosing ? 'translate-x-full' : 'animate-in slide-in-from-right translate-x-0'}`}
-                            >
-                                <header className="flex shrink-0 items-start justify-between gap-6 border-b border-[#e4d8c9] px-6 py-6 sm:px-9">
-                                    <div>
-                                        <p className="font-sans text-[0.64rem] font-semibold tracking-[0.22em] text-[#9a5428] uppercase">
-                                            {linkedPassage.kind === 'attachment'
-                                                ? 'Attached passage'
-                                                : 'Scripture reference'}{' '}
-                                            · {edition.abbreviation}
-                                        </p>
-                                        <h2
-                                            id="linked-passage-title"
-                                            className="mt-2 font-serif text-3xl font-black text-[var(--ob-ink)]"
-                                        >
-                                            {linkedPassageLabel}
-                                        </h2>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={closeLinkedPassage}
-                                        className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-[#ddd0bf] hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                        aria-label="Close linked passage"
-                                    >
-                                        <X className="size-5" />
-                                    </button>
-                                </header>
-                                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-8 sm:px-9 sm:py-10">
-                                    {linkedPassage.selectedText ? (
-                                        <blockquote className="border-l-2 border-[#b66b36] pl-5 font-serif text-xl leading-9 text-[var(--ob-ink)] italic">
-                                            “{linkedPassage.selectedText}”
-                                        </blockquote>
-                                    ) : linkedVerses.length ? (
-                                        <div className="grid gap-5 font-serif text-xl leading-9 text-[var(--ob-ink)]">
-                                            {passageContent(
-                                                linkedVerses,
-                                                false,
-                                            )}
-                                        </div>
-                                    ) : linkedPassageError || sourceError ? (
-                                        <p className="font-serif text-[var(--ob-muted-soft)] italic">
-                                            The passage could not be loaded just
-                                            now.
-                                        </p>
-                                    ) : (
-                                        <div
-                                            className="grid gap-5"
-                                            aria-label="Preparing passage"
-                                        >
-                                            {[72, 91, 83, 65].map((width) => (
-                                                <div
-                                                    key={width}
-                                                    className="h-5 animate-pulse rounded-full bg-[#e7ded1]"
-                                                    style={{
-                                                        width: `${width}%`,
-                                                    }}
-                                                />
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                                <footer className="shrink-0 border-t border-[#e4d8c9] bg-[#faf4ea] px-6 py-5 sm:px-9">
-                                    <Link
-                                        href={
-                                            linkedPassage.readerUrl ??
-                                            `/read/${linkedPassage.bookCode}/${linkedPassage.chapter}?from_note=${note.id}#verse-${linkedPassage.verseStart}`
-                                        }
-                                        className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-[#a95624] px-5 py-3.5 font-serif text-base font-semibold text-white shadow-[0_8px_22px_rgba(133,70,31,0.2)] transition hover:bg-[#8f471d] hover:shadow-[0_10px_26px_rgba(133,70,31,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7f3e19] sm:w-auto"
-                                    >
-                                        Open in the full reader
-                                        <span aria-hidden="true">→</span>
-                                    </Link>
-                                </footer>
-                            </aside>
-                        </div>
+                        <ScriptureDrawer
+                            id="linked-passage-drawer"
+                            open={!linkedPassageClosing}
+                            label={linkedPassageLabel}
+                            context={`${linkedPassage.kind === 'attachment' ? 'Attached passage' : 'Scripture reference'} · ${edition.abbreviation}`}
+                            readerUrl={
+                                linkedPassage.readerUrl ??
+                                `/read/${linkedPassage.bookCode}/${linkedPassage.chapter}?from_note=${note.id}#verse-${linkedPassage.verseStart}`
+                            }
+                            verses={linkedVerses}
+                            selectedText={linkedPassage.selectedText}
+                            error={linkedPassageError || sourceError}
+                            onClose={closeLinkedPassage}
+                        />
                     )}
                 </div>
             </SavedItemsPageShell>
