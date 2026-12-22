@@ -40,7 +40,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { getBookGradient } from '@/lib/book-gradients';
-import { BOOK_ABBREVIATIONS } from '@/lib/book-abbreviations';
+import { PassagePicker } from '@/features/reader/passage-picker';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
 import { serialiseStructuredData } from '@/lib/seo';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
@@ -1237,6 +1237,7 @@ export default function Reader({
             ),
         [focusedReference, fullContent],
     );
+    const firstVerseIndex = content.findIndex((item) => item.kind === 'verse');
     const comparisonContent = useMemo(
         () =>
             comparisonDocument
@@ -1990,14 +1991,11 @@ export default function Reader({
             },
         );
     };
-    const changeChapter = (nextChapter: string) => {
+    const changeChapter = (nextChapter: string, nextBook = book.code) => {
         if (comparison) return;
 
-        const navigationToken = beginChapterNavigation();
-        if (!navigationToken) return;
-
         const nextUrl = new URL(
-            `/read/${book.code}/${nextChapter}`,
+            `/read/${nextBook}/${nextChapter}`,
             window.location.origin,
         );
         const currentUrl = new URL(window.location.href);
@@ -2011,12 +2009,24 @@ export default function Reader({
             const value = currentUrl.searchParams.get(parameter);
             if (value) nextUrl.searchParams.set(parameter, value);
         }
+        if (nextBook !== book.code) {
+            nextUrl.searchParams.set('translation', edition.slug);
+        }
+        if (nextUrl.href === currentUrl.href) return;
+
+        const navigationToken = beginChapterNavigation();
+        if (!navigationToken) return;
+
         const nextPath = `${nextUrl.pathname}${nextUrl.search}`;
         const keepReaderDocked =
             (readerMainRef.current?.getBoundingClientRect().top ?? Infinity) <=
             (readerToolbarRef.current?.offsetHeight ?? 0) + 1;
-        const direction =
-            Number(nextChapter) < Number(chapter) ? 'backward' : 'forward';
+        const isBackward =
+            nextBook === book.code
+                ? Number(nextChapter) < Number(chapter)
+                : libraryBooks.findIndex(({ code }) => code === nextBook) <
+                  libraryBooks.findIndex(({ code }) => code === book.code);
+        const direction = isBackward ? 'backward' : 'forward';
         const navigationPosition = keepReaderDocked ? 'reader' : 'page';
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             window.sessionStorage.setItem(
@@ -3208,7 +3218,7 @@ export default function Reader({
                     <div
                         ref={heroTextRef}
                         data-reader-hero-text
-                        className="absolute inset-x-0 bottom-9 z-10 px-7 will-change-transform sm:bottom-14 sm:px-12 lg:bottom-12 lg:px-[3.4rem]"
+                        className="absolute inset-x-0 bottom-12 z-10 px-7 will-change-transform sm:bottom-[4.25rem] sm:px-12 lg:bottom-15 lg:px-[3.4rem]"
                     >
                         <p
                             className="inline-flex rounded-full bg-black/60 px-3 py-1.5 text-[0.67rem] font-semibold tracking-[0.24em] text-[#fff4e7] uppercase shadow-sm backdrop-blur-[2px]"
@@ -3301,32 +3311,16 @@ export default function Reader({
                                 >
                                     <ArrowLeft className="size-5" />
                                 </a>
-                                <div
-                                    className="min-w-0"
-                                    title={
-                                        comparison
-                                            ? 'Close comparison to change chapter'
-                                            : undefined
+                                <PassagePicker
+                                    key={`${edition.slug}:${book.code}:${chapter}`}
+                                    book={book}
+                                    chapter={chapter}
+                                    books={libraryBooks}
+                                    disabled={Boolean(comparison)}
+                                    onNavigate={(code, number) =>
+                                        changeChapter(number, code)
                                     }
-                                >
-                                    <CustomSelect
-                                        label="Chapter"
-                                        value={chapter}
-                                        disabled={Boolean(comparison)}
-                                        onChange={changeChapter}
-                                        options={chapters.map((number) => ({
-                                            value: number,
-                                            label: number,
-                                            triggerLabel: `${book.name} ${number}`,
-                                            shortTriggerLabel: `${BOOK_ABBREVIATIONS[book.code] ?? book.name} ${number}`,
-                                        }))}
-                                        theme={typography.theme}
-                                        variant="inline"
-                                        layout="chapter-grid"
-                                        className="font-serif text-lg font-semibold"
-                                        triggerClassName="max-sm:gap-1 max-sm:px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] focus-visible:ring-0"
-                                    />
-                                </div>
+                                />
                                 {typeof window !== 'undefined' &&
                                     createPortal(
                                         <div
@@ -4962,7 +4956,7 @@ export default function Reader({
                                                     'translation' && (
                                                     <div
                                                         data-comparison-chapter-number
-                                                        className={`pointer-events-none sticky z-10 h-0 w-16 ${focusedPassage ? 'top-[20.75rem] sm:top-[17.65rem]' : 'top-[13.4rem]'}`}
+                                                        className={`pointer-events-none sticky z-10 hidden h-0 w-16 md:block ${focusedPassage ? 'top-[20.75rem] sm:top-[17.65rem]' : 'top-[13.4rem]'}`}
                                                     >
                                                         <span
                                                             className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
@@ -4971,7 +4965,7 @@ export default function Reader({
                                                         </span>
                                                     </div>
                                                 )}
-                                                <div className="ml-9 md:mr-[2.25rem] md:ml-[4.5rem]">
+                                                <div className="md:mr-[2.25rem] md:ml-[4.5rem]">
                                                     {alignedComparisonRows.map(
                                                         (row, rowIndex) => (
                                                             <div
@@ -5184,7 +5178,7 @@ export default function Reader({
                                                     'translation' && (
                                                     <div
                                                         data-comparison-chapter-number
-                                                        className="pointer-events-none absolute top-4 z-10 h-0 w-16"
+                                                        className="pointer-events-none absolute top-4 z-10 hidden h-0 w-16 md:block"
                                                     >
                                                         <span
                                                             className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
@@ -5194,7 +5188,7 @@ export default function Reader({
                                                     </div>
                                                 )}
                                                 <div
-                                                    className={`relative grid gap-8 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:hidden before:w-px before:-translate-x-1/2 md:mr-[2.25rem] md:ml-[4.5rem] md:grid-cols-2 md:before:block ${comparison.mode === 'passage' ? 'h-full min-h-0 grid-rows-[minmax(0,1fr)]' : '-mt-1 ml-9'} ${readerDividerBackground}`}
+                                                    className={`relative grid gap-8 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:hidden before:w-px before:-translate-x-1/2 md:mr-[2.25rem] md:ml-[4.5rem] md:grid-cols-2 md:before:block ${comparison.mode === 'passage' ? 'h-full min-h-0 grid-rows-[minmax(0,1fr)]' : '-mt-1'} ${readerDividerBackground}`}
                                                 >
                                                     {renderIndependentComparisonColumn(
                                                         'primary',
@@ -5213,10 +5207,10 @@ export default function Reader({
                                             key={item.key}
                                             id={`section-${item.key}`}
                                             data-heading-style={item.style}
-                                            className={`group/section grid scroll-mt-[10rem] grid-cols-[2rem_1rem_minmax(0,1fr)_2rem] sm:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 ${readingHeadingLayoutClass(content, index, readerSectionDivider)} ${isMajorHeading(item) ? 'mb-2' : 'mb-4'}`}
+                                            className={`group/section grid scroll-mt-[10rem] grid-cols-[1.5rem_minmax(0,1fr)_2rem] md:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 ${readingHeadingLayoutClass(content, index, readerSectionDivider)} ${isMajorHeading(item) ? 'mb-2' : 'mb-4'}`}
                                         >
                                             <h2
-                                                className={`col-start-3 ${headingTextClass(item, readerMutedText)}`}
+                                                className={`col-start-2 md:col-start-3 ${headingTextClass(item, readerMutedText)}`}
                                             >
                                                 {renderInlineSequence(
                                                     item.content,
@@ -5230,7 +5224,7 @@ export default function Reader({
                                                         item,
                                                     )}
                                                     variant="section"
-                                                    className="col-start-4"
+                                                    className="col-start-3 md:col-start-4"
                                                     onClick={() =>
                                                         openNotesForSection(
                                                             item,
@@ -5242,9 +5236,9 @@ export default function Reader({
                                     ) : item.kind === 'continuation' ? (
                                         <div
                                             key={item.key}
-                                            className="grid grid-cols-[2rem_1rem_minmax(0,1fr)_2rem] sm:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] gap-x-2 py-1.5"
+                                            className="grid grid-cols-[1.5rem_minmax(0,1fr)_2rem] md:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] gap-x-2 py-1.5"
                                         >
-                                            <div className="col-start-3">
+                                            <div className="col-start-2 md:col-start-3">
                                                 {renderStyledSegments(
                                                     item.key,
                                                     item.content,
@@ -5259,12 +5253,20 @@ export default function Reader({
                                         </div>
                                     ) : (
                                         <Fragment key={item.key}>
+                                            {index === firstVerseIndex && (
+                                                <div
+                                                    aria-hidden="true"
+                                                    className="mb-3 pl-8 text-5xl leading-none text-[var(--reader-accent)] md:hidden"
+                                                >
+                                                    {chapter}
+                                                </div>
+                                            )}
                                             {(item.number === '1' ||
                                                 (focusedPassage &&
                                                     item.number ===
                                                         focusedPassage.verseStart)) && (
                                                 <div
-                                                    className={`pointer-events-none sticky z-10 ml-2 h-0 w-8 sm:ml-0 sm:w-[4.5rem] ${focusedPassage ? 'top-[17.5rem] sm:top-[14.4rem]' : 'top-[10.15rem]'}`}
+                                                    className={`pointer-events-none sticky z-10 hidden h-0 w-[4.5rem] md:block ${focusedPassage ? 'top-[17.5rem] sm:top-[14.4rem]' : 'top-[10.15rem]'}`}
                                                 >
                                                     <span
                                                         className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
@@ -5275,9 +5277,9 @@ export default function Reader({
                                             )}
                                             <div
                                                 id={`verse-${item.number}`}
-                                                className={`group/verse grid scroll-mt-[10rem] grid-cols-[2rem_1rem_minmax(0,1fr)_2rem] sm:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2 py-1.5 ${item.breakBefore ? 'mt-5' : ''}`}
+                                                className={`group/verse grid scroll-mt-[10rem] grid-cols-[1.5rem_minmax(0,1fr)_2rem] md:grid-cols-[4.5rem_1.5rem_minmax(0,1fr)_2.75rem] items-start gap-x-2 py-1.5 ${item.breakBefore ? 'mt-5' : ''}`}
                                             >
-                                                <span aria-hidden="true" />
+                                                <span aria-hidden="true" className="hidden md:block" />
                                                 <span
                                                     className={`pt-1 text-right text-sm tabular-nums ${readerMutedText}`}
                                                 >

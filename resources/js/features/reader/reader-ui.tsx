@@ -101,9 +101,9 @@ export function ReaderTextSkeleton({
                 <div className="relative">
                     <span
                         aria-hidden="true"
-                        className="absolute top-5 left-0 h-14 w-10 rounded-xl bg-[var(--reader-accent)] opacity-[0.14]"
+                        className="absolute top-5 left-0 hidden h-14 w-10 rounded-xl bg-[var(--reader-accent)] opacity-[0.14] md:block"
                     />
-                    <div className="ml-[4.5rem]">{column('reader')}</div>
+                    <div className="md:ml-[4.5rem]">{column('reader')}</div>
                 </div>
             )}
         </div>
