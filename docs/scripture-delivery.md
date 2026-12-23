@@ -13,6 +13,7 @@ affected edition automatically:
 php artisan bible:import-oeb /path/to/oeb/source
 php artisan bible:import-webp /path/to/engwebp_usfm.zip
 php artisan bible:import-usfm bsb /path/to/engbsb_usfm.zip
+php artisan bible:import-usfm osb /path/to/OSB_Bible_USFM.zip
 php artisan bible:import-usfm rv1909 /path/to/spaRV1909_usfm.zip
 php artisan bible:import-usfm ylt /path/to/engylt_usfm.zip
 php artisan bible:import-usfm arb-vd /path/to/arb-vd_usfm.zip
@@ -48,6 +49,19 @@ distribution. Run `php artisan bible:import-usfm arb-vd public/bibles/arb-vd`
 to register, compile and index the bundled source. The reader uses the Arabic
 book names and lays out scripture right to left, including within comparison
 columns.
+
+The Open Source Bible (OSB) uses the [upstream USFM download](https://www.opensourcebible.org/downloads/).
+The bundled book files retain the upstream bytes and are licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Register the
+bundled files with `php artisan bible:import-usfm osb public/bibles/osb`.
+
+Both the chapter compiler and search indexer normalise OSB markup before
+parsing. Verse boundaries are kept outside red-letter spans, footnotes are
+kept separate from the spans around them, reference display labels and
+footnote verse numbers are retained, and quotation styling wrappers are removed
+while retaining their text and punctuation. This is a projection for the
+current parser, so review it when updating the source or parser. Numbering
+gaps present in the upstream text are preserved.
 
 ## Public contract
 

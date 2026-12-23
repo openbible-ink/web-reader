@@ -145,6 +145,7 @@ class ReaderController extends Controller
                         'name' => $edition->name,
                         'abbreviation' => $edition->abbreviation,
                         'language' => $edition->language,
+                        'attribution' => $edition->attribution,
                         'sourceFormat' => $edition->source_format,
                         'variantProfile' => $edition->variant_profile,
                         'capabilities' => [
@@ -179,6 +180,7 @@ class ReaderController extends Controller
                         'name' => $comparisonBook->edition->name,
                         'abbreviation' => $comparisonBook->edition->abbreviation,
                         'language' => $comparisonBook->edition->language,
+                        'attribution' => $comparisonBook->edition->attribution,
                         'sourceFormat' => $comparisonBook->edition->source_format,
                         'variantProfile' => $comparisonBook->edition->variant_profile,
                         'capabilities' => [

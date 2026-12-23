@@ -1,8 +1,9 @@
 import CustomSelect from '@/components/custom-select';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
+import { useAppearance } from '@/hooks/use-appearance';
 import { getBookGradient } from '@/lib/book-gradients';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { serialiseStructuredData } from '@/lib/seo';
@@ -16,18 +17,29 @@ interface Book {
 
 interface BooksProps {
     canonicalUrl: string;
-    edition: { name: string; abbreviation: string; language: string };
+    edition: {
+        slug: string;
+        name: string;
+        abbreviation: string;
+        language: string;
+    };
+    availableEditions: Pick<
+        BooksProps['edition'],
+        'slug' | 'name' | 'abbreviation'
+    >[];
     books: Book[];
 }
 
 function BookShelf({
     books,
+    language,
     label,
     description,
     transitioningBook,
     onTransitionStart,
 }: {
     books: Book[];
+    language: string;
     label: string;
     description: string;
     transitioningBook: string | null;
@@ -178,13 +190,15 @@ function BookShelf({
                             <span className="absolute inset-x-0 bottom-0 z-10 flex min-h-[48%] flex-col justify-end p-6 text-[#fffaf1] sm:p-7">
                                 <span className="block">
                                     <span
+                                        lang={language}
+                                        dir="auto"
                                         style={{
                                             viewTransitionName:
                                                 transitioningBook === book.code
                                                     ? 'book-title'
                                                     : 'none',
                                         }}
-                                        className="font-serif text-[clamp(1.75rem,12cqi,2.4rem)] leading-[1.02] font-black tracking-[-0.035em] decoration-[0.06em] underline-offset-[0.13em] group-hover:underline group-focus-visible:underline"
+                                        className="font-serif text-[clamp(1.75rem,12cqi,2.4rem)] leading-[1.02] font-black tracking-[-0.035em] decoration-[0.06em] underline-offset-[0.13em] group-hover:underline group-focus-visible:underline [&:lang(ar)]:block [&:lang(ar)]:leading-[1.4] [&:lang(ar)]:tracking-normal [&:lang(ar)]:text-right"
                                     >
                                         {book.name}
                                     </span>
@@ -214,7 +228,13 @@ function BookShelf({
     );
 }
 
-export default function Books({ books, canonicalUrl, edition }: BooksProps) {
+export default function Books({
+    books,
+    canonicalUrl,
+    edition,
+    availableEditions,
+}: BooksProps) {
+    const { resolvedAppearance } = useAppearance();
     const [query, setQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string | null>(
         null,
@@ -353,6 +373,39 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
             <SavedItemsPageShell active="read">
                 <main className="min-h-[calc(100svh-5rem)] overflow-hidden bg-[var(--ob-page)] py-6 sm:py-12 text-[var(--ob-ink)] lg:min-h-svh lg:py-14">
                     <header className="px-6 sm:px-10 lg:px-14">
+                        <Link
+                            href="/translations"
+                            className="mb-4 inline-block text-sm font-medium text-[var(--ob-muted)] underline decoration-current/40 underline-offset-4 hover:text-[var(--ob-ink)] focus-visible:outline-2 focus-visible:outline-offset-4"
+                        >
+                            About the translations
+                        </Link>
+                        {availableEditions.length > 1 && (
+                            <CustomSelect
+                                className="mb-5 w-full max-w-xs"
+                                label="Library translation"
+                                value={edition.slug}
+                                options={availableEditions.map((item) => ({
+                                    value: item.slug,
+                                    label: `${item.name} (${item.abbreviation})`,
+                                }))}
+                                onChange={(translation) => {
+                                    if (translation === edition.slug) return;
+
+                                    router.get(
+                                        canonicalUrl,
+                                        { translation },
+                                        {
+                                            preserveState: true,
+                                            onSuccess: () => {
+                                                setQuery('');
+                                                setSelectedCategory(null);
+                                            },
+                                        },
+                                    );
+                                }}
+                                theme={resolvedAppearance}
+                            />
+                        )}
                         <p className="text-xs font-semibold tracking-[0.28em] uppercase">
                             Library
                         </p>
@@ -450,6 +503,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                     <div className="mt-7 grid min-w-0 gap-10 sm:mt-14 sm:gap-20">
                         <BookShelf
                             books={oldTestament}
+                            language={edition.language}
                             label="Old Testament"
                             description="Law, history, poetry, wisdom, and prophecy trace the long story of Israel and its hope."
                             transitioningBook={transitioningBook}
@@ -457,6 +511,7 @@ export default function Books({ books, canonicalUrl, edition }: BooksProps) {
                         />
                         <BookShelf
                             books={newTestament}
+                            language={edition.language}
                             label="New Testament"
                             description="The life of Jesus, the birth of the church, and letters of faith culminate in a vision of renewal."
                             transitioningBook={transitioningBook}

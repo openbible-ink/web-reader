@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $source_format
  * @property string|null $variant_profile
  * @property array<string, bool>|null $capabilities
+ * @property-read int|null $books_count
+ * @property-read int|numeric-string|null $books_sum_chapter_count
  * @property-read Collection<int, BibleBook> $books
  */
 class BibleEdition extends Model

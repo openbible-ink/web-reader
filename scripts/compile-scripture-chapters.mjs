@@ -3,6 +3,7 @@ import { basename, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { parseUsfm } from 'usfm-parser';
 import { parseOeb } from 'usfm-parser/oeb';
+import { normaliseOsb } from './normalise-osb.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const publicBibleRoot = resolve(root, 'public/bibles');
@@ -30,17 +31,24 @@ const editions = {
         },
     },
     webp: usfmEdition('webp', 'World English Bible', 'WEB', 'en-US'),
+    osb: usfmEdition('osb', 'Open Source Bible', 'OSB', 'en-US', normaliseOsb),
     bsb: usfmEdition('bsb', 'Berean Standard Bible', 'BSB', 'en'),
     ylt: usfmEdition('ylt', "Young's Literal Translation", 'YLT', 'en-GB'),
     'arb-vd': usfmEdition('arb-vd', 'Arabic Van Dyck Bible', 'AVD', 'ar'),
     rv1909: usfmEdition('rv1909', 'Reina-Valera 1909', 'RV1909', 'es'),
 };
 
-function usfmEdition(id, name, abbreviation, language) {
+function usfmEdition(
+    id,
+    name,
+    abbreviation,
+    language,
+    normalise = (source) => source,
+) {
     return {
         extensions: ['.usfm'],
         parse(source) {
-            return parseUsfm(source, {
+            return parseUsfm(normalise(source), {
                 edition: { id, name, abbreviation, language },
             });
         },

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parseUsfm } from 'usfm-parser';
 import { parseOeb } from 'usfm-parser/oeb';
+import { normaliseOsb } from './normalise-osb.mjs';
 
 const manifest = JSON.parse(
     await new Promise((resolve, reject) => {
@@ -170,7 +171,9 @@ function extractVerses(document) {
 
 const result = [];
 for (const book of manifest.books) {
-    const source = await readFile(book.path, 'utf8');
+    const rawSource = await readFile(book.path, 'utf8');
+    const source =
+        book.editionSlug === 'osb' ? normaliseOsb(rawSource) : rawSource;
     const document =
         book.variantProfile === 'oeb'
             ? parseOeb(source, {

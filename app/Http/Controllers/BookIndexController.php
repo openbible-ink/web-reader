@@ -17,23 +17,40 @@ class BookIndexController extends Controller
         $preferredEditionSlug = $user instanceof User
             ? BibleEdition::query()->whereKey($user->preferred_edition_id)->value('slug')
             : null;
-        $requestedSlug = $request->session()->get('reader_edition_slug')
-            ?? $preferredEditionSlug
-            ?? 'oeb';
-
-        $edition = BibleEdition::query()
-            ->where('slug', $requestedSlug)
+        $availableEditions = BibleEdition::query()
             ->whereHas('books')
-            ->first()
-            ?? BibleEdition::query()->where('slug', 'oeb')->firstOrFail();
+            ->orderBy('name')
+            ->get(['id', 'slug', 'name', 'abbreviation', 'language'])
+            ->keyBy('slug');
+
+        $requestedSlug = $request->string('translation')->toString();
+        if ($requestedSlug !== '') {
+            $edition = $availableEditions->get($requestedSlug);
+            abort_unless($edition, 404);
+
+            $request->session()->put('reader_edition_slug', $edition->slug);
+        } else {
+            $activeSlug = $request->session()->get('reader_edition_slug')
+                ?? $preferredEditionSlug
+                ?? 'oeb';
+
+            $edition = $availableEditions->get($activeSlug)
+                ?? BibleEdition::query()->where('slug', 'oeb')->firstOrFail();
+        }
 
         return Inertia::render('books', [
             'canonicalUrl' => route('books.index'),
             'edition' => [
+                'slug' => $edition->slug,
                 'name' => $edition->name,
                 'abbreviation' => $edition->abbreviation,
                 'language' => $edition->language,
             ],
+            'availableEditions' => $availableEditions->values()->map(fn (BibleEdition $item) => [
+                'slug' => $item->slug,
+                'name' => $item->name,
+                'abbreviation' => $item->abbreviation,
+            ]),
             'books' => $edition->books()
                 ->orderBy('canon_position')
                 ->get()

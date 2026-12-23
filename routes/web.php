@@ -13,6 +13,7 @@ use App\Http\Controllers\ReadingHistoryController;
 use App\Http\Controllers\RecentPassageController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\TranslationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -25,6 +26,8 @@ Route::get('/books/john', fn () => redirect()->route('books.show', [
 Route::get('/read/{book}/{chapter}', ReaderController::class)->name('reader.show');
 Route::get('/books', BookIndexController::class)->name('books.index');
 Route::get('/books/{book}', BookOverviewController::class)->name('books.show');
+Route::get('/translations', [TranslationController::class, 'index'])->name('translations.index');
+Route::get('/translation/{translation}', [TranslationController::class, 'show'])->name('translations.show');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/read/{edition}/{book}/{chapter}', fn (Request $request, string $edition, string $book, string $chapter) => redirect()->route(
     'reader.show',

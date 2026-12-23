@@ -187,6 +187,7 @@ export interface ReaderProps {
             name: string;
             abbreviation: string;
             language: string;
+            attribution?: string | null;
             sourceFormat: string;
             variantProfile?: string | null;
             capabilities: { originalLanguageTools: boolean };

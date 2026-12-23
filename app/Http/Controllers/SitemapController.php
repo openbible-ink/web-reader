@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BibleBook;
+use App\Models\BibleEdition;
 use Illuminate\Http\Response;
 
 class SitemapController extends Controller
@@ -43,6 +44,21 @@ class SitemapController extends Controller
 
             return $entries;
         }));
+
+        $urls->push([
+            'loc' => route('translations.index'),
+            'changefreq' => 'monthly',
+            'priority' => '0.8',
+            'lastmod' => null,
+        ]);
+        foreach (BibleEdition::query()->whereHas('books')->orderBy('slug')->get() as $edition) {
+            $urls->push([
+                'loc' => route('translations.show', ['translation' => $edition]),
+                'changefreq' => 'monthly',
+                'priority' => '0.8',
+                'lastmod' => $edition->updated_at?->toAtomString(),
+            ]);
+        }
 
         $body = view('sitemap', ['urls' => $urls])->render();
 

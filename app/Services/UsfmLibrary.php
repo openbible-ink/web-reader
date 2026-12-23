@@ -36,6 +36,13 @@ class UsfmLibrary
             'language' => 'ar',
             'attribution' => 'Arabic Van Dyck Bible, Syrian Mission. Public Domain. Source: eBible.org (arb-vd), contributed by American Bible Society.',
         ],
+        'osb' => [
+            'name' => 'Open Source Bible',
+            'abbreviation' => 'OSB',
+            'language' => 'en-US',
+            'licence' => 'CC BY-SA 4.0',
+            'attribution' => '© 2026 Open Source Bible. Licensed under CC BY-SA 4.0.',
+        ],
         'rv1909' => [
             'name' => 'Reina-Valera 1909',
             'abbreviation' => 'RV1909',
@@ -133,7 +140,7 @@ class UsfmLibrary
                 ['slug' => $slug],
                 [
                     ...$editionMetadata,
-                    'licence' => 'Public Domain',
+                    'licence' => $editionMetadata['licence'] ?? 'Public Domain',
                     'source_format' => 'usfm',
                     'variant_profile' => null,
                     'capabilities' => $capabilities,

@@ -13,6 +13,8 @@ export function pageLayout(name: string) {
             name === 'search' ||
             name === 'book-overview' ||
             name === 'books' ||
+            name === 'translations' ||
+            name === 'translation-show' ||
             name === 'dashboard' ||
             name === 'history' ||
             name === 'bookmarks' ||

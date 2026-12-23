@@ -5436,6 +5436,29 @@ export default function Reader({
                                 )
                             )}
                         </article>
+                        {[edition, comparison?.edition]
+                            .filter(
+                                (item, index) =>
+                                    item?.slug === 'osb' &&
+                                    (index === 0 || edition.slug !== item.slug),
+                            )
+                            .map(
+                                (item) =>
+                                    item && (
+                                        <p
+                                            key={item.slug}
+                                            className={`mt-8 text-sm ${readerMutedText}`}
+                                        >
+                                            {item.attribution}{' '}
+                                            <a
+                                                className="underline underline-offset-4"
+                                                href="/translation/osb"
+                                            >
+                                                Source and licence
+                                            </a>
+                                        </p>
+                                    ),
+                            )}
                     </div>
                 </main>
 
