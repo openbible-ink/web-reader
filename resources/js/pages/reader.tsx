@@ -3433,10 +3433,19 @@ export default function Reader({
                                                         <div
                                                             className={`border-b px-5 py-4 ${readerDivider}`}
                                                         >
-                                                            <h2 className="font-serif text-xl font-semibold">
-                                                                Bible
-                                                                translation
-                                                            </h2>
+                                                            <div className="flex items-center justify-between gap-3">
+                                                                <h2 className="font-serif text-xl font-semibold">
+                                                                    Bible
+                                                                    translation
+                                                                </h2>
+                                                                <Link
+                                                                    href="/translations"
+                                                                    aria-label="See all Bible translations"
+                                                                    className="shrink-0 rounded-sm text-xs font-semibold text-[var(--reader-accent)] underline decoration-current/45 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
+                                                                >
+                                                                    See all
+                                                                </Link>
+                                                            </div>
                                                             <p
                                                                 className={`mt-1 text-xs ${readerMutedText}`}
                                                             >

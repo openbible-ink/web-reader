@@ -1,7 +1,18 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
+    chapterContent,
+    chapterOutline,
+    readingItems,
+} from '@/features/reader/scripture-content';
+import { useReaderScripture } from '@/features/reader/use-reader-scripture';
 import { getBookGradient } from '@/lib/book-gradients';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
@@ -14,12 +25,15 @@ interface BookOverviewProps {
         name: string;
         abbreviation: string;
         language: string;
+        variantProfile?: string | null;
     };
     book: {
         code: string;
         name: string;
         longName?: string | null;
         firstChapterUrl: string;
+        chapterUrlTemplate: string;
+        sourceUrl: string;
         chapterCount: number;
         verseCounts: Record<number, number>;
     };
@@ -103,6 +117,48 @@ export default function BookOverview({
         { length: Math.max(1, book.verseCounts[selectedChapter] ?? 0) },
         (_, index) => index + 1,
     );
+    const chapterUrl =
+        selectedChapter === 1
+            ? book.firstChapterUrl
+            : book.chapterUrlTemplate.replace(
+                  '__chapter__',
+                  String(selectedChapter),
+              );
+    const chapterSource = useMemo(
+        () => ({
+            chapterUrl,
+            chapter: String(selectedChapter),
+            sourceUrl: book.sourceUrl,
+            bookCode: book.code,
+            bookName: book.name,
+            edition,
+        }),
+        [
+            book.code,
+            book.name,
+            book.sourceUrl,
+            chapterUrl,
+            edition,
+            selectedChapter,
+        ],
+    );
+    const { document: chapterDocument } = useReaderScripture(chapterSource);
+    const sectionStarts = useMemo(() => {
+        const chapter = String(selectedChapter);
+        const starts = new Map<number, string>();
+        if (!chapterDocument || chapterDocument.book.code !== book.code)
+            return starts;
+
+        const outline = chapterOutline(
+            readingItems(chapterContent(chapterDocument, chapter)),
+        );
+        for (const section of outline) {
+            const verse = Number.parseInt(section.verseStart ?? '', 10);
+            if (verse > 1 && section.title) starts.set(verse, section.title);
+        }
+
+        return starts;
+    }, [book.code, chapterDocument, selectedChapter]);
     const readingHref = (verse = selectedVerse) =>
         verse === 1
             ? `/read/${book.code}/${selectedChapter}`
@@ -121,11 +177,8 @@ export default function BookOverview({
         window.setTimeout(finishReadingTransition, 2_000);
     };
     const preloadReader = () => {
-        void loadScriptureChapter(book.firstChapterUrl).catch(() => undefined);
+        void loadScriptureChapter(chapterUrl).catch(() => undefined);
     };
-    useEffect(() => {
-        void loadScriptureChapter(book.firstChapterUrl).catch(() => undefined);
-    }, [book.firstChapterUrl]);
     useEffect(() => {
         const verseGrid = verseGridRef.current;
 
@@ -346,22 +399,52 @@ export default function BookOverview({
                                         ref={verseGridRef}
                                         className="mt-3 grid max-h-56 min-h-0 flex-1 grid-cols-[repeat(auto-fill,2.5rem)] sm:mt-4 sm:max-h-none content-start gap-2 overflow-y-auto pe-1 pb-1 [overscroll-behavior-y:chain] [scrollbar-color:rgba(45,39,32,0.3)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:rgba(255,255,255,0.28)_transparent]"
                                     >
-                                        {verseNumbers.map((verse) => (
-                                            <button
-                                                key={verse}
-                                                type="button"
-                                                aria-pressed={
-                                                    selectedVerse === verse
-                                                }
-                                                disabled={openingReader}
-                                                onClick={() =>
-                                                    chooseVerse(verse)
-                                                }
-                                                className={`grid size-10 cursor-pointer place-items-center rounded-lg border font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#d7783f] focus-visible:outline-none disabled:cursor-wait disabled:opacity-70 ${selectedVerse === verse ? 'border-[#b95b25] bg-[#b95b25] text-white shadow-sm' : 'border-black/10 bg-white/70 text-stone-800 hover:border-black/20 hover:bg-[#dfd0bd] dark:border-white/12 dark:bg-black/15 dark:text-white/90 dark:hover:border-white/25 dark:hover:bg-black/30'}`}
-                                            >
-                                                {verse}
-                                            </button>
-                                        ))}
+                                        {verseNumbers.map((verse) => {
+                                            const sectionTitle =
+                                                sectionStarts.get(verse);
+                                            const button = (
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={
+                                                        selectedVerse === verse
+                                                    }
+                                                    disabled={openingReader}
+                                                    onClick={() =>
+                                                        chooseVerse(verse)
+                                                    }
+                                                    className={`relative grid size-10 cursor-pointer place-items-center rounded-lg border font-serif text-base font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-[#d7783f] focus-visible:outline-none disabled:cursor-wait disabled:opacity-70 ${selectedVerse === verse ? 'border-[#b95b25] bg-[#b95b25] text-white shadow-sm' : 'border-black/10 bg-white/70 text-stone-800 hover:border-black/20 hover:bg-[#dfd0bd] dark:border-white/12 dark:bg-black/15 dark:text-white/90 dark:hover:border-white/25 dark:hover:bg-black/30'} ${sectionTitle ? 'before:pointer-events-none before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#a95624] dark:before:bg-[#efac7d]' : ''}`}
+                                                >
+                                                    {verse}
+                                                </button>
+                                            );
+                                            return sectionTitle ? (
+                                                <Tooltip
+                                                    key={verse}
+                                                    delayDuration={180}
+                                                >
+                                                    <TooltipTrigger asChild>
+                                                        {button}
+                                                    </TooltipTrigger>
+                                                    <TooltipContent
+                                                        sideOffset={7}
+                                                        className="max-w-64"
+                                                    >
+                                                        <span
+                                                            lang={
+                                                                edition.language
+                                                            }
+                                                            dir="auto"
+                                                        >
+                                                            {sectionTitle}
+                                                        </span>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            ) : (
+                                                <Fragment key={verse}>
+                                                    {button}
+                                                </Fragment>
+                                            );
+                                        })}
                                     </div>
                                 </section>
                             </div>
@@ -372,7 +455,7 @@ export default function BookOverview({
                                 onClick={() => openReader()}
                                 onMouseEnter={preloadReader}
                                 onFocus={preloadReader}
-                                className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-[1.15rem] border border-white/40 bg-[#fffaf1] px-5 py-3.5 text-sm font-medium text-stone-900 shadow-sm transition hover:bg-[#efe2ce] focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none disabled:cursor-wait disabled:opacity-75"
+                                className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-[1.15rem] border border-white/40 bg-[#fffaf1] px-5 py-3.5 text-sm font-medium text-[#1c1917] shadow-sm transition hover:bg-[#efe2ce] focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent focus-visible:outline-none disabled:cursor-wait disabled:opacity-75 dark:border-[#efac7d] dark:bg-[#efac7d] dark:text-[#26170e] dark:hover:bg-[#f6bd96]"
                             >
                                 {openingReader
                                     ? 'Opening reader…'

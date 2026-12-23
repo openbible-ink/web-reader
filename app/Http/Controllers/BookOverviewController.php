@@ -21,11 +21,18 @@ class BookOverviewController extends Controller
                 'name' => $edition->name,
                 'abbreviation' => $edition->abbreviation,
                 'language' => $edition->language,
+                'variantProfile' => $edition->variant_profile,
             ],
             'book' => [
                 'code' => $book->book_code,
                 'name' => $book->name,
                 'longName' => $book->long_name,
+                'sourceUrl' => asset($book->source_path),
+                'chapterUrlTemplate' => route('api.scripture.chapter', [
+                    'edition' => $edition->slug,
+                    'book' => $book->book_code,
+                    'chapter' => '__chapter__',
+                ]),
                 'firstChapterUrl' => $chapters->url($book, 1),
                 'chapterCount' => $book->chapter_count,
                 'verseCounts' => $chapters->verseCounts($book),

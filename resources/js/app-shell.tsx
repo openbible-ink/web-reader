@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react';
+import { usePage } from '@inertiajs/react';
+import { useEffect, type ReactElement } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
@@ -6,7 +7,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import QuickSearch from '@/components/quick-search';
 
-export function pageLayout(name: string) {
+function basePageLayout(name: string) {
     switch (true) {
         case name === 'welcome' ||
             name === 'reader' ||
@@ -33,6 +34,21 @@ export function pageLayout(name: string) {
         default:
             return AppLayout;
     }
+}
+
+export function pageLayout(name: string) {
+    const Layout = basePageLayout(name);
+    return Layout ? [FontPreferenceLayout, Layout] : FontPreferenceLayout;
+}
+
+function FontPreferenceLayout({ children }: { children: ReactElement }) {
+    const { osbFonts } = usePage().props;
+
+    useEffect(() => {
+        document.documentElement.classList.toggle('osb-fonts', osbFonts);
+    }, [osbFonts]);
+
+    return children;
 }
 
 export function withAppShell(app: ReactElement): ReactElement {

@@ -31,9 +31,10 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  * @property bool $red_letter_words
  * @property bool $original_language_tools
+ * @property bool $osb_fonts
  * @property array<string, string>|null $highlight_colour_labels
  */
-#[Fillable(['username', 'name', 'email', 'password', 'preferred_edition_id', 'highlight_colour_labels', 'red_letter_words', 'original_language_tools'])]
+#[Fillable(['username', 'name', 'email', 'password', 'preferred_edition_id', 'highlight_colour_labels', 'red_letter_words', 'original_language_tools', 'osb_fonts'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -91,6 +92,7 @@ class User extends Authenticatable implements PasskeyUser
             'highlight_colour_labels' => 'array',
             'red_letter_words' => 'boolean',
             'original_language_tools' => 'boolean',
+            'osb_fonts' => 'boolean',
         ];
     }
 }

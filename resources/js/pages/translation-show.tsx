@@ -4,6 +4,11 @@ import {
     inlinePlainText,
     readingItems,
 } from '@/features/reader/scripture-content';
+import {
+    clearTranslationReturn,
+    prepareTranslationReturn,
+    translationViewTransition,
+} from '@/lib/translation-transition';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import type { BibleDocument } from 'usfm-parser';
@@ -83,17 +88,27 @@ export default function TranslationShow({
             <main className="mx-auto max-w-5xl px-6 py-9 sm:px-10 sm:py-14 lg:px-14">
                 <Link
                     href="/translations"
+                    viewTransition={translationViewTransition}
+                    preserveScroll
+                    onStart={() => prepareTranslationReturn(translation.url)}
+                    onCancel={() => clearTranslationReturn()}
                     className="inline-flex items-center gap-2 text-sm text-[var(--ob-muted)] hover:underline"
                 >
                     <ArrowLeft aria-hidden="true" className="size-4" />
                     All translations
                 </Link>
                 <header className="mt-6">
-                    <p className="text-sm font-semibold text-[var(--ob-muted)]">
+                    <p
+                        className="w-fit rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-page)] px-3 py-1 text-sm font-semibold text-[var(--ob-muted)]"
+                        style={{ viewTransitionName: 'translation-language' }}
+                    >
                         {translation.abbreviation} ·{' '}
                         {translationLanguage(translation.language)}
                     </p>
-                    <h1 className="mt-2 font-serif text-4xl font-black tracking-tight sm:text-6xl">
+                    <h1
+                        className="mt-2 w-fit font-serif text-4xl font-black tracking-tight sm:text-6xl"
+                        style={{ viewTransitionName: 'translation-title' }}
+                    >
                         {translation.name}
                     </h1>
                     <Link

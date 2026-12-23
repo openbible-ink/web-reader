@@ -1,6 +1,14 @@
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
-import { Head, Link } from '@inertiajs/react';
+import {
+    clearTranslationReturn,
+    getTranslationReturn,
+    rememberTranslationCard,
+    translationViewTransition,
+} from '@/lib/translation-transition';
+import { Head, Link, useRemember } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export interface TranslationSummary {
     name: string;
@@ -22,6 +30,54 @@ export default function Translations({
     translations: TranslationSummary[];
     canonicalUrl: string;
 }) {
+    const [returnPosition] = useState(getTranslationReturn);
+    const [rememberedLanguage, setSelectedLanguage] = useRemember<
+        string | null
+    >(returnPosition?.language ?? null, 'translations.language');
+    const [transitioningCard, setTransitioningCard] = useState(
+        returnPosition?.url ?? null,
+    );
+    const returnCard = useRef<HTMLLIElement>(null);
+    const editions = translations.map((translation) => ({
+        translation,
+        language: translation.language.split('-')[0].toLowerCase(),
+    }));
+    const languages = Array.from(
+        new Set(editions.map(({ language }) => language)),
+    )
+        .map((code) => ({ code, label: translationLanguage(code) }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'en'));
+    const selectedLanguage = languages.some(
+        ({ code }) => code === rememberedLanguage,
+    )
+        ? rememberedLanguage
+        : null;
+    const [animateGrid, setAnimateGrid] = useState(returnPosition === null);
+
+    useLayoutEffect(() => {
+        if (!returnPosition) return;
+
+        clearTranslationReturn();
+        window.scrollTo({ top: returnPosition.scrollY, behavior: 'instant' });
+        const card = returnCard.current;
+        if (!card) return;
+
+        const { top, bottom } = card.getBoundingClientRect();
+        const topInset = window.matchMedia('(min-width: 64rem)').matches
+            ? 0
+            : 80;
+        if (top < topInset || bottom > window.innerHeight) {
+            card.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+    }, [returnPosition]);
+
+    const visibleTranslations = editions
+        .filter(
+            ({ language }) =>
+                selectedLanguage === null || selectedLanguage === language,
+        )
+        .map(({ translation }) => translation);
+
     return (
         <SavedItemsPageShell active="read">
             <Head title="Bible translations">
@@ -52,25 +108,125 @@ export default function Translations({
                     passage in different versions.
                 </p>
 
+                {languages.length > 0 && (
+                    <div
+                        role="group"
+                        aria-label="Filter translations by language"
+                        className="mt-6 flex flex-wrap gap-2"
+                    >
+                        {[
+                            { code: null, label: 'All languages' },
+                            ...languages,
+                        ].map(({ code, label }) => {
+                            const selected = selectedLanguage === code;
+
+                            return (
+                                <button
+                                    key={code ?? 'all'}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => {
+                                        if (selected && code === null) return;
+                                        setAnimateGrid(true);
+                                        setTransitioningCard(null);
+                                        setSelectedLanguage(
+                                            selected ? null : code,
+                                        );
+                                    }}
+                                    className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none ${
+                                        selected
+                                            ? 'border-[#9f5428] bg-[#9f5428] text-white'
+                                            : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)]/70 text-stone-700 hover:border-[#bd9b78] hover:bg-[var(--ob-panel)]'
+                                    }`}
+                                >
+                                    {code && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="rounded-sm border border-current/30 px-1 font-mono text-[0.65rem] font-semibold uppercase"
+                                        >
+                                            {code}
+                                        </span>
+                                    )}
+                                    {label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+                <p role="status" className="sr-only">
+                    {visibleTranslations.length}{' '}
+                    {visibleTranslations.length === 1
+                        ? 'translation'
+                        : 'translations'}
+                </p>
+
                 {translations.length === 0 ? (
                     <p className="mt-9 text-[var(--ob-muted)]">
                         No translations are available yet.
                     </p>
                 ) : (
-                    <ul className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                        {translations.map((translation) => (
-                            <li key={translation.url}>
+                    <ul
+                        key={selectedLanguage ?? 'all'}
+                        className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                    >
+                        {visibleTranslations.map((translation, index) => (
+                            <li
+                                key={translation.url}
+                                ref={
+                                    returnPosition?.url === translation.url
+                                        ? returnCard
+                                        : undefined
+                                }
+                                className={
+                                    animateGrid
+                                        ? 'staggered-card-enter'
+                                        : undefined
+                                }
+                                style={{
+                                    animationDelay: `${Math.min(index * 65, 650)}ms`,
+                                }}
+                            >
                                 <Link
                                     href={translation.url}
+                                    viewTransition={translationViewTransition}
+                                    onStart={() => {
+                                        rememberTranslationCard(
+                                            translation.url,
+                                            selectedLanguage,
+                                        );
+                                        flushSync(() =>
+                                            setTransitioningCard(
+                                                translation.url,
+                                            ),
+                                        );
+                                    }}
                                     className="group flex h-full flex-col rounded-3xl border border-[var(--ob-border-strong)] bg-[var(--ob-panel)] p-6 shadow-sm transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4"
                                 >
-                                    <p className="text-sm font-semibold text-[var(--ob-muted)]">
+                                    <p
+                                        className="self-start rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-page)] px-3 py-1 text-sm font-semibold text-[var(--ob-muted)]"
+                                        style={{
+                                            viewTransitionName:
+                                                transitioningCard ===
+                                                translation.url
+                                                    ? 'translation-language'
+                                                    : undefined,
+                                        }}
+                                    >
                                         {translation.abbreviation} ·{' '}
                                         {translationLanguage(
                                             translation.language,
                                         )}
                                     </p>
-                                    <h2 className="mt-3 font-serif text-2xl font-bold group-hover:underline group-focus-visible:underline">
+                                    <h2
+                                        className="mt-3 w-fit font-serif text-2xl font-bold group-hover:underline group-focus-visible:underline"
+                                        style={{
+                                            viewTransitionName:
+                                                transitioningCard ===
+                                                translation.url
+                                                    ? 'translation-title'
+                                                    : undefined,
+                                        }}
+                                    >
                                         {translation.name}
                                     </h2>
                                     {translation.summary && (

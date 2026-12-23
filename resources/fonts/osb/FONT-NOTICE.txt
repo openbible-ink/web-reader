@@ -1,0 +1,21 @@
+OSB Fonts — Copyright and License Notice
+
+OSB Serif
+Copyright © 2026 Open Source Bible (https://www.opensourcebible.org/).
+OSB Serif is an original custom serif typeface created for the Open Source Bible.
+Regular, Italic, and Bold faces are included for sustained Scripture reading and compact, clear print and digital composition.
+
+OSB Sans
+Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree).
+Hebrew glyphs copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew).
+Modified in 2026 by Open Source Bible and renamed OSB Sans.
+OSB Sans is derived from Figtree, with the unpointed Hebrew alphabet added from Noto Sans Hebrew for Psalm 119’s acrostic headings. Regular, Medium (450), and Bold faces are included so print and web typography reproduce the approved weights without synthetic emboldening.
+
+OSB Sans Modification
+The OSB Sans derivative adds an original cross glyph at U+E000, a four-line “JESUS / CHRIST / IS / LORD” inscription at U+E001 in the Unicode Private Use Area, and 27 unpointed Hebrew letters from Noto Sans Hebrew. No pre-existing character or glyph used by the OSB Bible text was changed. Family, style, identification, description, copyright, and license metadata were updated for the derivative name.
+
+License
+OSB Serif and OSB Sans are Font Software licensed under the SIL Open Font License, Version 1.1. They are not licensed under CC BY-SA. Documents created with or embedding these fonts may use a different license, including the Open Source Bible’s CC BY-SA 4.0 license. See OFL-1.1.txt for the complete terms.
+
+Project: https://www.opensourcebible.org/
+OFL information: https://openfontlicense.org/

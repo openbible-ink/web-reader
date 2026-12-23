@@ -12,6 +12,7 @@ import {
     Search,
     Save,
     Settings2,
+    Type,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -183,7 +184,8 @@ export default function Dashboard({
     recentPassages,
     recentPassageCount,
 }: DashboardProps) {
-    const { auth } = usePage().props;
+    const { auth, osbFonts } = usePage().props;
+    const [osbFontsSaving, setOsbFontsSaving] = useState(false);
     const { appearance, resolvedAppearance } = useAppearance();
     const { typography, updateTypography } =
         useReaderPreferences(defaultEditionSlug);
@@ -249,6 +251,18 @@ export default function Dashboard({
                 preserveScroll: true,
                 onStart: () => setHighlightLabelsSaving(true),
                 onFinish: () => setHighlightLabelsSaving(false),
+            },
+        );
+    };
+
+    const toggleOsbFonts = () => {
+        router.patch(
+            '/settings/osb-fonts',
+            { enabled: !osbFonts },
+            {
+                preserveScroll: true,
+                onStart: () => setOsbFontsSaving(true),
+                onFinish: () => setOsbFontsSaving(false),
             },
         );
     };
@@ -956,6 +970,42 @@ export default function Dashboard({
                                                 <AppearanceTabs className="mt-2" />
                                             </div>
                                         </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 border-t border-[var(--ob-border)] py-4">
+                                        <Type
+                                            aria-hidden="true"
+                                            className="size-6 shrink-0 stroke-[1.4]"
+                                        />
+                                        <div className="min-w-0 flex-1 font-serif">
+                                            <p
+                                                id="osb-fonts-label"
+                                                className="text-sm"
+                                            >
+                                                OSB Fonts
+                                            </p>
+                                            <p
+                                                id="osb-fonts-description"
+                                                className="mt-0.5 text-xs leading-5 text-[var(--ob-muted)]"
+                                            >
+                                                Use Open Source Bible fonts for
+                                                headings and interface text.
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={osbFonts}
+                                            aria-labelledby="osb-fonts-label"
+                                            aria-describedby="osb-fonts-description"
+                                            disabled={osbFontsSaving}
+                                            onClick={toggleOsbFonts}
+                                            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition focus-visible:ring-2 focus-visible:ring-[#805a36]/45 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60 ${osbFonts ? 'border-[#704827] bg-[#805a36]' : 'border-[#c8beb1] bg-[var(--ob-border-strong)]'}`}
+                                        >
+                                            <span
+                                                aria-hidden="true"
+                                                className={`absolute top-1/2 left-0.5 size-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform ${osbFonts ? 'translate-x-[1.375rem]' : 'translate-x-0'}`}
+                                            />
+                                        </button>
                                     </div>
                                     <div className="flex items-center gap-3 border-t border-[var(--ob-border)] py-4">
                                         <Quote className="size-6 shrink-0 stroke-[1.4] text-[#a33a32]" />

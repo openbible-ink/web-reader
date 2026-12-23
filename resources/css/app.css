@@ -20,6 +20,54 @@
         U+FE70-FEFF;
 }
 
+@font-face {
+    font-family: 'OSB Sans';
+    src: url('../fonts/osb/OSBSans-Regular.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'OSB Sans';
+    src: url('../fonts/osb/OSBSans-Medium.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 450;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'OSB Sans';
+    src: url('../fonts/osb/OSBSans-Bold.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'OSB Serif';
+    src: url('../fonts/osb/OSBSerif-Regular.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'OSB Serif';
+    src: url('../fonts/osb/OSBSerif-Italic.ttf') format('truetype');
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'OSB Serif';
+    src: url('../fonts/osb/OSBSerif-Bold.ttf') format('truetype');
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
 [data-red-letter-words='true'] [data-words-of-jesus] {
     color: var(--reader-words-of-jesus);
 }
@@ -30,6 +78,19 @@
 ::view-transition-group(book-description) {
     animation-duration: 620ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-group(translation-title),
+::view-transition-group(translation-language) {
+    animation-duration: 620ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(translation-title),
+::view-transition-new(translation-title),
+::view-transition-old(translation-language),
+::view-transition-new(translation-language) {
+    mix-blend-mode: normal;
 }
 
 ::view-transition-old(book-card),
@@ -213,6 +274,20 @@ html[data-translation-swap='true'] {
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+}
+
+html.osb-fonts {
+    --font-sans:
+        'Noto Sans Arabic', 'OSB Sans', 'Instrument Sans', ui-sans-serif,
+        system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif:
+        'Noto Sans Arabic', 'OSB Serif', 'Fraunces Variable', ui-serif, Georgia,
+        Cambria, 'Times New Roman', Times, serif;
+}
+
+html.osb-fonts .font-serif {
+    font-variation-settings: normal;
 }
 
 .font-serif {
