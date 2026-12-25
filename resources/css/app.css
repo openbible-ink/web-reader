@@ -591,6 +591,43 @@ html.osb-fonts .font-serif {
     }
 }
 
+/* Keep the track gap in the same transition as the unavailable card. */
+.book-shelf-missing-card {
+    display: none;
+    inline-size: 0;
+    margin-inline-end: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+        inline-size 300ms ease,
+        margin-inline-end 300ms ease,
+        opacity 220ms ease,
+        display 300ms allow-discrete;
+}
+
+[data-show-missing='true'] > .book-shelf-missing-card {
+    display: block;
+    inline-size: 15.5rem;
+    margin-inline-end: 1rem;
+    opacity: 1;
+
+    @media (width >= 40rem) {
+        inline-size: 16rem;
+    }
+
+    @starting-style {
+        inline-size: 0;
+        margin-inline-end: 0;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .book-shelf-missing-card {
+        transition: none;
+    }
+}
+
 .search-result-enter,
 .staggered-card-enter {
     opacity: 0;

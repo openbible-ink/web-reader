@@ -32,6 +32,47 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('books.index', absolute: false));
     }
 
+    public function test_sign_in_returns_to_the_translation_detail_page(): void
+    {
+        $user = User::factory()->create();
+        $returnTo = '/translation/bsb';
+
+        $this->get(route('login', ['return_to' => $returnTo]))
+            ->assertOk()
+            ->assertSessionHas('url.intended', $returnTo);
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect($returnTo);
+
+        $this->assertFalse(session()->has('url.intended'));
+    }
+
+    public function test_onboarding_preserves_the_reader_return_destination(): void
+    {
+        $user = User::factory()->incompleteProfile()->create();
+        $returnTo = '/read/JHN/1?translation=webp#verse-5';
+
+        $this->get(route('login', ['return_to' => $returnTo]))->assertOk();
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('onboarding.show'));
+
+        $this->patch(route('onboarding.complete'))->assertRedirect($returnTo);
+    }
+
+    public function test_sign_in_ignores_external_return_destinations(): void
+    {
+        foreach (['https://example.com/translation/bsb', '//example.com', '/translation/bsb?invalid=\\'] as $returnTo) {
+            $this->get(route('login', ['return_to' => $returnTo]))
+                ->assertOk()
+                ->assertSessionMissing('url.intended');
+        }
+    }
+
     public function test_users_with_an_incomplete_profile_are_sent_to_onboarding(): void
     {
         $user = User::factory()->incompleteProfile()->create();

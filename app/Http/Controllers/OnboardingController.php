@@ -43,7 +43,7 @@ class OnboardingController extends Controller
             'profile_completed_at' => now(),
         ])->save();
 
-        return redirect()->route('books.index');
+        return redirect()->intended(route('books.index'));
     }
 
     public function skip(Request $request): RedirectResponse
@@ -52,6 +52,6 @@ class OnboardingController extends Controller
             'profile_completed_at' => now(),
         ])->save();
 
-        return redirect()->route('books.index');
+        return redirect()->intended(route('books.index'));
     }
 }

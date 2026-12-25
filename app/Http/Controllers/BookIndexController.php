@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BibleBook;
 use App\Models\BibleEdition;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class BookIndexController extends Controller
         $requestedSlug = $request->string('translation')->toString();
         if ($requestedSlug !== '') {
             $edition = $availableEditions->get($requestedSlug);
-            abort_unless($edition, 404);
+            abort_unless($edition !== null, 404);
 
             $request->session()->put('reader_edition_slug', $edition->slug);
         } else {
@@ -37,6 +38,26 @@ class BookIndexController extends Controller
             $edition = $availableEditions->get($activeSlug)
                 ?? BibleEdition::query()->where('slug', 'oeb')->firstOrFail();
         }
+
+        $books = $edition->books()->orderBy('canon_position')->get()
+            ->map(function (BibleBook $book): array {
+                $position = BibleBook::CANON[$book->book_code]['position'] ?? $book->canon_position;
+
+                return [
+                    'code' => $book->book_code,
+                    'name' => $book->name,
+                    'longName' => $book->long_name,
+                    'position' => $position,
+                    'testament' => $position !== null && $position <= 39 ? 'old' : 'new',
+                ];
+            });
+        $missingBooks = collect(array_diff_key(BibleBook::CANON, $books->keyBy('code')->all()))
+            ->map(fn (array $book, string $code) => [
+                'code' => $code,
+                'name' => $book['name'],
+                'position' => $book['position'],
+                'testament' => $book['position'] <= 39 ? 'old' : 'new',
+            ])->values();
 
         return Inertia::render('books', [
             'canonicalUrl' => route('books.index'),
@@ -51,18 +72,8 @@ class BookIndexController extends Controller
                 'name' => $item->name,
                 'abbreviation' => $item->abbreviation,
             ]),
-            'books' => $edition->books()
-                ->orderBy('canon_position')
-                ->get()
-                ->map(fn ($book) => [
-                    'code' => $book->book_code,
-                    'name' => $book->name,
-                    'longName' => $book->long_name,
-                    'testament' => $book->canon_position !== null && $book->canon_position <= 39
-                        ? 'old'
-                        : 'new',
-                ])
-                ->values(),
+            'books' => $books,
+            'missingBooks' => $missingBooks,
         ]);
     }
 }

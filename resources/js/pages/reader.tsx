@@ -1,3 +1,4 @@
+import { login } from '@/routes';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -2252,9 +2253,15 @@ export default function Reader({
         setBookmarkMode('edit');
         setBookmarkOpen(true);
     };
+    const signInFromReader = () => {
+        const { pathname, search, hash } = window.location;
+        router.visit(
+            login({ query: { return_to: pathname + search + hash } }).url,
+        );
+    };
     const openBookmarks = () => {
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
         setEditionPreferencesOpen(false);
@@ -2270,7 +2277,7 @@ export default function Reader({
     };
     const toggleOriginalLanguageTools = () => {
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
         if (originalLanguageToolsSaving) return;
@@ -2290,7 +2297,7 @@ export default function Reader({
     };
     const toggleRedLetterWords = () => {
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
         if (redLetterWordsSaving) return;
@@ -2351,7 +2358,7 @@ export default function Reader({
     const saveHighlight = (color: HighlightColor) => {
         if (!pendingHighlight || highlightProcessing) return;
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
 
@@ -2423,7 +2430,7 @@ export default function Reader({
     };
     const openHighlights = () => {
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
         setEditionPreferencesOpen(false);
@@ -2476,7 +2483,7 @@ export default function Reader({
     };
     const beginCreateNote = (anchor: NoteAnchor) => {
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
         const section = anchor.verseStart
@@ -2515,7 +2522,7 @@ export default function Reader({
     };
     const openNotesAt = (verse: string) => {
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
         const anchored = notesForVerse(verse);
@@ -2544,7 +2551,7 @@ export default function Reader({
         heading: Extract<ReadingItem, { kind: 'heading' }>,
     ) => {
         if (!auth.user) {
-            router.visit('/login');
+            signInFromReader();
             return;
         }
         const section = outline.find((item) => item.key === heading.key);

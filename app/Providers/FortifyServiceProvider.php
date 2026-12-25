@@ -48,11 +48,20 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'dailyVerse' => $this->dailyVerse(),
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'status' => $request->session()->get('status'),
-        ]));
+        Fortify::loginView(function (Request $request) {
+            $returnTo = $request->query('return_to');
+            if (is_string($returnTo) && strlen($returnTo) <= 2048
+                && ! preg_match('~[\x00-\x20\x7f]|\\\\~', $returnTo)
+                && preg_match('~\A/(?:translation/[a-z0-9-]+|read/[A-Za-z0-9]{3}/[0-9]+)(?:[?#].*)?\z~', $returnTo)) {
+                $request->session()->put('url.intended', $returnTo);
+            }
+
+            return Inertia::render('auth/login', [
+                'dailyVerse' => $this->dailyVerse(),
+                'canResetPassword' => Features::enabled(Features::resetPasswords()),
+                'status' => $request->session()->get('status'),
+            ]);
+        });
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
             'email' => $request->email,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BibleEdition;
 use App\Services\ScriptureChapterRepository;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,7 +24,7 @@ class TranslationController extends Controller
         ]);
     }
 
-    public function show(BibleEdition $translation, ScriptureChapterRepository $chapters): Response
+    public function show(Request $request, BibleEdition $translation, ScriptureChapterRepository $chapters): Response
     {
         $translation->loadCount('books')->loadSum('books', 'chapter_count');
         abort_unless($translation->books_count > 0, 404);
@@ -49,10 +50,16 @@ class TranslationController extends Controller
             ];
         }
 
+        $user = $request->user();
+
         return Inertia::render('translation-show', [
+            'isDefault' => $user !== null && ($user->preferred_edition_id === null
+                ? $translation->slug === 'oeb'
+                : $user->preferred_edition_id === $translation->id),
             'canonicalUrl' => route('translations.show', ['translation' => $translation]),
             'translation' => [
                 ...$this->summary($translation),
+                'slug' => $translation->slug,
                 'overview' => config("translation_editorial.{$translation->slug}.overview"),
                 'sourceUrl' => config("translation_editorial.{$translation->slug}.source"),
                 'sourceLabel' => config("translation_editorial.{$translation->slug}.sourceLabel"),
@@ -62,7 +69,6 @@ class TranslationController extends Controller
                 'licence' => $translation->licence,
                 'licenceUrl' => config("translation_editorial.{$translation->slug}.licenceUrl"),
                 'attribution' => $translation->attribution,
-                'booksUrl' => route('books.index', ['translation' => $translation->slug]),
             ],
             'sample' => $sample,
         ]);
@@ -78,6 +84,7 @@ class TranslationController extends Controller
             'bookCount' => (int) $edition->books_count,
             'summary' => config("translation_editorial.{$edition->slug}.summary"),
             'url' => route('translations.show', ['translation' => $edition]),
+            'booksUrl' => route('books.index', ['translation' => $edition->slug]),
         ];
     }
 }

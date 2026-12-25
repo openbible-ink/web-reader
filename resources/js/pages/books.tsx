@@ -4,8 +4,14 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { getBookGradient } from '@/lib/book-gradients';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    ArrowLeft,
+    ArrowRight,
+    ChevronsLeft,
+    ChevronsRight,
+    Search,
+} from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { serialiseStructuredData } from '@/lib/seo';
 
 interface Book {
@@ -13,6 +19,8 @@ interface Book {
     name: string;
     longName?: string | null;
     testament: 'old' | 'new';
+    position: number | null;
+    missing?: boolean;
 }
 
 interface BooksProps {
@@ -28,10 +36,13 @@ interface BooksProps {
         'slug' | 'name' | 'abbreviation'
     >[];
     books: Book[];
+    missingBooks: Book[];
 }
 
 function BookShelf({
     books,
+    availableCount,
+    missingCount,
     language,
     label,
     description,
@@ -39,14 +50,23 @@ function BookShelf({
     onTransitionStart,
 }: {
     books: Book[];
+    availableCount: number;
+    missingCount: number;
     language: string;
     label: string;
     description: string;
     transitioningBook: string | null;
     onTransitionStart: (bookCode: string) => void;
 }) {
+    const [showMissing, setShowMissing] = useState(false);
     const trackRef = useRef<HTMLDivElement>(null);
-    const headingId = `${label.toLowerCase().replace(' ', '-')}-heading`;
+    const [edges, setEdges] = useState({ start: true, end: false });
+    const shelfId = label.toLowerCase().replace(' ', '-');
+    const headingId = `${shelfId}-heading`;
+    const trackId = `${shelfId}-books`;
+    const visibleCount = showMissing
+        ? books.length
+        : books.filter((book) => !book.missing).length;
 
     useLayoutEffect(() => {
         if (
@@ -72,57 +92,182 @@ function BookShelf({
         );
     }, [transitioningBook]);
 
-    const scroll = (direction: -1 | 1) => {
-        trackRef.current?.scrollBy({
-            left: direction * Math.min(window.innerWidth * 0.75, 920),
-            behavior: 'smooth',
+    useEffect(() => {
+        const track = trackRef.current;
+        if (!track) return;
+
+        const updateEdges = () => {
+            const start = track.scrollLeft <= 1;
+            const end =
+                track.scrollWidth - track.clientWidth - track.scrollLeft <= 1;
+            setEdges((current) =>
+                current.start === start && current.end === end
+                    ? current
+                    : { start, end },
+            );
+        };
+
+        updateEdges();
+        track.addEventListener('scroll', updateEdges, { passive: true });
+        const observer = new ResizeObserver(updateEdges);
+        observer.observe(track);
+        // The missing cards can change width without resizing the track.
+        for (const card of track.children) observer.observe(card);
+
+        return () => {
+            track.removeEventListener('scroll', updateEdges);
+            observer.disconnect();
+        };
+    }, [books]);
+
+    const scroll = (target: 'start' | 'left' | 'right' | 'end') => {
+        const track = trackRef.current;
+        if (!track) return;
+
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)')
+            .matches
+            ? 'instant'
+            : 'smooth';
+
+        if (target === 'start' || target === 'end') {
+            track.scrollTo({
+                left:
+                    target === 'start'
+                        ? 0
+                        : track.scrollWidth - track.clientWidth,
+                behavior,
+            });
+            return;
+        }
+
+        const distance = Math.min(window.innerWidth * 0.75, 920);
+        track.scrollBy({
+            left: target === 'left' ? -distance : distance,
+            behavior,
         });
     };
 
+    const navigation = [
+        {
+            target: 'start',
+            label: `Jump to the start of ${label} shelf`,
+            icon: ChevronsLeft,
+            disabled: edges.start,
+        },
+        {
+            target: 'left',
+            label: `Scroll ${label} books left`,
+            icon: ArrowLeft,
+            disabled: false,
+        },
+        {
+            target: 'right',
+            label: `Scroll ${label} books right`,
+            icon: ArrowRight,
+            disabled: false,
+        },
+        {
+            target: 'end',
+            label: `Jump to the end of ${label} shelf`,
+            icon: ChevronsRight,
+            disabled: edges.end,
+        },
+    ] as const;
+
     return (
         <section aria-labelledby={headingId} className="min-w-0">
-            <div className="flex items-end justify-between gap-6 px-6 sm:px-10 lg:px-14">
+            <div className="flex items-end justify-between gap-3 px-6 sm:gap-6 sm:px-10 lg:px-14">
                 <div>
                     <h2
                         id={headingId}
-                        className="font-serif text-3xl font-bold tracking-tight sm:text-4xl"
+                        className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-serif text-3xl font-bold tracking-tight sm:text-4xl"
                     >
                         {label}
+                        <span className="whitespace-nowrap font-sans text-base font-medium text-[var(--ob-muted)] tabular-nums">
+                            <span aria-hidden="true">
+                                {availableCount} /{' '}
+                                {availableCount + missingCount}
+                            </span>
+                            <span className="sr-only">
+                                {availableCount} of{' '}
+                                {availableCount + missingCount} books available
+                            </span>
+                        </span>
                     </h2>
                     <p className="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 sm:text-base">
                         {description}
                     </p>
+                    {missingCount > 0 && (
+                        <button
+                            type="button"
+                            aria-expanded={showMissing}
+                            aria-controls={trackId}
+                            onClick={() =>
+                                setShowMissing((current) => !current)
+                            }
+                            className="mt-2 cursor-pointer rounded-sm text-sm font-medium text-[var(--ob-ink)] underline underline-offset-4 hover:text-[var(--ob-muted)] focus-visible:outline-2 focus-visible:outline-offset-4"
+                        >
+                            {showMissing ? 'Hide missing' : 'Show missing'}
+                        </button>
+                    )}
                 </div>
                 <div
-                    className={`${books.length > 1 ? 'hidden sm:flex' : 'hidden'} shrink-0 items-center gap-0.5 rounded-full bg-[#e7ddcf] p-1 dark:bg-white/10`}
+                    className={`${visibleCount > 1 ? 'hidden sm:flex' : 'hidden'} shrink-0 items-center gap-0.5 rounded-full bg-[#e7ddcf] p-1 dark:bg-white/10`}
                 >
-                    <button
-                        type="button"
-                        onClick={() => scroll(-1)}
-                        aria-label={`Scroll ${label} books left`}
-                        className="grid size-9 cursor-pointer place-items-center rounded-full border border-transparent bg-transparent text-stone-700 transition hover:bg-[var(--ob-panel)]/85 focus-visible:bg-[var(--ob-panel)]/85 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none dark:text-stone-200 dark:hover:bg-white/12 dark:focus-visible:bg-white/12"
-                    >
-                        <ArrowLeft className="size-4" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => scroll(1)}
-                        aria-label={`Scroll ${label} books right`}
-                        className="grid size-9 cursor-pointer place-items-center rounded-full border border-transparent bg-transparent text-stone-700 transition hover:bg-[var(--ob-panel)]/85 focus-visible:bg-[var(--ob-panel)]/85 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none dark:text-stone-200 dark:hover:bg-white/12 dark:focus-visible:bg-white/12"
-                    >
-                        <ArrowRight className="size-4" />
-                    </button>
+                    {navigation.map(
+                        ({ target, label, icon: Icon, disabled }) => (
+                            <button
+                                key={target}
+                                type="button"
+                                onClick={() => scroll(target)}
+                                disabled={disabled}
+                                aria-label={label}
+                                aria-controls={trackId}
+                                className="grid size-9 place-items-center rounded-full border border-transparent bg-transparent text-stone-700 transition enabled:cursor-pointer enabled:hover:bg-[var(--ob-panel)]/85 focus-visible:bg-[var(--ob-panel)]/85 focus-visible:ring-2 focus-visible:ring-[#a95624]/45 focus-visible:outline-none disabled:opacity-40 dark:text-stone-200 dark:enabled:hover:bg-white/12 dark:focus-visible:bg-white/12"
+                            >
+                                <Icon aria-hidden="true" className="size-4" />
+                            </button>
+                        ),
+                    )}
                 </div>
             </div>
 
             <div
+                id={trackId}
                 ref={trackRef}
                 role="region"
+                data-show-missing={showMissing}
                 aria-label={`${label} books`}
-                className="mt-2 flex snap-x snap-mandatory scroll-ps-6 gap-4 overflow-x-auto px-6 py-7 sm:scroll-ps-10 sm:px-10 lg:scroll-ps-14 lg:px-14 [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden"
+                className="mt-2 flex snap-x snap-mandatory scroll-ps-6 overflow-x-auto px-6 py-7 sm:scroll-ps-10 sm:px-10 lg:scroll-ps-14 lg:px-14 [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden"
             >
                 {books.map((book) => {
                     const metadata = getCanonicalBookMetadata(book.code);
+                    if (book.missing) {
+                        return (
+                            <article
+                                key={book.code}
+                                aria-hidden={!showMissing}
+                                className="book-shelf-missing-card relative h-[25rem] shrink-0 snap-start [container-type:inline-size] sm:h-[27rem]"
+                            >
+                                <div className="relative flex h-full w-[15.5rem] flex-col justify-between overflow-hidden rounded-[1.65rem] border border-[var(--ob-border-strong)] bg-[var(--ob-soft)] p-6 text-[var(--ob-muted)] sm:w-64 sm:p-7">
+                                    <p className="w-fit rounded-full border border-[var(--ob-border-strong)] px-3 py-1.5 text-[0.65rem] font-semibold tracking-[0.24em] uppercase">
+                                        {metadata.category}
+                                    </p>
+                                    <div>
+                                        <h3
+                                            lang="en"
+                                            className="font-serif text-[clamp(1.75rem,12cqi,2.4rem)] leading-[1.02] font-black tracking-[-0.035em]"
+                                        >
+                                            {book.name}
+                                        </h3>
+                                        <p className="mt-4 text-sm">
+                                            Unavailable in this translation
+                                        </p>
+                                    </div>
+                                </div>
+                            </article>
+                        );
+                    }
                     const gradient = getBookGradient(book.code);
                     const visualStyle = metadata.artworkUrl
                         ? {
@@ -160,7 +305,7 @@ function BookShelf({
                                         ? 'book-card'
                                         : 'none',
                             }}
-                            className="group relative h-[25rem] w-[15.5rem] shrink-0 snap-start overflow-hidden rounded-[1.65rem] border border-black/8 bg-stone-200 shadow-[0_16px_42px_-28px_rgba(45,35,24,0.58)] transition-shadow duration-500 [container-type:inline-size] hover:shadow-[0_24px_52px_-20px_rgba(45,35,24,0.82)] focus-visible:ring-3 focus-visible:ring-[#a95624]/55 focus-visible:ring-offset-3 focus-visible:ring-offset-[#f4efe5] focus-visible:outline-none sm:h-[27rem] sm:w-64"
+                            className="group relative me-4 h-[25rem] w-[15.5rem] shrink-0 snap-start overflow-hidden rounded-[1.65rem] border border-black/8 bg-stone-200 shadow-[0_16px_42px_-28px_rgba(45,35,24,0.58)] transition-shadow duration-500 [container-type:inline-size] hover:shadow-[0_24px_52px_-20px_rgba(45,35,24,0.82)] focus-visible:ring-3 focus-visible:ring-[#a95624]/55 focus-visible:ring-offset-3 focus-visible:ring-offset-[#f4efe5] focus-visible:outline-none sm:h-[27rem] sm:w-64"
                         >
                             <span
                                 aria-hidden="true"
@@ -218,7 +363,7 @@ function BookShelf({
                         </Link>
                     );
                 })}
-                {books.length === 0 && (
+                {visibleCount === 0 && (
                     <div className="flex w-[calc(100%-3rem)] shrink-0 items-center justify-center rounded-[1.5rem] border border-dashed border-[#cfc3b4] bg-[var(--ob-panel)]/35 px-6 py-4 text-center text-stone-600 sm:w-[calc(100%-5rem)] lg:w-[calc(100%-7rem)]">
                         No books in this Testament match those filters.
                     </div>
@@ -230,6 +375,7 @@ function BookShelf({
 
 export default function Books({
     books,
+    missingBooks,
     canonicalUrl,
     edition,
     availableEditions,
@@ -245,21 +391,31 @@ export default function Books({
                 ? null
                 : window.sessionStorage.getItem('book-transition-code'),
     );
+    const catalogue = useMemo(
+        () =>
+            [
+                ...books,
+                ...missingBooks.map((book) => ({ ...book, missing: true })),
+            ].sort(
+                (a, b) => (a.position ?? Infinity) - (b.position ?? Infinity),
+            ),
+        [books, missingBooks],
+    );
     const categories = useMemo(
         () =>
             Array.from(
                 new Set(
-                    books.map(
+                    catalogue.map(
                         (book) => getCanonicalBookMetadata(book.code).category,
                     ),
                 ),
             ),
-        [books],
+        [catalogue],
     );
     const filteredBooks = useMemo(() => {
         const normalisedQuery = query.trim().toLocaleLowerCase();
 
-        return books.filter((book) => {
+        return catalogue.filter((book) => {
             const metadata = getCanonicalBookMetadata(book.code);
             const matchesName =
                 !normalisedQuery ||
@@ -269,7 +425,7 @@ export default function Books({
 
             return matchesName && matchesCategory;
         });
-    }, [books, query, selectedCategory]);
+    }, [catalogue, query, selectedCategory]);
     const oldTestament = filteredBooks.filter(
         (book) => book.testament === 'old',
     );
@@ -502,7 +658,17 @@ export default function Books({
 
                     <div className="mt-7 grid min-w-0 gap-10 sm:mt-14 sm:gap-20">
                         <BookShelf
+                            key={`${edition.slug}-old`}
                             books={oldTestament}
+                            availableCount={
+                                books.filter((book) => book.testament === 'old')
+                                    .length
+                            }
+                            missingCount={
+                                missingBooks.filter(
+                                    (book) => book.testament === 'old',
+                                ).length
+                            }
                             language={edition.language}
                             label="Old Testament"
                             description="Law, history, poetry, wisdom, and prophecy trace the long story of Israel and its hope."
@@ -510,7 +676,17 @@ export default function Books({
                             onTransitionStart={beginBookTransition}
                         />
                         <BookShelf
+                            key={`${edition.slug}-new`}
                             books={newTestament}
+                            availableCount={
+                                books.filter((book) => book.testament === 'new')
+                                    .length
+                            }
+                            missingCount={
+                                missingBooks.filter(
+                                    (book) => book.testament === 'new',
+                                ).length
+                            }
                             language={edition.language}
                             label="New Testament"
                             description="The life of Jesus, the birth of the church, and letters of faith culminate in a vision of renewal."

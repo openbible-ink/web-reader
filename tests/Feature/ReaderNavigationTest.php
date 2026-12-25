@@ -241,6 +241,31 @@ class ReaderNavigationTest extends TestCase
         $this->assertSame($web->id, $user->refresh()->preferred_edition_id);
     }
 
+    public function test_translation_page_shows_the_saved_default_after_updating_it(): void
+    {
+        $edition = BibleEdition::query()->create([
+            'slug' => 'webp', 'name' => 'World English Bible', 'abbreviation' => 'WEB',
+            'language' => 'en-US', 'source_format' => 'usfm',
+        ]);
+        $edition->books()->create([
+            'book_code' => 'JHN', 'name' => 'John',
+            'source_path' => '/webp-john.usfm', 'chapter_count' => 21,
+        ]);
+        $user = User::factory()->create(['preferred_edition_id' => null]);
+        $url = route('translations.show', ['translation' => $edition]);
+
+        $this->actingAs($user)->get($url)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('translation-show')
+                ->where('translation.slug', 'webp')
+                ->where('isDefault', false));
+
+        $this->from($url)->patch(route('translation.update'), ['translation' => 'webp'])
+            ->assertRedirect($url);
+
+        $this->get($url)->assertInertia(fn (Assert $page) => $page->where('isDefault', true));
+    }
+
     public function test_reader_receives_the_edition_book_catalogue_in_canon_order(): void
     {
         $edition = BibleEdition::query()->create([

@@ -9,12 +9,14 @@ import {
     prepareTranslationReturn,
     translationViewTransition,
 } from '@/lib/translation-transition';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
+import { login } from '@/routes';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ArrowLeft, ArrowRight, Check, ExternalLink } from 'lucide-react';
 import type { BibleDocument } from 'usfm-parser';
 import { type TranslationSummary, translationLanguage } from './translations';
 
 interface TranslationDetails extends TranslationSummary {
+    slug: string;
     overview: string | null;
     sourceUrl: string | null;
     sourceLabel: string | null;
@@ -24,7 +26,6 @@ interface TranslationDetails extends TranslationSummary {
     licence: string | null;
     licenceUrl: string | null;
     attribution: string | null;
-    booksUrl: string;
 }
 
 interface SamplePassage {
@@ -40,11 +41,17 @@ export default function TranslationShow({
     translation,
     sample,
     canonicalUrl,
+    isDefault,
 }: {
     translation: TranslationDetails;
     sample: SamplePassage | null;
     canonicalUrl: string;
+    isDefault: boolean;
 }) {
+    const { auth } = usePage().props;
+    const preference = useForm<{ translation: string }>({
+        translation: translation.slug,
+    });
     const verses = sample?.document
         ? readingItems(chapterContent(sample.document, sample.chapter))
               .flatMap((item) =>
@@ -111,16 +118,69 @@ export default function TranslationShow({
                     >
                         {translation.name}
                     </h1>
-                    <Link
-                        href={translation.booksUrl}
-                        className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#91461f] px-5 py-3 text-sm font-semibold text-white hover:bg-[#783917] focus-visible:outline-2 focus-visible:outline-offset-4 dark:bg-[#efac7d] dark:text-[#26170e] dark:hover:bg-[#f6bd96]"
-                    >
-                        Browse books in this translation
-                        <ArrowRight
-                            aria-hidden="true"
-                            className="size-4 shrink-0"
-                        />
-                    </Link>
+                    <div className="mt-5 flex flex-wrap items-center gap-3">
+                        <Link
+                            href={translation.booksUrl}
+                            className="inline-flex items-center gap-2 rounded-full bg-[#91461f] px-5 py-3 text-sm font-semibold text-white hover:bg-[#783917] focus-visible:outline-2 focus-visible:outline-offset-4 dark:bg-[#efac7d] dark:text-[#26170e] dark:hover:bg-[#f6bd96]"
+                        >
+                            Browse books in this translation
+                            <ArrowRight
+                                aria-hidden="true"
+                                className="size-4 shrink-0"
+                            />
+                        </Link>
+                        {!auth.user ? (
+                            <Link
+                                href={login({
+                                    query: {
+                                        return_to: `/translation/${translation.slug}`,
+                                    },
+                                })}
+                                className="rounded-full border border-[var(--ob-border-strong)] px-5 py-3 text-sm font-semibold hover:bg-[var(--ob-soft)] focus-visible:outline-2 focus-visible:outline-offset-4"
+                            >
+                                Sign in to make default
+                            </Link>
+                        ) : isDefault ? (
+                            <span
+                                role="status"
+                                className="inline-flex items-center gap-2 px-2 py-3 text-sm font-semibold text-[var(--ob-muted)]"
+                            >
+                                <Check aria-hidden="true" className="size-4" />
+                                Your default translation
+                            </span>
+                        ) : (
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    preference.transform(() => ({
+                                        translation: translation.slug,
+                                    }));
+                                    preference.patch(
+                                        '/settings/default-translation',
+                                        { preserveScroll: true },
+                                    );
+                                }}
+                            >
+                                <button
+                                    type="submit"
+                                    disabled={preference.processing}
+                                    className="cursor-pointer rounded-full border border-[var(--ob-border-strong)] px-5 py-3 text-sm font-semibold hover:bg-[var(--ob-soft)] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-60"
+                                >
+                                    {preference.processing
+                                        ? 'Saving…'
+                                        : 'Make default'}
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                    {preference.errors.translation && (
+                        <p
+                            role="alert"
+                            className="mt-2 text-sm text-[var(--ob-muted)]"
+                        >
+                            {preference.errors.translation}
+                        </p>
+                    )}
                 </header>
 
                 <div className="mt-9 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.65fr)]">
@@ -139,18 +199,13 @@ export default function TranslationShow({
                             </section>
                         )}
                         {sample && (
-                            <section
-                                aria-labelledby="translation-sample"
-                                className="rounded-3xl border border-[var(--ob-border-strong)] bg-[var(--ob-panel)] p-6"
-                            >
+                            <section aria-labelledby="translation-sample">
+                                <p className="text-sm text-[var(--ob-muted)]">
+                                    Sample passage
+                                </p>
                                 <h2
                                     id="translation-sample"
-                                    className="font-serif text-2xl font-bold"
-                                >
-                                    Sample passage
-                                </h2>
-                                <p
-                                    className="mt-2 text-sm text-[var(--ob-muted)]"
+                                    className="mt-2 text-left font-serif text-2xl font-bold [&:lang(ar)]:leading-[1.4]"
                                     lang={translation.language}
                                     dir="auto"
                                 >
@@ -159,12 +214,12 @@ export default function TranslationShow({
                                         {sample.chapter}:{sample.startVerse}–
                                         {sample.endVerse}
                                     </bdi>
-                                </p>
+                                </h2>
                                 {verses.length > 0 && (
                                     <blockquote
                                         lang={translation.language}
                                         dir="auto"
-                                        className="mt-4 space-y-2 font-serif text-xl leading-relaxed [&:lang(ar)]:leading-loose"
+                                        className="mt-4 space-y-2 border-l-[3px] border-[#b66b36] py-1 pl-4 font-serif text-xl leading-relaxed sm:pl-5 dark:border-[#e3a06f] [&:lang(ar)]:leading-loose"
                                     >
                                         {verses.map((verse) => (
                                             <p key={verse.number}>

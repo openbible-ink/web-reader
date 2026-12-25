@@ -17,6 +17,7 @@ export interface TranslationSummary {
     bookCount: number;
     summary: string | null;
     url: string;
+    booksUrl: string;
 }
 
 export function translationLanguage(code: string): string {
@@ -177,11 +178,7 @@ export default function Translations({
                                         ? returnCard
                                         : undefined
                                 }
-                                className={
-                                    animateGrid
-                                        ? 'staggered-card-enter'
-                                        : undefined
-                                }
+                                className={`flex flex-col rounded-3xl border border-[var(--ob-border-strong)] bg-[var(--ob-panel)] shadow-sm transition-shadow hover:shadow-md ${animateGrid ? 'staggered-card-enter' : ''}`}
                                 style={{
                                     animationDelay: `${Math.min(index * 65, 650)}ms`,
                                 }}
@@ -200,7 +197,7 @@ export default function Translations({
                                             ),
                                         );
                                     }}
-                                    className="group flex h-full flex-col rounded-3xl border border-[var(--ob-border-strong)] bg-[var(--ob-panel)] p-6 shadow-sm transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4"
+                                    className="group flex flex-1 flex-col rounded-t-3xl p-6 focus-visible:outline-2 focus-visible:-outline-offset-2"
                                 >
                                     <p
                                         className="self-start rounded-full border border-[var(--ob-border-strong)] bg-[var(--ob-page)] px-3 py-1 text-sm font-semibold text-[var(--ob-muted)]"
@@ -246,6 +243,15 @@ export default function Translations({
                                         />
                                     </span>
                                 </Link>
+                                <div className="border-t border-[var(--ob-border)] px-6 py-3">
+                                    <Link
+                                        href={translation.booksUrl}
+                                        aria-label={`Explore books in ${translation.name}`}
+                                        className="inline-flex rounded-full border border-[var(--ob-border-strong)] px-4 py-2 text-sm font-semibold transition hover:bg-[var(--ob-soft)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                                    >
+                                        Explore books
+                                    </Link>
+                                </div>
                             </li>
                         ))}
                     </ul>
