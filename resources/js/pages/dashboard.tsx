@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useReaderPreferences } from '@/features/reader/use-reader-preferences';
 import AppearanceTabs from '@/components/appearance-tabs';
+import { plusPrice } from '@/lib/subscription';
 import { logout } from '@/routes';
 import { edit as editProfile } from '@/routes/profile';
 import CustomSelect from '@/components/custom-select';
@@ -893,6 +894,50 @@ export default function Dashboard({
                                             <ChevronRight className="ml-auto size-4 shrink-0" />
                                         </Link>
                                     )}
+                                </Panel>
+
+                                <Panel
+                                    id="subscription"
+                                    className="scroll-mt-24 p-6"
+                                >
+                                    <SectionHeading>
+                                        Subscription
+                                    </SectionHeading>
+                                    <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                                        <div>
+                                            <p className="font-serif font-semibold">
+                                                Free plan
+                                            </p>
+                                            <p className="mt-1 text-sm text-[var(--ob-muted)]">
+                                                Plus adds notes, highlights, and
+                                                study tools for {plusPrice}
+                                                /month.
+                                            </p>
+                                        </div>
+                                        <Link
+                                            href="/subscription/checkout"
+                                            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--ob-border-strong)] px-4 text-sm font-semibold transition-colors hover:bg-[var(--ob-soft)] focus-visible:outline-2 focus-visible:outline-offset-4"
+                                        >
+                                            View Plus
+                                            <ChevronRight
+                                                aria-hidden="true"
+                                                className="size-4"
+                                            />
+                                        </Link>
+                                    </div>
+                                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ob-border)] pt-4">
+                                        <p className="text-sm text-[var(--ob-muted)]">
+                                            Billing management will be available
+                                            when Plus checkout opens.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            disabled
+                                            className="min-h-11 rounded-full bg-[var(--ob-soft)] px-4 text-sm font-semibold text-[var(--ob-muted)]"
+                                        >
+                                            Manage billing
+                                        </button>
+                                    </div>
                                 </Panel>
 
                                 <Panel id="preferences" className="p-6">

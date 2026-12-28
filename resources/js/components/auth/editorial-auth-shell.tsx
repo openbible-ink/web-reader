@@ -6,9 +6,9 @@ type Props = {
     artwork: string;
     artworkAlt: string;
     children: ReactNode;
-    alternateLabel: string;
-    alternateAction: string;
-    alternateHref: string;
+    alternateLabel?: string;
+    alternateAction?: string;
+    alternateHref?: string;
     panelClassName?: string;
 };
 
@@ -50,20 +50,22 @@ export default function EditorialAuthShell({
                                 />
                             </Link>
 
-                            <p className="pt-1 text-right font-serif text-sm leading-6 text-[var(--ob-muted)]">
-                                {alternateLabel}
-                                <br />
-                                <Link
-                                    href={alternateHref}
-                                    className="inline-flex items-center gap-1.5 text-[var(--ob-ink)] underline decoration-[#8d877d] underline-offset-4 transition-colors hover:text-black focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:outline-none dark:hover:text-white"
-                                >
-                                    {alternateAction}
-                                    <ArrowRight
-                                        aria-hidden="true"
-                                        className="size-3.5"
-                                    />
-                                </Link>
-                            </p>
+                            {alternateHref && (
+                                <p className="pt-1 text-right font-serif text-sm leading-6 text-[var(--ob-muted)]">
+                                    {alternateLabel}
+                                    <br />
+                                    <Link
+                                        href={alternateHref}
+                                        className="inline-flex items-center gap-1.5 text-[var(--ob-ink)] underline decoration-[#8d877d] underline-offset-4 transition-colors hover:text-black focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#9b6a28] focus-visible:outline-none dark:hover:text-white"
+                                    >
+                                        {alternateAction}
+                                        <ArrowRight
+                                            aria-hidden="true"
+                                            className="size-3.5"
+                                        />
+                                    </Link>
+                                </p>
+                            )}
                         </div>
 
                         {children}

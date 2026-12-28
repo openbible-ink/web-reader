@@ -17,6 +17,11 @@ class SitemapController extends Controller
             ->unique('book_code');
 
         $urls = collect([[
+            'loc' => route('home'),
+            'changefreq' => 'monthly',
+            'priority' => '1.0',
+            'lastmod' => null,
+        ], [
             'loc' => route('books.index'),
             'changefreq' => 'weekly',
             'priority' => '1.0',

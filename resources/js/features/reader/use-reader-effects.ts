@@ -29,7 +29,7 @@ export function useReaderParallax(
                 return;
             }
 
-            const banner = (artwork ?? text)?.parentElement;
+            const banner = text?.parentElement;
             if (!banner) return;
             const distance = Math.min(
                 Math.max(0, -banner.getBoundingClientRect().top),

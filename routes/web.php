@@ -13,12 +13,18 @@ use App\Http\Controllers\ReadingHistoryController;
 use App\Http\Controllers\RecentPassageController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SubscriptionCheckoutController;
 use App\Http\Controllers\TranslationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('welcome'))->name('home');
+Route::get('subscription/checkout', [SubscriptionCheckoutController::class, 'show'])
+    ->name('subscription.checkout');
+Route::post('subscription/checkout', [SubscriptionCheckoutController::class, 'start'])
+    ->middleware(['guest', 'throttle:10,1'])
+    ->name('subscription.checkout.start');
 
 Route::get('/books/john', fn () => redirect()->route('books.show', [
     'book' => 'JHN',

@@ -63,6 +63,20 @@ while retaining their text and punctuation. This is a projection for the
 current parser, so review it when updating the source or parser. Numbering
 gaps present in the upstream text are preserved.
 
+## Reader artwork
+
+After the OEB catalogue has been imported, run
+`php artisan db:seed --class=ScriptureArtworkSeeder` to load or refresh the
+bundled reader banners. The main database seeder also calls this seeder.
+
+Book and chapter placements can be shared across translations. Section
+placements belong to a specific edition because section boundaries and
+headings vary. The supplied John 1 and OEB “The Preparation” images are
+identical and share one WebP asset. The older John olive-branch image is
+still used on the book cards. Artwork can store horizontal and vertical focal
+coordinates as percentages from the top-left of the image. John 12 uses
+`50% 19%` to keep its golden convergence point in the visible banner.
+
 ## Public contract
 
 Web and native clients share this endpoint:

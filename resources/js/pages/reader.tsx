@@ -89,6 +89,7 @@ import type {
     NoteAnchorType,
     PendingHighlight,
     ReaderProps,
+    ScriptureArtwork,
     ScriptureHighlight,
     ScriptureNote,
     SelectionNotePreview,
@@ -139,6 +140,25 @@ function releaseChapterNavigation(token?: string): void {
     const root = window.document.documentElement;
     if (token && root.dataset[chapterNavigationLockKey] !== token) return;
     delete root.dataset[chapterNavigationLockKey];
+}
+
+function defaultChapterArtwork(artworks: ScriptureArtwork[], chapter: string) {
+    return (
+        artworks.find(
+            ({ reference }) =>
+                reference.chapter === chapter &&
+                !reference.sectionKey &&
+                !reference.verseStart &&
+                !reference.verseEnd,
+        ) ??
+        artworks.find(
+            ({ reference }) =>
+                reference.chapter == null &&
+                !reference.sectionKey &&
+                !reference.verseStart &&
+                !reference.verseEnd,
+        )
+    );
 }
 
 function noteText(fields: NoteFieldNode[]): string {
@@ -1714,22 +1734,7 @@ export default function Reader({
                                   targetSection.verseEnd)),
               )
             : undefined;
-        const chapterDefault = artworks.find(
-            (item) =>
-                item.reference.chapter === chapter &&
-                !item.reference.sectionKey &&
-                !item.reference.verseStart &&
-                !item.reference.verseEnd,
-        );
-        const bookDefault = artworks.find(
-            (item) =>
-                item.reference.chapter == null &&
-                !item.reference.sectionKey &&
-                !item.reference.verseStart &&
-                !item.reference.verseEnd,
-        );
-
-        return sectionArtwork ?? chapterDefault ?? bookDefault;
+        return sectionArtwork ?? defaultChapterArtwork(artworks, chapter);
     }, [artworks, chapter, targetSection]);
     const imagePosition = chapterArtwork
         ? `${chapterArtwork.focalPoint?.x ?? 50}% ${chapterArtwork.focalPoint?.y ?? 50}%`
@@ -2105,23 +2110,63 @@ export default function Reader({
                 delete dataset.chapterTransitionPosition;
                 releaseChapterNavigation(navigationToken);
             };
-            const navigate = () => {
-                window.document.documentElement.dataset.chapterTransitionFallback =
-                    'true';
+            const nextArtwork =
+                nextBook === book.code
+                    ? defaultChapterArtwork(artworks, nextChapter)
+                    : undefined;
+            const canFadeArtwork =
+                !keepReaderDocked &&
+                nextBook === book.code &&
+                typeof window.document.startViewTransition === 'function' &&
+                chapterArtwork?.imageUrl !== nextArtwork?.imageUrl;
+
+            // Decode the incoming artwork while the current chapter slides out.
+            const artworkReady =
+                canFadeArtwork && nextArtwork
+                    ? (() => {
+                          const image = new Image();
+                          image.src = nextArtwork.imageUrl;
+                          return image.decode().then(
+                              () => true,
+                              () => false,
+                          );
+                      })()
+                    : Promise.resolve(true);
+
+            const navigate = (fadeArtwork: boolean) => {
+                const root = window.document.documentElement;
+                root.dataset.chapterTransitionFallback = 'true';
                 router.visit(nextPath, {
                     preserveScroll: keepReaderDocked,
+                    viewTransition: fadeArtwork
+                        ? (transition) => {
+                              root.dataset.chapterArtworkTransition = 'true';
+                              const clearArtworkTransition = () =>
+                                  delete root.dataset.chapterArtworkTransition;
+                              void transition.finished.then(
+                                  clearArtworkTransition,
+                                  clearArtworkTransition,
+                              );
+                          }
+                        : false,
                     onError: cancelTransition,
                     onCancel: cancelTransition,
                 });
             };
 
-            if (exits.length) {
-                void Promise.allSettled(
-                    exits.map((exit) => exit.finished),
-                ).finally(navigate);
-            } else {
-                navigate();
-            }
+            const artworkWithinBudget = canFadeArtwork
+                ? Promise.race([
+                      artworkReady,
+                      new Promise<boolean>((resolve) =>
+                          window.setTimeout(() => resolve(false), 250),
+                      ),
+                  ])
+                : Promise.resolve(false);
+
+            void Promise.all([
+                Promise.allSettled(exits.map((exit) => exit.finished)),
+                artworkWithinBudget,
+            ]).then(([, fadeArtwork]) => navigate(fadeArtwork));
             return;
         }
 
@@ -3049,6 +3094,7 @@ export default function Reader({
 
                 <header
                     ref={readerToolbarRef}
+                    data-reader-toolbar
                     className={`fixed top-0 right-0 left-0 z-30 flex h-[3.75rem] items-center justify-end border-b px-2 sm:px-6 shadow-[0_8px_24px_rgba(67,56,43,0.12)] lg:left-(--ob-nav-width) lg:px-12 ${typography.theme === 'dark' ? 'border-white/12 bg-[#191a17]' : 'border-stone-200/70 bg-[#f7f3eb]'}`}
                 >
                     <div
@@ -3256,38 +3302,43 @@ export default function Reader({
                             : undefined
                     }
                 >
-                    {chapterArtwork ? (
-                        <div
-                            ref={heroArtworkRef}
-                            className="absolute inset-x-0 -top-[18%] -bottom-[18%] will-change-transform"
-                        >
-                            <img
-                                src={chapterArtwork.imageUrl}
-                                alt={chapterArtwork.altText}
-                                className="size-full object-cover"
-                                style={{ objectPosition: imagePosition }}
+                    <div
+                        data-reader-hero-artwork
+                        className="absolute inset-0 overflow-hidden"
+                    >
+                        {chapterArtwork ? (
+                            <div
+                                ref={heroArtworkRef}
+                                className={`absolute inset-x-0 -bottom-[18%] will-change-transform ${chapterArtwork.focalPoint?.y != null ? 'top-[3.75rem]' : '-top-[18%]'}`}
+                            >
+                                <img
+                                    src={chapterArtwork.imageUrl}
+                                    alt={chapterArtwork.altText}
+                                    className="size-full object-cover"
+                                    style={{ objectPosition: imagePosition }}
+                                />
+                            </div>
+                        ) : (
+                            <div
+                                aria-hidden="true"
+                                className="absolute inset-0"
+                                style={{
+                                    backgroundColor:
+                                        typography.theme === 'dark'
+                                            ? bookGradient.darkBackgroundColor
+                                            : bookGradient.backgroundColor,
+                                    backgroundImage:
+                                        typography.theme === 'dark'
+                                            ? bookGradient.darkBackgroundImage
+                                            : bookGradient.backgroundImage,
+                                }}
                             />
-                        </div>
-                    ) : (
+                        )}
                         <div
                             aria-hidden="true"
-                            className="absolute inset-0"
-                            style={{
-                                backgroundColor:
-                                    typography.theme === 'dark'
-                                        ? bookGradient.darkBackgroundColor
-                                        : bookGradient.backgroundColor,
-                                backgroundImage:
-                                    typography.theme === 'dark'
-                                        ? bookGradient.darkBackgroundImage
-                                        : bookGradient.backgroundImage,
-                            }}
+                            className={`absolute inset-0 ${typography.theme === 'dark' ? 'bg-[linear-gradient(90deg,rgba(7,8,7,0.82)_0%,rgba(7,8,7,0.5)_43%,rgba(7,8,7,0.36)_72%,rgba(7,8,7,0.5)_100%)]' : 'bg-gradient-to-r from-[#f5ead5]/95 via-[#f5ead5]/38 to-transparent'}`}
                         />
-                    )}
-                    <div
-                        aria-hidden="true"
-                        className={`absolute inset-0 ${typography.theme === 'dark' ? 'bg-[linear-gradient(90deg,rgba(7,8,7,0.82)_0%,rgba(7,8,7,0.5)_43%,rgba(7,8,7,0.36)_72%,rgba(7,8,7,0.5)_100%)]' : 'bg-gradient-to-r from-[#f5ead5]/95 via-[#f5ead5]/38 to-transparent'}`}
-                    />
+                    </div>
                     <div
                         ref={heroTextRef}
                         data-reader-hero-text

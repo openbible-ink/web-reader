@@ -72,6 +72,76 @@
     color: var(--reader-words-of-jesus);
 }
 
+/* Reserve matching rows for the headings on the two Plus signup screens. */
+.plus-signup-intro h1 {
+    min-block-size: 2lh;
+}
+
+.plus-signup-intro p {
+    min-block-size: 2lh;
+}
+
+html[data-plus-signup-transition] {
+    --plus-signup-fade-out: 150ms;
+    --plus-signup-fade-in: 180ms;
+}
+
+html[data-plus-signup-transition] .plus-signup-intro {
+    view-transition-name: plus-signup-account-intro;
+}
+
+html[data-plus-signup-transition] .plus-signup-form {
+    view-transition-name: plus-signup-account-form;
+}
+
+/* Separate snapshots keep each step in its own layout position. */
+html[data-plus-signup-transition] [data-plus-payment] .plus-signup-intro {
+    view-transition-name: plus-signup-payment-intro;
+}
+
+html[data-plus-signup-transition] [data-plus-payment] .plus-signup-form {
+    view-transition-name: plus-signup-payment-form;
+}
+
+html[data-plus-signup-transition]::view-transition-old(root) {
+    display: none;
+}
+
+html[data-plus-signup-transition]::view-transition-new(root) {
+    animation: none;
+}
+
+html[data-plus-signup-transition]::view-transition-old(
+        plus-signup-account-intro
+    ),
+html[data-plus-signup-transition]::view-transition-old(
+        plus-signup-account-form
+    ) {
+    animation: plus-signup-fade-out var(--plus-signup-fade-out) ease-in both;
+}
+
+html[data-plus-signup-transition]::view-transition-new(
+        plus-signup-payment-intro
+    ),
+html[data-plus-signup-transition]::view-transition-new(
+        plus-signup-payment-form
+    ) {
+    animation: plus-signup-fade-in var(--plus-signup-fade-in) ease-out
+        var(--plus-signup-fade-out) both;
+}
+
+@keyframes plus-signup-fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes plus-signup-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
 ::view-transition-group(book-card),
 ::view-transition-group(book-category),
 ::view-transition-group(book-title),
@@ -181,6 +251,47 @@ html[data-book-reading-transition='return-books']::view-transition-old(
 
 html[data-chapter-transition-fallback='true'] [data-reader-chapter-content] {
     opacity: 0;
+}
+
+html[data-chapter-artwork-transition] {
+    view-transition-name: none;
+}
+
+html[data-chapter-artwork-transition] [data-reader-hero-artwork] {
+    view-transition-name: chapter-artwork;
+}
+
+html[data-chapter-artwork-transition] [data-reader-hero-text] {
+    view-transition-name: chapter-artwork-text;
+}
+
+html[data-chapter-artwork-transition] [data-reader-main] {
+    view-transition-name: chapter-artwork-reader;
+}
+
+html[data-chapter-artwork-transition] [data-reader-toolbar] {
+    view-transition-name: chapter-artwork-toolbar;
+}
+
+::view-transition-group(chapter-artwork),
+::view-transition-group(chapter-artwork-text),
+::view-transition-group(chapter-artwork-reader),
+::view-transition-group(chapter-artwork-toolbar),
+::view-transition-new(chapter-artwork-text),
+::view-transition-new(chapter-artwork-reader),
+::view-transition-new(chapter-artwork-toolbar) {
+    animation: none;
+}
+
+::view-transition-old(chapter-artwork-text),
+::view-transition-old(chapter-artwork-reader),
+::view-transition-old(chapter-artwork-toolbar) {
+    display: none;
+}
+
+::view-transition-old(chapter-artwork),
+::view-transition-new(chapter-artwork) {
+    animation-duration: 280ms;
 }
 
 html[data-translation-swap='true'] {

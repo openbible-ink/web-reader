@@ -52,7 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
             $returnTo = $request->query('return_to');
             if (is_string($returnTo) && strlen($returnTo) <= 2048
                 && ! preg_match('~[\x00-\x20\x7f]|\\\\~', $returnTo)
-                && preg_match('~\A/(?:translation/[a-z0-9-]+|read/[A-Za-z0-9]{3}/[0-9]+)(?:[?#].*)?\z~', $returnTo)) {
+                && preg_match('~\A/(?:translation/[a-z0-9-]+|read/[A-Za-z0-9]{3}/[0-9]+|subscription/checkout)(?:[?#].*)?\z~', $returnTo)) {
                 $request->session()->put('url.intended', $returnTo);
             }
 
@@ -77,7 +77,8 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
+        Fortify::registerView(fn (Request $request) => Inertia::render('auth/register', [
+            'plan' => $request->query('plan') === 'plus' ? 'plus' : 'free',
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 
