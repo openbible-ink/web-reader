@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
     ScriptureDrawer,
@@ -62,27 +63,39 @@ export function ParallelPassageLinks({
 }: {
     references?: string[];
     books: Book[];
-    onOpen: (passage: Passage, trigger: HTMLElement) => void;
+    onOpen: (passages: Passage[], index: number, trigger: HTMLElement) => void;
     className?: string;
 }) {
     if (!references?.length) return null;
 
+    const rows = references.map((reference) => {
+        const parenthesized =
+            reference.startsWith('(') && reference.endsWith(')');
+        const labels = (
+            parenthesized ? reference.slice(1, -1) : reference
+        ).split(/\s*;\s*/u);
+        return {
+            parenthesized,
+            entries: labels.map((label) => ({
+                label,
+                passage: resolvePassage(label.trim(), books),
+            })),
+        };
+    });
+    const passages = rows.flatMap(({ entries }) =>
+        entries.flatMap(({ passage }) => (passage ? [passage] : [])),
+    );
+
     return (
         <div className={className}>
-            {references.map((reference, row) => {
-                const parenthesized =
-                    reference.startsWith('(') && reference.endsWith(')');
-                const labels = (
-                    parenthesized ? reference.slice(1, -1) : reference
-                ).split(/\s*;\s*/u);
+            {rows.map(({ parenthesized, entries }, row) => {
                 return (
                     <p
                         key={row}
                         className="mt-1 font-serif text-sm leading-snug"
                     >
                         {parenthesized && '('}
-                        {labels.map((label, index) => {
-                            const passage = resolvePassage(label.trim(), books);
+                        {entries.map(({ label, passage }, index) => {
                             return (
                                 <span key={index}>
                                     {index > 0 && '; '}
@@ -93,7 +106,8 @@ export function ParallelPassageLinks({
                                             className="cursor-pointer rounded-sm text-left underline decoration-current/40 underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)]"
                                             onClick={(event) =>
                                                 onOpen(
-                                                    passage,
+                                                    passages,
+                                                    passages.indexOf(passage),
                                                     event.currentTarget,
                                                 )
                                             }
@@ -115,23 +129,33 @@ export function ParallelPassageLinks({
 }
 
 export type ParallelPassage = {
-    passage: Passage;
+    passages: Passage[];
+    index: number;
     edition: Edition;
     trigger: HTMLElement;
 };
+
+const navigationButton =
+    'grid size-11 place-items-center rounded-full border border-[var(--ob-border)] cursor-pointer hover:bg-[var(--ob-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent';
 
 export function ParallelPassageDrawer({
     target,
     open,
     onClose,
+    onNavigate,
 }: {
     target: ParallelPassage;
     open: boolean;
     onClose: () => void;
+    onNavigate: (index: number) => void;
 }) {
-    const { passage, edition, trigger } = target;
-    const [verses, setVerses] = useState<PassageVerse[]>([]);
-    const [error, setError] = useState(false);
+    const { passages, index, edition, trigger } = target;
+    const passage = passages[index];
+    const [result, setResult] = useState<{
+        passage: Passage;
+        verses: PassageVerse[];
+    }>();
+    const currentResult = result?.passage === passage ? result : undefined;
     useEffect(() => {
         let active = true;
         const chapters = Array.from(
@@ -185,12 +209,10 @@ export function ParallelPassageDrawer({
         )
             .then((results) => {
                 if (!active) return;
-                const content = results.flat();
-                setVerses(content);
-                setError(content.length === 0);
+                setResult({ passage, verses: results.flat() });
             })
             .catch(() => {
-                if (active) setError(true);
+                if (active) setResult({ passage, verses: [] });
             });
         return () => {
             active = false;
@@ -211,8 +233,49 @@ export function ParallelPassageDrawer({
             label={passage.label}
             context={'Parallel passage · ' + edition.abbreviation}
             readerUrl={readerUrl}
-            verses={verses}
-            error={error}
+            verses={currentResult?.verses ?? []}
+            error={currentResult?.verses.length === 0}
+            passageKey={index}
+            navigation={
+                passages.length > 1 && (
+                    <nav
+                        aria-label="Related passages"
+                        className="flex items-center justify-between gap-3 border-b border-[var(--ob-border)] px-6 py-2 sm:px-9"
+                    >
+                        <button
+                            type="button"
+                            aria-label="Previous related passage"
+                            aria-disabled={index === 0}
+                            onClick={() => {
+                                if (index > 0) onNavigate(index - 1);
+                            }}
+                            className={navigationButton}
+                        >
+                            <ArrowLeft aria-hidden="true" className="size-4" />
+                        </button>
+                        <p
+                            aria-live="polite"
+                            aria-atomic="true"
+                            className="text-sm tabular-nums text-[var(--ob-muted)]"
+                        >
+                            {index + 1} of {passages.length}
+                            <span className="sr-only"> · {passage.label}</span>
+                        </p>
+                        <button
+                            type="button"
+                            aria-label="Next related passage"
+                            aria-disabled={index === passages.length - 1}
+                            onClick={() => {
+                                if (index < passages.length - 1)
+                                    onNavigate(index + 1);
+                            }}
+                            className={navigationButton}
+                        >
+                            <ArrowRight aria-hidden="true" className="size-4" />
+                        </button>
+                    </nav>
+                )
+            }
             showChapters={passage.chapter !== passage.endChapter}
             returnFocus={trigger}
             onClose={onClose}

@@ -2772,8 +2772,13 @@ export default function Reader({
             references={heading.parallelReferences}
             books={libraryBooks}
             className={readerMutedText}
-            onOpen={(passage, trigger) => {
-                setParallelPassage({ passage, edition: translation, trigger });
+            onOpen={(passages, index, trigger) => {
+                setParallelPassage({
+                    passages,
+                    index,
+                    edition: translation,
+                    trigger,
+                });
                 setParallelPassageOpen(true);
             }}
         />
@@ -5531,13 +5536,13 @@ export default function Reader({
 
                 {parallelPassage && (
                     <ParallelPassageDrawer
-                        key={
-                            parallelPassage.edition.slug +
-                            ':' +
-                            parallelPassage.passage.label
-                        }
                         target={parallelPassage}
                         open={parallelPassageOpen}
+                        onNavigate={(index) =>
+                            setParallelPassage((current) =>
+                                current ? { ...current, index } : current,
+                            )
+                        }
                         onClose={() => setParallelPassageOpen(false)}
                     />
                 )}

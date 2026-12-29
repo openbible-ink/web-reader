@@ -35,6 +35,8 @@ export function ScriptureDrawer({
     readerUrl,
     verses,
     selectedText,
+    navigation,
+    passageKey,
     error,
     showChapters = false,
     returnFocus,
@@ -47,6 +49,8 @@ export function ScriptureDrawer({
     readerUrl: string;
     verses: PassageVerse[];
     selectedText?: string | null;
+    navigation?: ReactNode;
+    passageKey?: number;
     error?: boolean;
     showChapters?: boolean;
     returnFocus?: HTMLElement | null;
@@ -80,7 +84,11 @@ export function ScriptureDrawer({
                         </SheetTitle>
                     </div>
                 </header>
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-8 sm:px-9 sm:py-10">
+                {navigation}
+                <div
+                    key={passageKey}
+                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-8 sm:px-9 sm:py-10"
+                >
                     {selectedText ? (
                         <blockquote className="border-l-2 border-[#b66b36] pl-5 font-serif text-xl leading-9 text-[var(--ob-ink)] italic">
                             “{selectedText}”
