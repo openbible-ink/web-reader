@@ -1,5 +1,4 @@
 import { NotebookPen } from 'lucide-react';
-import CustomSelect from '@/components/custom-select';
 import type { ScriptureNote } from './types';
 
 export function FilledHighlighter({ className = '' }: { className?: string }) {
@@ -176,31 +175,6 @@ export function NoteMarker({
                 </span>
             )}
         </span>
-    );
-}
-
-export function PreferenceSelect({
-    label,
-    value,
-    options,
-    onChange,
-}: {
-    label: string;
-    value: string;
-    options: Array<{ value: string; label: string }>;
-    onChange: (value: string) => void;
-}) {
-    return (
-        <div className="grid gap-1.5 text-xs tracking-wide text-stone-500 uppercase">
-            <span>{label}</span>
-            <CustomSelect
-                label={label}
-                value={value}
-                onChange={onChange}
-                options={options}
-                triggerClassName="rounded-lg text-sm tracking-normal normal-case"
-            />
-        </div>
     );
 }
 

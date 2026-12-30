@@ -99,12 +99,12 @@ async function loadProjectedDocument(
     config: ReaderScriptureSource,
     preferences: OebVariantOptions,
 ): Promise<BibleDocument> {
-    const [{ loadScriptureSource }, { parseOeb }] = await Promise.all([
-        import('@/lib/scripture-source-cache'),
-        import('@open-bible/usfm-parser/oeb'),
-    ]);
-    const source = await loadScriptureSource(config.sourceUrl);
-    const fullDocument = parseOeb(source, { variants: preferences });
+    const { loadScriptureBook } = await import('@/lib/load-scripture-book');
+    const fullDocument = await loadScriptureBook(
+        { sourceUrl: config.sourceUrl, code: config.bookCode },
+        config.edition,
+        preferences,
+    );
     const chapterStartIndex = fullDocument.children.findIndex(
         (node) =>
             node.type === 'chapterStart' && node.number === config.chapter,

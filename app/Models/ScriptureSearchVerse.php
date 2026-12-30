@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** @property array<string, list<string>>|null $strong_terms */
 class ScriptureSearchVerse extends Model
 {
     protected $fillable = [

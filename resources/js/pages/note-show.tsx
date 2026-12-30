@@ -7,18 +7,13 @@ import {
 } from '@/components/scripture-drawer';
 import NoteContent from '@/components/note-content';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
-import {
-    cachedScriptureSource,
-    loadScriptureSource,
-} from '@/lib/scripture-source-cache';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
 import type {
     BibleDocument,
     FlowNode,
     InlineNode,
 } from '@open-bible/usfm-parser';
-import { parseUsfm } from '@open-bible/usfm-parser';
-import { parseOeb, type OebVariantOptions } from '@open-bible/usfm-parser/oeb';
+import type { OebVariantOptions } from '@open-bible/usfm-parser/oeb';
 
 interface NotePageProps {
     note: {
@@ -181,10 +176,6 @@ export default function NoteShow({
     editUrl,
     exportUrl,
 }: NotePageProps) {
-    const [source, setSource] = useState(() =>
-        cachedScriptureSource(book.sourceUrl),
-    );
-    const [sourceError, setSourceError] = useState(false);
     const [linkedPassage, setLinkedPassage] = useState<LinkedPassage>();
     const [linkedPassageClosing, setLinkedPassageClosing] = useState(false);
     const [linkedDocument, setLinkedDocument] = useState<BibleDocument>();
@@ -198,21 +189,27 @@ export default function NoteShow({
     }, []);
 
     useEffect(() => {
-        if (source || note.selectedText) return;
-        void loadScriptureSource(book.sourceUrl)
-            .then(setSource)
-            .catch(() => setSourceError(true));
-    }, [book.sourceUrl, note.selectedText, source]);
-
-    useEffect(() => {
-        if (!linkedPassage || linkedPassage.kind === 'attachment') return;
-        let active = true;
         setLinkedDocument(undefined);
         setLinkedPassageError(false);
-        loadScriptureChapter(
-            `/api/v1/editions/${edition.slug}/books/${linkedPassage.bookCode}/chapters/${linkedPassage.chapter}`,
-        )
-            .then(({ document }) => {
+        if (!linkedPassage || linkedPassage.selectedText) return;
+
+        let active = true;
+        const request =
+            linkedPassage.kind === 'attachment'
+                ? import('@/lib/load-scripture-book').then(
+                      ({ loadScriptureBook }) =>
+                          loadScriptureBook(
+                              book,
+                              edition,
+                              savedOebPreferences(edition.slug),
+                          ),
+                  )
+                : loadScriptureChapter(
+                      `/api/v1/editions/${edition.slug}/books/${linkedPassage.bookCode}/chapters/${linkedPassage.chapter}`,
+                  ).then(({ document }) => document);
+
+        void request
+            .then((document) => {
                 if (active) setLinkedDocument(document);
             })
             .catch(() => {
@@ -221,32 +218,7 @@ export default function NoteShow({
         return () => {
             active = false;
         };
-    }, [edition.slug, linkedPassage]);
-
-    const verses = useMemo(() => {
-        if (!source || note.selectedText) return [];
-        const document =
-            edition.variantProfile === 'oeb'
-                ? parseOeb(source, {
-                      variants: savedOebPreferences(edition.slug),
-                  })
-                : parseUsfm(source, {
-                      edition: {
-                          id: edition.slug,
-                          name: edition.name,
-                          abbreviation: edition.abbreviation,
-                          language: edition.language,
-                      },
-                      bookCode: book.code,
-                  });
-        return passageVerses(
-            document,
-            note.chapter,
-            note.chapterEnd,
-            note.verseStart,
-            note.verseEnd,
-        );
-    }, [book.code, edition, note, source]);
+    }, [book, edition, linkedPassage]);
 
     const updated = note.updatedAt
         ? new Date(note.updatedAt).toLocaleDateString(undefined, {
@@ -260,21 +232,25 @@ export default function NoteShow({
               (scriptureBook) => scriptureBook.code === linkedPassage.bookCode,
           )
         : undefined;
-    const linkedVerses = useMemo(
-        () =>
-            linkedPassage?.kind === 'attachment'
-                ? verses
-                : linkedPassage && linkedDocument
-                  ? passageVerses(
-                        linkedDocument,
-                        linkedPassage.chapter,
-                        linkedPassage.chapter,
-                        linkedPassage.verseStart,
-                        linkedPassage.verseEnd,
-                    )
-                  : [],
-        [linkedDocument, linkedPassage, verses],
-    );
+    const linkedVerses = useMemo(() => {
+        if (!linkedPassage || !linkedDocument) return [];
+
+        return linkedPassage.kind === 'attachment'
+            ? passageVerses(
+                  linkedDocument,
+                  note.chapter,
+                  note.chapterEnd,
+                  note.verseStart,
+                  note.verseEnd,
+              )
+            : passageVerses(
+                  linkedDocument,
+                  linkedPassage.chapter,
+                  linkedPassage.chapter,
+                  linkedPassage.verseStart,
+                  linkedPassage.verseEnd,
+              );
+    }, [linkedDocument, linkedPassage, note]);
     const linkedPassageLabel = linkedPassage
         ? (linkedPassage.label ??
           `${linkedBook?.name ?? linkedPassage.bookCode} ${linkedPassage.chapter}:${linkedPassage.verseStart}${linkedPassage.verseEnd !== linkedPassage.verseStart ? `–${linkedPassage.verseEnd}` : ''}`)
@@ -420,7 +396,7 @@ export default function NoteShow({
                             }
                             verses={linkedVerses}
                             selectedText={linkedPassage.selectedText}
-                            error={linkedPassageError || sourceError}
+                            error={linkedPassageError}
                             onClose={closeLinkedPassage}
                         />
                     )}

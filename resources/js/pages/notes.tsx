@@ -20,10 +20,7 @@ import CustomSelect from '@/components/custom-select';
 import NoteEditor from '@/components/note-editor';
 import NoteTagsInput from '@/components/note-tags-input';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
-import { loadScriptureSource } from '@/lib/scripture-source-cache';
 import type { BibleDocument, FlowNode } from '@open-bible/usfm-parser';
-import { parseUsfm } from '@open-bible/usfm-parser';
-import { parseOeb } from '@open-bible/usfm-parser/oeb';
 import { toast } from 'sonner';
 
 interface NoteItem {
@@ -118,7 +115,7 @@ function CreateNoteDrawer({
     const [titleAutomatic, setTitleAutomatic] = useState(true);
     const [body, setBody] = useState('');
     const [tags, setTags] = useState<string[]>([]);
-    const [source, setSource] = useState('');
+    const [document, setDocument] = useState<BibleDocument>();
     const [sourceError, setSourceError] = useState<string>();
     const [saving, setSaving] = useState(false);
     const book = books.find((item) => item.id === bookId);
@@ -141,16 +138,17 @@ function CreateNoteDrawer({
     }, [close, open]);
 
     useEffect(() => {
-        if (!book) {
-            setSource('');
-            return;
-        }
-        let active = true;
-        setSource('');
+        setDocument(undefined);
         setSourceError(undefined);
-        loadScriptureSource(book.sourceUrl)
+        if (!open || !book) return;
+
+        let active = true;
+        void import('@/lib/load-scripture-book')
+            .then(({ loadScriptureBook }) =>
+                loadScriptureBook(book, book.edition),
+            )
             .then((value) => {
-                if (active) setSource(value);
+                if (active) setDocument(value);
             })
             .catch(() => {
                 if (active)
@@ -159,22 +157,8 @@ function CreateNoteDrawer({
         return () => {
             active = false;
         };
-    }, [book]);
+    }, [book, open]);
 
-    const document = useMemo(() => {
-        if (!book || !source) return undefined;
-        return book.edition.variantProfile === 'oeb'
-            ? parseOeb(source)
-            : parseUsfm(source, {
-                  edition: {
-                      id: book.edition.slug,
-                      name: book.edition.name,
-                      abbreviation: book.edition.abbreviation,
-                      language: book.edition.language,
-                  },
-                  bookCode: book.code,
-              });
-    }, [book, source]);
     const verses = useMemo(
         () =>
             document && chapter
@@ -339,7 +323,7 @@ function CreateNoteDrawer({
                                         label="Verse"
                                         value={verseStart}
                                         placeholder={
-                                            chapter && !source
+                                            chapter && !document
                                                 ? 'Loading verses…'
                                                 : 'Choose a verse'
                                         }

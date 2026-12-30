@@ -1,3 +1,4 @@
+import { highlightColors } from '@/features/reader/highlight-colors';
 import { login } from '@/routes';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -5,28 +6,23 @@ import {
     ArrowRight,
     Bookmark,
     BookOpen,
-    Check,
     ChevronDown,
     Columns2,
     Highlighter,
     List,
     Link as LinkIcon,
-    Maximize2,
     Menu,
-    Minimize2,
     MoreHorizontal,
     NotebookPen,
-    Pencil,
-    Plus,
-    Save,
     Search,
     Settings,
-    Trash2,
     Unlink,
     X,
 } from 'lucide-react';
 import {
     Fragment,
+    lazy,
+    Suspense,
     type CSSProperties,
     type MouseEvent as ReactMouseEvent,
     type ReactNode,
@@ -51,9 +47,6 @@ import type {
     NoteNode,
 } from '@open-bible/usfm-parser';
 import { toast } from 'sonner';
-import NoteEditor from '@/components/note-editor';
-import NoteTagsInput from '@/components/note-tags-input';
-import CustomSelect from '@/components/custom-select';
 import {
     Sheet,
     SheetContent,
@@ -63,7 +56,6 @@ import {
 import { useReaderScripture } from '@/features/reader/use-reader-scripture';
 import { useReaderPreferences } from '@/features/reader/use-reader-preferences';
 import {
-    ParallelPassageDrawer,
     ParallelPassageLinks,
     type ParallelPassage,
 } from '@/features/reader/parallel-passage';
@@ -71,10 +63,8 @@ import { ReaderLibrary } from '@/features/reader/reader-library';
 import {
     FilledHighlighter,
     NoteMarker,
-    PreferenceSelect,
     ReaderTextSkeleton,
     SwapTranslationsIcon,
-    TypographyChoice,
     notePreview,
 } from '@/features/reader/reader-ui';
 import {
@@ -113,16 +103,42 @@ import {
     type ReadingItem,
 } from '@/features/reader/scripture-content';
 
-const highlightColors: Array<{
-    value: HighlightColor;
-    label: string;
-    className: string;
-}> = [
-    { value: 'yellow', label: 'Golden yellow', className: 'bg-[#e8c968]' },
-    { value: 'green', label: 'Sage green', className: 'bg-[#9fbd92]' },
-    { value: 'blue', label: 'Soft blue', className: 'bg-[#91b8cb]' },
-    { value: 'rose', label: 'Dusty rose', className: 'bg-[#d8a0a0]' },
-];
+const ReaderEditionPreferences = lazy(
+    () => import('@/features/reader/reader-edition-preferences'),
+);
+const ParallelPassageDrawer = lazy(
+    () => import('@/features/reader/parallel-passage-drawer'),
+);
+
+const ReaderComparisonView = lazy(
+    () => import('@/features/reader/reader-comparison-view'),
+);
+
+const ReaderTranslationMenu = lazy(
+    () => import('@/features/reader/reader-translation-menu'),
+);
+const ReaderComparisonMenu = lazy(
+    () => import('@/features/reader/reader-comparison-menu'),
+);
+const ReaderTypographyMenu = lazy(
+    () => import('@/features/reader/reader-typography-menu'),
+);
+const ReaderOutlineMenu = lazy(
+    () => import('@/features/reader/reader-outline-menu'),
+);
+const ReaderHighlightsMenu = lazy(
+    () => import('@/features/reader/reader-highlights-menu'),
+);
+const ReaderBookmarksMenu = lazy(
+    () => import('@/features/reader/reader-bookmarks-menu'),
+);
+const ReaderNoteDrawer = lazy(
+    () => import('@/features/reader/reader-note-drawer'),
+);
+const ReaderWordStudyDrawer = lazy(
+    () => import('@/features/reader/reader-word-study-drawer'),
+);
+
 const highlightColorValues = highlightColors.map(({ value }) => value);
 
 const chapterNavigationPositionKey =
@@ -808,19 +824,8 @@ export default function Reader({
                 if (readerTop === undefined) return;
                 const globalToolbarHeight =
                     readerToolbarRef.current?.offsetHeight ?? 0;
-                const passageOffset =
-                    comparison?.mode === 'passage'
-                        ? Number.parseFloat(
-                              window.getComputedStyle(
-                                  window.document.documentElement,
-                              ).fontSize,
-                          ) * 2
-                        : 0;
                 window.scrollTo({
-                    top: Math.max(
-                        0,
-                        readerTop - globalToolbarHeight + passageOffset,
-                    ),
+                    top: Math.max(0, readerTop - globalToolbarHeight),
                     behavior: 'smooth',
                 });
             }, 120);
@@ -971,9 +976,24 @@ export default function Reader({
             const target = event.target;
             if (!(target instanceof Node)) return;
 
+            const listbox =
+                target instanceof Element
+                    ? target.closest('[role="listbox"]')
+                    : null;
+            const editionPreferenceListbox =
+                listbox?.id &&
+                Array.from(
+                    editionPreferencesRef.current?.querySelectorAll(
+                        '[aria-controls]',
+                    ) ?? [],
+                ).some(
+                    (trigger) =>
+                        trigger.getAttribute('aria-controls') === listbox.id,
+                );
             if (
                 editionPreferencesOpen &&
-                !editionPreferencesRef.current?.contains(target)
+                !editionPreferencesRef.current?.contains(target) &&
+                !editionPreferenceListbox
             ) {
                 setEditionPreferencesOpen(false);
             }
@@ -3138,136 +3158,13 @@ export default function Reader({
                                     <MoreHorizontal className="size-5" />
                                 </button>
                                 {editionPreferencesOpen && (
-                                    <section className="absolute top-10 right-0 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-[#fffdf9] p-5 text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.2)]">
-                                        <div className="mb-5">
-                                            <p className="font-serif text-xl font-semibold">
-                                                {edition.abbreviation}{' '}
-                                                preferences
-                                            </p>
-                                            <p className="mt-1 text-xs text-stone-500">
-                                                Options supplied by{' '}
-                                                {edition.name}
-                                            </p>
-                                        </div>
-                                        <div className="grid gap-4">
-                                            <PreferenceSelect
-                                                label="Spelling"
-                                                value={
-                                                    preferences.spelling ?? 'us'
-                                                }
-                                                options={[
-                                                    {
-                                                        value: 'cth',
-                                                        label: 'Commonwealth',
-                                                    },
-                                                    {
-                                                        value: 'us',
-                                                        label: 'American',
-                                                    },
-                                                ]}
-                                                onChange={(value) =>
-                                                    updatePreference(
-                                                        'spelling',
-                                                        value as 'cth' | 'us',
-                                                    )
-                                                }
-                                            />
-                                            <PreferenceSelect
-                                                label="Gender language"
-                                                value={
-                                                    preferences.gender ?? 'neut'
-                                                }
-                                                options={[
-                                                    {
-                                                        value: 'neut',
-                                                        label: 'Gender neutral',
-                                                    },
-                                                    {
-                                                        value: 'masc',
-                                                        label: 'Traditional masculine',
-                                                    },
-                                                ]}
-                                                onChange={(value) =>
-                                                    updatePreference(
-                                                        'gender',
-                                                        value as
-                                                            'neut' | 'masc',
-                                                    )
-                                                }
-                                            />
-                                            <PreferenceSelect
-                                                label="Versification"
-                                                value={
-                                                    preferences.versification ??
-                                                    'nrsv'
-                                                }
-                                                options={[
-                                                    {
-                                                        value: 'nrsv',
-                                                        label: 'NRSV',
-                                                    },
-                                                    {
-                                                        value: 'jps',
-                                                        label: 'JPS',
-                                                    },
-                                                ]}
-                                                onChange={(value) =>
-                                                    updatePreference(
-                                                        'versification',
-                                                        value as 'nrsv' | 'jps',
-                                                    )
-                                                }
-                                            />
-                                            <PreferenceSelect
-                                                label="Gehenna"
-                                                value={
-                                                    preferences.gehenna ??
-                                                    'gehenna'
-                                                }
-                                                options={[
-                                                    {
-                                                        value: 'gehenna',
-                                                        label: 'Gehenna',
-                                                    },
-                                                    {
-                                                        value: 'pit',
-                                                        label: 'The Pit',
-                                                    },
-                                                ]}
-                                                onChange={(value) =>
-                                                    updatePreference(
-                                                        'gehenna',
-                                                        value as
-                                                            'gehenna' | 'pit',
-                                                    )
-                                                }
-                                            />
-                                            <PreferenceSelect
-                                                label="Ioudaioi"
-                                                value={
-                                                    preferences.ioudaioi ??
-                                                    'ioudaioi'
-                                                }
-                                                options={[
-                                                    {
-                                                        value: 'ioudaioi',
-                                                        label: 'Contextual',
-                                                    },
-                                                    {
-                                                        value: 'jew',
-                                                        label: 'The Jews',
-                                                    },
-                                                ]}
-                                                onChange={(value) =>
-                                                    updatePreference(
-                                                        'ioudaioi',
-                                                        value as
-                                                            'ioudaioi' | 'jew',
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                    </section>
+                                    <Suspense fallback={null}>
+                                        <ReaderEditionPreferences
+                                            edition={edition}
+                                            preferences={preferences}
+                                            updatePreference={updatePreference}
+                                        />
+                                    </Suspense>
                                 )}
                             </div>
                         )}
@@ -3492,112 +3389,39 @@ export default function Reader({
                                                     />
                                                 </button>
                                                 {translationOpen && (
-                                                    <section
-                                                        role="dialog"
-                                                        aria-label="Choose translation"
-                                                        className={`fixed top-[5rem] right-4 left-4 z-50 overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] sm:absolute sm:top-12 sm:right-auto sm:left-0 sm:w-[23rem] ${outlineSurface}`}
-                                                    >
-                                                        <div
-                                                            className={`border-b px-5 py-4 ${readerDivider}`}
-                                                        >
-                                                            <div className="flex items-center justify-between gap-3">
-                                                                <h2 className="font-serif text-xl font-semibold">
-                                                                    Bible
-                                                                    translation
-                                                                </h2>
-                                                                <Link
-                                                                    href="/translations"
-                                                                    aria-label="See all Bible translations"
-                                                                    className="shrink-0 rounded-sm text-xs font-semibold text-[var(--reader-accent)] underline decoration-current/45 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
-                                                                >
-                                                                    See all
-                                                                </Link>
-                                                            </div>
-                                                            <p
-                                                                className={`mt-1 text-xs ${readerMutedText}`}
-                                                            >
-                                                                Switch this
-                                                                reading session
-                                                                without changing
-                                                                your default.
-                                                            </p>
-                                                        </div>
-                                                        <div className="grid gap-1 p-2">
-                                                            {availableEditions.map(
-                                                                (available) => {
-                                                                    const selected =
-                                                                        available.slug ===
-                                                                        edition.slug;
-                                                                    return (
-                                                                        <button
-                                                                            key={
-                                                                                available.slug
-                                                                            }
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                switchTranslation(
-                                                                                    available.slug,
-                                                                                )
-                                                                            }
-                                                                            className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--reader-accent)] ${selected ? (typography.theme === 'dark' ? 'bg-white/10' : 'bg-[#f4eadc]') : outlineItemHover}`}
-                                                                        >
-                                                                            <span className="grid h-8 w-16 shrink-0 place-items-center rounded-lg border border-current/15 px-2 font-serif text-xs font-bold whitespace-nowrap">
-                                                                                {
-                                                                                    available.abbreviation
-                                                                                }
-                                                                            </span>
-                                                                            <span className="min-w-0 flex-1">
-                                                                                <span className="block font-serif text-sm font-semibold">
-                                                                                    {
-                                                                                        available.name
-                                                                                    }
-                                                                                </span>
-                                                                                <span
-                                                                                    className={`mt-0.5 block text-[0.68rem] ${readerMutedText}`}
-                                                                                >
-                                                                                    {
-                                                                                        available.language
-                                                                                    }
-                                                                                    {available.slug ===
-                                                                                    defaultEditionSlug
-                                                                                        ? ' · Default'
-                                                                                        : ''}
-                                                                                </span>
-                                                                            </span>
-                                                                            {selected && (
-                                                                                <Check className="size-4 shrink-0" />
-                                                                            )}
-                                                                        </button>
-                                                                    );
-                                                                },
-                                                            )}
-                                                        </div>
-                                                        {auth.user &&
-                                                            edition.slug !==
-                                                                defaultEditionSlug && (
-                                                                <div
-                                                                    className={`border-t px-4 py-3 ${readerDivider}`}
-                                                                >
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            makeDefaultTranslation(
-                                                                                edition.slug,
-                                                                            )
-                                                                        }
-                                                                        className="w-full cursor-pointer rounded-xl px-3 py-2 text-left text-xs font-semibold text-[var(--reader-accent)] transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-[var(--reader-accent)]"
-                                                                    >
-                                                                        Make{' '}
-                                                                        {
-                                                                            edition.abbreviation
-                                                                        }{' '}
-                                                                        my
-                                                                        default
-                                                                        translation
-                                                                    </button>
-                                                                </div>
-                                                            )}
-                                                    </section>
+                                                    <Suspense fallback={null}>
+                                                        <ReaderTranslationMenu
+                                                            outlineSurface={
+                                                                outlineSurface
+                                                            }
+                                                            readerDivider={
+                                                                readerDivider
+                                                            }
+                                                            readerMutedText={
+                                                                readerMutedText
+                                                            }
+                                                            availableEditions={
+                                                                availableEditions
+                                                            }
+                                                            edition={edition}
+                                                            switchTranslation={
+                                                                switchTranslation
+                                                            }
+                                                            typography={
+                                                                typography
+                                                            }
+                                                            outlineItemHover={
+                                                                outlineItemHover
+                                                            }
+                                                            defaultEditionSlug={
+                                                                defaultEditionSlug
+                                                            }
+                                                            auth={auth}
+                                                            makeDefaultTranslation={
+                                                                makeDefaultTranslation
+                                                            }
+                                                        />
+                                                    </Suspense>
                                                 )}
                                             </div>
                                             <div
@@ -3631,203 +3455,59 @@ export default function Reader({
                                                 </button>
 
                                                 {comparisonOpen && (
-                                                    <section
-                                                        role="dialog"
-                                                        aria-labelledby="comparison-title"
-                                                        className={`fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-12 sm:left-0 sm:w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] ${outlineSurface}`}
-                                                    >
-                                                        <div
-                                                            className={`flex items-start justify-between gap-3 border-b px-5 py-4 ${readerDivider}`}
-                                                        >
-                                                            <div>
-                                                                <h2
-                                                                    id="comparison-title"
-                                                                    className="font-serif text-xl font-semibold"
-                                                                >
-                                                                    Compare
-                                                                </h2>
-                                                                <p
-                                                                    className={`mt-1 text-xs leading-5 ${readerMutedText}`}
-                                                                >
-                                                                    Read another
-                                                                    translation
-                                                                    or passage
-                                                                    beside this
-                                                                    one.
-                                                                </p>
-                                                            </div>
-                                                            {comparison && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={
-                                                                        closeComparison
-                                                                    }
-                                                                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[var(--reader-accent)] focus-visible:outline-2 focus-visible:outline-[#805a36] ${outlineItemHover}`}
-                                                                >
-                                                                    <X className="size-3.5" />
-                                                                    Close
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                        <div className="p-3">
-                                                            <div
-                                                                className={`grid grid-cols-2 rounded-full p-1 ${typography.theme === 'dark' ? 'bg-white/8' : 'bg-[#eee4d6]'}`}
-                                                            >
-                                                                {(
-                                                                    [
-                                                                        [
-                                                                            'translation',
-                                                                            'Translation',
-                                                                        ],
-                                                                        [
-                                                                            'passage',
-                                                                            'Passage',
-                                                                        ],
-                                                                    ] as const
-                                                                ).map(
-                                                                    ([
-                                                                        value,
-                                                                        label,
-                                                                    ]) => (
-                                                                        <button
-                                                                            key={
-                                                                                value
-                                                                            }
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                setComparisonTab(
-                                                                                    value,
-                                                                                )
-                                                                            }
-                                                                            className={`cursor-pointer rounded-full px-3 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-[#805a36] ${comparisonTab === value ? (typography.theme === 'dark' ? 'bg-white/12 text-stone-100 shadow-sm' : 'bg-[#fffdf9] shadow-sm') : typography.theme === 'dark' ? 'text-stone-400 hover:text-stone-100' : 'text-stone-600 hover:text-stone-950'}`}
-                                                                        >
-                                                                            {
-                                                                                label
-                                                                            }
-                                                                        </button>
-                                                                    ),
-                                                                )}
-                                                            </div>
-
-                                                            {comparisonTab ===
-                                                            'translation' ? (
-                                                                <div className="mt-3 grid gap-1">
-                                                                    {availableEditions
-                                                                        .filter(
-                                                                            (
-                                                                                available,
-                                                                            ) =>
-                                                                                available.slug !==
-                                                                                edition.slug,
-                                                                        )
-                                                                        .map(
-                                                                            (
-                                                                                available,
-                                                                            ) => (
-                                                                                <button
-                                                                                    key={
-                                                                                        available.slug
-                                                                                    }
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        startComparison(
-                                                                                            available.slug,
-                                                                                        )
-                                                                                    }
-                                                                                    className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#805a36] ${outlineItemHover}`}
-                                                                                >
-                                                                                    <span className="grid h-9 w-16 shrink-0 place-items-center rounded-lg border border-stone-300 px-2 font-serif text-xs font-bold whitespace-nowrap">
-                                                                                        {
-                                                                                            available.abbreviation
-                                                                                        }
-                                                                                    </span>
-                                                                                    <span>
-                                                                                        <span className="block font-serif text-sm font-semibold">
-                                                                                            {
-                                                                                                available.name
-                                                                                            }
-                                                                                        </span>
-                                                                                        <span
-                                                                                            className={`text-xs ${readerMutedText}`}
-                                                                                        >
-                                                                                            {
-                                                                                                available.language
-                                                                                            }
-                                                                                        </span>
-                                                                                    </span>
-                                                                                </button>
-                                                                            ),
-                                                                        )}
-                                                                    {availableEditions.length <=
-                                                                        1 && (
-                                                                        <p className="px-3 py-4 text-sm text-stone-500">
-                                                                            No
-                                                                            other
-                                                                            translation
-                                                                            contains
-                                                                            this
-                                                                            passage.
-                                                                        </p>
-                                                                    )}
-                                                                </div>
-                                                            ) : (
-                                                                <form
-                                                                    className="mt-4"
-                                                                    onSubmit={(
-                                                                        event,
-                                                                    ) => {
-                                                                        event.preventDefault();
-                                                                        startPassageComparison();
-                                                                    }}
-                                                                >
-                                                                    <label
-                                                                        htmlFor="comparison-passage"
-                                                                        className="text-xs font-semibold tracking-[0.16em] text-stone-500 uppercase"
-                                                                    >
-                                                                        Passage
-                                                                    </label>
-                                                                    <div className="mt-2 flex gap-2">
-                                                                        <input
-                                                                            id="comparison-passage"
-                                                                            value={
-                                                                                comparisonPassageInput
-                                                                            }
-                                                                            onChange={(
-                                                                                event,
-                                                                            ) => {
-                                                                                setComparisonPassageInput(
-                                                                                    event
-                                                                                        .target
-                                                                                        .value,
-                                                                                );
-                                                                                setComparisonPassageError(
-                                                                                    undefined,
-                                                                                );
-                                                                            }}
-                                                                            placeholder="Genesis 1"
-                                                                            className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-sm focus:border-[#805a36] focus:outline-none ${typography.theme === 'dark' ? 'border-stone-600 bg-black/20 text-stone-100 placeholder:text-stone-500' : 'border-stone-300 bg-white'}`}
-                                                                        />
-                                                                        <button
-                                                                            type="submit"
-                                                                            className="cursor-pointer rounded-xl bg-[#9a5428] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7f4320] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36]"
-                                                                        >
-                                                                            Compare
-                                                                        </button>
-                                                                    </div>
-                                                                    {comparisonPassageError && (
-                                                                        <p
-                                                                            role="alert"
-                                                                            className="mt-2 text-xs text-red-700"
-                                                                        >
-                                                                            {
-                                                                                comparisonPassageError
-                                                                            }
-                                                                        </p>
-                                                                    )}
-                                                                </form>
-                                                            )}
-                                                        </div>
-                                                    </section>
+                                                    <Suspense fallback={null}>
+                                                        <ReaderComparisonMenu
+                                                            outlineSurface={
+                                                                outlineSurface
+                                                            }
+                                                            readerDivider={
+                                                                readerDivider
+                                                            }
+                                                            readerMutedText={
+                                                                readerMutedText
+                                                            }
+                                                            comparison={
+                                                                comparison
+                                                            }
+                                                            closeComparison={
+                                                                closeComparison
+                                                            }
+                                                            outlineItemHover={
+                                                                outlineItemHover
+                                                            }
+                                                            typography={
+                                                                typography
+                                                            }
+                                                            setComparisonTab={
+                                                                setComparisonTab
+                                                            }
+                                                            comparisonTab={
+                                                                comparisonTab
+                                                            }
+                                                            availableEditions={
+                                                                availableEditions
+                                                            }
+                                                            edition={edition}
+                                                            startComparison={
+                                                                startComparison
+                                                            }
+                                                            startPassageComparison={
+                                                                startPassageComparison
+                                                            }
+                                                            comparisonPassageInput={
+                                                                comparisonPassageInput
+                                                            }
+                                                            setComparisonPassageInput={
+                                                                setComparisonPassageInput
+                                                            }
+                                                            setComparisonPassageError={
+                                                                setComparisonPassageError
+                                                            }
+                                                            comparisonPassageError={
+                                                                comparisonPassageError
+                                                            }
+                                                        />
+                                                    </Suspense>
                                                 )}
                                             </div>
                                         </div>,
@@ -3898,63 +3578,14 @@ export default function Reader({
                                         </span>
                                     </button>
                                     {typographyOpen && (
-                                        <section className="absolute top-full right-0 z-50 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-[#fffdf9] p-5 font-sans text-stone-900 shadow-[0_20px_60px_rgba(41,37,36,0.2)] sm:top-12">
-                                            <p className="sr-only">
-                                                Reading appearance
-                                            </p>
-                                            <div className="grid gap-5">
-                                                <TypographyChoice
-                                                    label="Text size"
-                                                    value={typography.fontSize}
-                                                    options={[
-                                                        {
-                                                            value: 'small',
-                                                            label: 'Small',
-                                                        },
-                                                        {
-                                                            value: 'medium',
-                                                            label: 'Medium',
-                                                        },
-                                                        {
-                                                            value: 'large',
-                                                            label: 'Large',
-                                                        },
-                                                    ]}
-                                                    onChange={(value) =>
-                                                        updateTypography(
-                                                            'fontSize',
-                                                            value,
-                                                        )
-                                                    }
-                                                />
-                                                <TypographyChoice
-                                                    label="Line spacing"
-                                                    value={
-                                                        typography.lineSpacing
-                                                    }
-                                                    options={[
-                                                        {
-                                                            value: 'compact',
-                                                            label: 'Compact',
-                                                        },
-                                                        {
-                                                            value: 'comfortable',
-                                                            label: 'Comfortable',
-                                                        },
-                                                        {
-                                                            value: 'relaxed',
-                                                            label: 'Relaxed',
-                                                        },
-                                                    ]}
-                                                    onChange={(value) =>
-                                                        updateTypography(
-                                                            'lineSpacing',
-                                                            value,
-                                                        )
-                                                    }
-                                                />
-                                            </div>
-                                        </section>
+                                        <Suspense fallback={null}>
+                                            <ReaderTypographyMenu
+                                                typography={typography}
+                                                updateTypography={
+                                                    updateTypography
+                                                }
+                                            />
+                                        </Suspense>
                                     )}
                                 </div>
                                 <div ref={outlineRef} className="sm:relative">
@@ -3973,98 +3604,26 @@ export default function Reader({
                                         <List className="size-5" />
                                     </button>
                                     {outlineOpen && (
-                                        <section
-                                            aria-labelledby="chapter-outline-title"
-                                            className={`absolute top-full right-0 z-50 w-[min(28rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border font-sans shadow-[0_20px_60px_rgba(41,37,36,0.22)] sm:top-12 ${outlineSurface}`}
-                                        >
-                                            <div
-                                                className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
-                                            >
-                                                <div>
-                                                    <h2
-                                                        id="chapter-outline-title"
-                                                        className="font-serif text-xl font-semibold"
-                                                    >
-                                                        Chapter outline
-                                                    </h2>
-                                                    <p
-                                                        className={`mt-1 text-xs ${readerMutedText}`}
-                                                    >
-                                                        {book.name} · Chapter{' '}
-                                                        {chapter}
-                                                    </p>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    aria-label="Close chapter outline"
-                                                    onClick={() =>
-                                                        setOutlineOpen(false)
-                                                    }
-                                                    className={`grid size-9 cursor-pointer place-items-center rounded-full ${readerControl}`}
-                                                >
-                                                    <X className="size-4" />
-                                                </button>
-                                            </div>
-                                            <div className="max-h-[min(30rem,60vh)] overflow-y-auto p-2">
-                                                {outline.length ? (
-                                                    outline.map((section) => {
-                                                        const verseRange =
-                                                            section.verseStart &&
-                                                            section.verseEnd
-                                                                ? section.verseStart ===
-                                                                  section.verseEnd
-                                                                    ? section.verseStart
-                                                                    : `${section.verseStart}–${section.verseEnd}`
-                                                                : undefined;
-
-                                                        return (
-                                                            <button
-                                                                key={
-                                                                    section.key
-                                                                }
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    navigateToSection(
-                                                                        section,
-                                                                    )
-                                                                }
-                                                                data-heading-style={
-                                                                    section.style
-                                                                }
-                                                                className={`grid w-full cursor-pointer grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-3 rounded-xl px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--reader-accent)] ${section.style.startsWith('ms') ? 'mt-1 py-3.5' : 'py-3 pl-5'} ${outlineItemHover}`}
-                                                            >
-                                                                <span
-                                                                    className={`pt-0.5 text-xs tabular-nums ${readerMutedText}`}
-                                                                >
-                                                                    {section.style.startsWith(
-                                                                        'ms',
-                                                                    )
-                                                                        ? 'DIVISION'
-                                                                        : verseRange
-                                                                          ? `vv. ${verseRange}`
-                                                                          : '—'}
-                                                                </span>
-                                                                <span
-                                                                    className={`font-serif leading-snug font-semibold ${section.style.startsWith('ms') ? 'text-lg' : 'text-base'}`}
-                                                                >
-                                                                    {
-                                                                        section.title
-                                                                    }
-                                                                </span>
-                                                            </button>
-                                                        );
-                                                    })
-                                                ) : (
-                                                    <p
-                                                        className={`px-3 py-6 text-sm ${readerMutedText}`}
-                                                    >
-                                                        No section headings are
-                                                        available for this
-                                                        chapter.
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </section>
+                                        <Suspense fallback={null}>
+                                            <ReaderOutlineMenu
+                                                outlineSurface={outlineSurface}
+                                                readerDivider={readerDivider}
+                                                readerMutedText={
+                                                    readerMutedText
+                                                }
+                                                book={book}
+                                                chapter={chapter}
+                                                setOutlineOpen={setOutlineOpen}
+                                                readerControl={readerControl}
+                                                outline={outline}
+                                                navigateToSection={
+                                                    navigateToSection
+                                                }
+                                                outlineItemHover={
+                                                    outlineItemHover
+                                                }
+                                            />
+                                        </Suspense>
                                     )}
                                 </div>
                                 {typeof window !== 'undefined' &&
@@ -4103,211 +3662,52 @@ export default function Reader({
                                             </button>
 
                                             {highlightOpen && (
-                                                <section
-                                                    aria-labelledby="highlights-panel-title"
-                                                    className={`${studyPanelClass} sm:w-[25rem]`}
-                                                >
-                                                    <div
-                                                        className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
-                                                    >
-                                                        <div>
-                                                            <h2
-                                                                id="highlights-panel-title"
-                                                                className="font-serif text-xl font-semibold"
-                                                            >
-                                                                {pendingHighlight
-                                                                    ? 'Highlight selection'
-                                                                    : 'Highlights'}
-                                                            </h2>
-                                                            <p
-                                                                className={`mt-1 text-xs ${readerMutedText}`}
-                                                            >
-                                                                {book.name} ·
-                                                                Chapter{' '}
-                                                                {chapter}
-                                                            </p>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            aria-label="Close highlights"
-                                                            onClick={() =>
-                                                                setHighlightOpen(
-                                                                    false,
-                                                                )
-                                                            }
-                                                            className={`grid size-9 cursor-pointer place-items-center rounded-full ${readerControl}`}
-                                                        >
-                                                            <X className="size-4" />
-                                                        </button>
-                                                    </div>
-
-                                                    {pendingHighlight && (
-                                                        <div
-                                                            className={`border-b p-5 ${readerDivider}`}
-                                                        >
-                                                            <p className="line-clamp-3 font-serif text-sm italic">
-                                                                “
-                                                                {
-                                                                    pendingHighlight.selectedText
-                                                                }
-                                                                ”
-                                                            </p>
-                                                            <p
-                                                                className={`mt-4 text-xs font-semibold tracking-[0.16em] uppercase ${readerMutedText}`}
-                                                            >
-                                                                Choose a colour
-                                                                to save
-                                                            </p>
-                                                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                                                                {highlightColors.map(
-                                                                    (color) => (
-                                                                        <button
-                                                                            key={
-                                                                                color.value
-                                                                            }
-                                                                            type="button"
-                                                                            disabled={
-                                                                                highlightProcessing
-                                                                            }
-                                                                            onPointerDown={(
-                                                                                event,
-                                                                            ) =>
-                                                                                event.preventDefault()
-                                                                            }
-                                                                            onClick={() =>
-                                                                                saveHighlight(
-                                                                                    color.value,
-                                                                                )
-                                                                            }
-                                                                            aria-label={`Save as ${highlightLabel(color.value)}`}
-                                                                            className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs font-semibold transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--reader-accent)] disabled:opacity-50 ${readerDivider}`}
-                                                                        >
-                                                                            <span
-                                                                                aria-hidden="true"
-                                                                                className={`size-6 shrink-0 rounded-full border-2 border-white shadow-sm ring-1 ring-black/20 ${color.className}`}
-                                                                            />
-                                                                            <span className="truncate">
-                                                                                {highlightLabel(
-                                                                                    color.value,
-                                                                                )}
-                                                                            </span>
-                                                                        </button>
-                                                                    ),
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    )}
-
-                                                    <div className="max-h-[min(27rem,55vh)] overflow-y-auto p-2">
-                                                        {highlights.length ? (
-                                                            highlights.map(
-                                                                (highlight) => {
-                                                                    const first =
-                                                                        highlight
-                                                                            .segments[0];
-                                                                    const last =
-                                                                        highlight.segments.at(
-                                                                            -1,
-                                                                        );
-                                                                    const reference =
-                                                                        first?.verse ===
-                                                                        last?.verse
-                                                                            ? `${book.name} ${chapter}:${first?.verse}`
-                                                                            : `${book.name} ${chapter}:${first?.verse}–${last?.verse}`;
-
-                                                                    return (
-                                                                        <article
-                                                                            key={
-                                                                                highlight.id
-                                                                            }
-                                                                            className={`rounded-xl p-3 ${outlineItemHover}`}
-                                                                        >
-                                                                            <p className="line-clamp-2 font-serif text-sm leading-relaxed">
-                                                                                “
-                                                                                {
-                                                                                    highlight.selectedText
-                                                                                }
-
-                                                                                ”
-                                                                            </p>
-                                                                            {highlightLabels[
-                                                                                highlight
-                                                                                    .color
-                                                                            ]?.trim() && (
-                                                                                <span
-                                                                                    className={`mt-2 inline-flex rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold ${readerDivider}`}
-                                                                                >
-                                                                                    {highlightLabel(
-                                                                                        highlight.color,
-                                                                                    )}
-                                                                                </span>
-                                                                            )}
-                                                                            <div className="mt-3 flex items-center gap-2">
-                                                                                <span
-                                                                                    className={`mr-auto text-xs ${readerMutedText}`}
-                                                                                >
-                                                                                    {
-                                                                                        reference
-                                                                                    }
-                                                                                </span>
-                                                                                {highlightColors.map(
-                                                                                    (
-                                                                                        color,
-                                                                                    ) => (
-                                                                                        <button
-                                                                                            key={
-                                                                                                color.value
-                                                                                            }
-                                                                                            type="button"
-                                                                                            onClick={() =>
-                                                                                                updateHighlightColor(
-                                                                                                    highlight,
-                                                                                                    color.value,
-                                                                                                )
-                                                                                            }
-                                                                                            aria-label={`Change to ${highlightLabel(color.value)}`}
-                                                                                            title={highlightLabel(
-                                                                                                color.value,
-                                                                                            )}
-                                                                                            aria-pressed={
-                                                                                                highlight.color ===
-                                                                                                color.value
-                                                                                            }
-                                                                                            className={`size-5 rounded-full ${color.className} ${highlight.color === color.value ? 'ring-2 ring-[var(--reader-accent)] ring-offset-2' : 'ring-1 ring-black/20'}`}
-                                                                                        />
-                                                                                    ),
-                                                                                )}
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        removeHighlight(
-                                                                                            highlight,
-                                                                                        )
-                                                                                    }
-                                                                                    aria-label={`Remove highlight: ${highlight.selectedText}`}
-                                                                                    className="ml-1 grid size-7 place-items-center rounded-full text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/50"
-                                                                                >
-                                                                                    <Trash2 className="size-3.5" />
-                                                                                </button>
-                                                                            </div>
-                                                                        </article>
-                                                                    );
-                                                                },
-                                                            )
-                                                        ) : (
-                                                            <p
-                                                                className={`px-3 py-6 text-center text-sm leading-6 ${readerMutedText}`}
-                                                            >
-                                                                Select words in
-                                                                the reading
-                                                                text, then
-                                                                choose a colour
-                                                                to save your
-                                                                first highlight.
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </section>
+                                                <Suspense fallback={null}>
+                                                    <ReaderHighlightsMenu
+                                                        studyPanelClass={
+                                                            studyPanelClass
+                                                        }
+                                                        readerDivider={
+                                                            readerDivider
+                                                        }
+                                                        pendingHighlight={
+                                                            pendingHighlight
+                                                        }
+                                                        readerMutedText={
+                                                            readerMutedText
+                                                        }
+                                                        book={book}
+                                                        chapter={chapter}
+                                                        setHighlightOpen={
+                                                            setHighlightOpen
+                                                        }
+                                                        readerControl={
+                                                            readerControl
+                                                        }
+                                                        highlightProcessing={
+                                                            highlightProcessing
+                                                        }
+                                                        saveHighlight={
+                                                            saveHighlight
+                                                        }
+                                                        highlightLabel={
+                                                            highlightLabel
+                                                        }
+                                                        highlights={highlights}
+                                                        outlineItemHover={
+                                                            outlineItemHover
+                                                        }
+                                                        highlightLabels={
+                                                            highlightLabels
+                                                        }
+                                                        updateHighlightColor={
+                                                            updateHighlightColor
+                                                        }
+                                                        removeHighlight={
+                                                            removeHighlight
+                                                        }
+                                                    />
+                                                </Suspense>
                                             )}
                                         </div>,
                                         window.document.body,
@@ -4342,338 +3742,83 @@ export default function Reader({
                                             </button>
 
                                             {bookmarkOpen && (
-                                                <section
-                                                    aria-labelledby="bookmark-panel-title"
-                                                    className={`${studyPanelClass} sm:w-[26rem]`}
-                                                >
-                                                    <div
-                                                        className={`flex items-start justify-between border-b px-5 py-4 ${readerDivider}`}
-                                                    >
-                                                        <div>
-                                                            <h2
-                                                                id="bookmark-panel-title"
-                                                                className="font-serif text-xl font-semibold"
-                                                            >
-                                                                {bookmarkMode ===
-                                                                'list'
-                                                                    ? `Bookmarks in ${book.name} ${chapter}`
-                                                                    : bookmarkMode ===
-                                                                        'edit'
-                                                                      ? 'Edit bookmark'
-                                                                      : 'Save passage'}
-                                                            </h2>
-                                                            {bookmarkMode !==
-                                                                'list' && (
-                                                                <p
-                                                                    className={`mt-1 text-xs ${readerMutedText}`}
-                                                                >
-                                                                    {book.name}{' '}
-                                                                    · Chapter{' '}
-                                                                    {chapter}
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            aria-label="Close bookmarks"
-                                                            onClick={() =>
-                                                                setBookmarkOpen(
-                                                                    false,
-                                                                )
-                                                            }
-                                                            className={`grid size-9 shrink-0 place-items-center rounded-full ${readerControl}`}
-                                                        >
-                                                            <X className="size-4" />
-                                                        </button>
-                                                    </div>
-
-                                                    {bookmarkMode === 'list' ? (
-                                                        <div className="max-h-[min(30rem,65vh)] overflow-y-auto p-3">
-                                                            <div className="grid gap-2">
-                                                                {bookmarks.map(
-                                                                    (
-                                                                        bookmark,
-                                                                    ) => (
-                                                                        <article
-                                                                            key={
-                                                                                bookmark.id
-                                                                            }
-                                                                            className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${readerDivider}`}
-                                                                        >
-                                                                            <div className="min-w-0">
-                                                                                <p className="font-serif text-base font-semibold">
-                                                                                    {bookmark.title ||
-                                                                                        bookmarkReference(
-                                                                                            bookmark,
-                                                                                        )}
-                                                                                </p>
-                                                                                <p
-                                                                                    className={`mt-1 text-xs ${readerMutedText}`}
-                                                                                >
-                                                                                    {bookmarkReference(
-                                                                                        bookmark,
-                                                                                    )}
-                                                                                </p>
-                                                                            </div>
-                                                                            <div className="flex shrink-0 gap-1">
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        beginEditBookmark(
-                                                                                            bookmark,
-                                                                                        )
-                                                                                    }
-                                                                                    aria-label="Edit bookmark"
-                                                                                    className={`inline-flex min-h-10 items-center gap-1 rounded-lg border px-2 text-xs font-semibold ${readerDivider} ${outlineItemHover}`}
-                                                                                >
-                                                                                    <Pencil className="size-4" />{' '}
-                                                                                    <span className="hidden sm:inline">
-                                                                                        Edit
-                                                                                    </span>
-                                                                                </button>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        removeBookmark(
-                                                                                            bookmark,
-                                                                                        )
-                                                                                    }
-                                                                                    aria-label="Remove bookmark"
-                                                                                    className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-current px-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950"
-                                                                                >
-                                                                                    <Trash2 className="size-4" />{' '}
-                                                                                    <span className="hidden sm:inline">
-                                                                                        Remove
-                                                                                    </span>
-                                                                                </button>
-                                                                            </div>
-                                                                        </article>
-                                                                    ),
-                                                                )}
-                                                            </div>
-                                                            <button
-                                                                type="button"
-                                                                onClick={
-                                                                    beginCreateBookmark
-                                                                }
-                                                                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-positive px-4 py-3 text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
-                                                            >
-                                                                <Plus className="size-4" />
-                                                                Save another
-                                                                passage
-                                                            </button>
-                                                            <Link
-                                                                href="/bookmarks"
-                                                                className={`mt-2 block rounded-lg py-2 text-center text-xs font-semibold ${readerMutedText}`}
-                                                            >
-                                                                View all
-                                                                bookmarks
-                                                            </Link>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="grid gap-4 p-5">
-                                                            <label className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                                                                <span
-                                                                    className={
-                                                                        readerMutedText
-                                                                    }
-                                                                >
-                                                                    Title{' '}
-                                                                    <span className="normal-case">
-                                                                        (optional)
-                                                                    </span>
-                                                                </span>
-                                                                <input
-                                                                    value={
-                                                                        bookmarkTitle
-                                                                    }
-                                                                    onChange={(
-                                                                        event,
-                                                                    ) =>
-                                                                        setBookmarkTitle(
-                                                                            event
-                                                                                .target
-                                                                                .value,
-                                                                        )
-                                                                    }
-                                                                    maxLength={
-                                                                        120
-                                                                    }
-                                                                    placeholder={`${book.name} ${chapter}`}
-                                                                    className={`rounded-xl border bg-transparent px-3 py-2.5 text-sm font-normal tracking-normal normal-case outline-none focus:border-[var(--reader-accent)] focus:ring-2 focus:ring-[var(--reader-accent)]/20 ${readerDivider}`}
-                                                                />
-                                                            </label>
-                                                            <div className="grid grid-cols-2 gap-3">
-                                                                <div className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                                                                    <span
-                                                                        className={
-                                                                            readerMutedText
-                                                                        }
-                                                                    >
-                                                                        From
-                                                                        verse
-                                                                    </span>
-                                                                    <CustomSelect
-                                                                        label="From verse"
-                                                                        value={
-                                                                            bookmarkVerseStart
-                                                                        }
-                                                                        onChange={(
-                                                                            value,
-                                                                        ) => {
-                                                                            setBookmarkVerseStart(
-                                                                                value,
-                                                                            );
-                                                                            if (
-                                                                                !value
-                                                                            )
-                                                                                setBookmarkVerseEnd(
-                                                                                    '',
-                                                                                );
-                                                                            else if (
-                                                                                !bookmarkVerseEnd
-                                                                            )
-                                                                                setBookmarkVerseEnd(
-                                                                                    value,
-                                                                                );
-                                                                        }}
-                                                                        options={[
-                                                                            {
-                                                                                value: '',
-                                                                                label: 'Whole chapter',
-                                                                            },
-                                                                            ...verseNumbers.map(
-                                                                                (
-                                                                                    verse,
-                                                                                ) => ({
-                                                                                    value: verse,
-                                                                                    label: verse,
-                                                                                }),
-                                                                            ),
-                                                                        ]}
-                                                                        theme={
-                                                                            typography.theme
-                                                                        }
-                                                                        triggerClassName="text-sm font-normal tracking-normal normal-case"
-                                                                    />
-                                                                </div>
-                                                                <div className="grid gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                                                                    <span
-                                                                        className={
-                                                                            readerMutedText
-                                                                        }
-                                                                    >
-                                                                        To verse
-                                                                    </span>
-                                                                    <CustomSelect
-                                                                        label="To verse"
-                                                                        value={
-                                                                            bookmarkVerseEnd
-                                                                        }
-                                                                        disabled={
-                                                                            !bookmarkVerseStart
-                                                                        }
-                                                                        onChange={(
-                                                                            value,
-                                                                        ) =>
-                                                                            setBookmarkVerseEnd(
-                                                                                value,
-                                                                            )
-                                                                        }
-                                                                        options={verseNumbers.map(
-                                                                            (
-                                                                                verse,
-                                                                            ) => ({
-                                                                                value: verse,
-                                                                                label: verse,
-                                                                            }),
-                                                                        )}
-                                                                        theme={
-                                                                            typography.theme
-                                                                        }
-                                                                        triggerClassName="text-sm font-normal tracking-normal normal-case"
-                                                                    />
-                                                                </div>
-                                                            </div>
-                                                            {bookmarkError && (
-                                                                <p
-                                                                    role="alert"
-                                                                    className="text-sm text-red-700"
-                                                                >
-                                                                    {
-                                                                        bookmarkError
-                                                                    }
-                                                                </p>
-                                                            )}
-                                                            <div className="flex gap-2">
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={
-                                                                        bookmarkProcessing
-                                                                    }
-                                                                    onClick={
-                                                                        saveBookmark
-                                                                    }
-                                                                    className="flex-1 rounded-xl bg-positive px-4 py-3 text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive disabled:opacity-60"
-                                                                >
-                                                                    {bookmarkProcessing
-                                                                        ? 'Saving…'
-                                                                        : bookmarkMode ===
-                                                                            'edit'
-                                                                          ? 'Save changes'
-                                                                          : 'Save bookmark'}
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        bookmarks.length >
-                                                                        1
-                                                                            ? setBookmarkMode(
-                                                                                  'list',
-                                                                              )
-                                                                            : setBookmarkOpen(
-                                                                                  false,
-                                                                              )
-                                                                    }
-                                                                    className={`rounded-xl px-4 py-3 text-sm font-semibold ${outlineItemHover}`}
-                                                                >
-                                                                    Cancel
-                                                                </button>
-                                                            </div>
-                                                            {bookmarkMode ===
-                                                                'edit' &&
-                                                                editingBookmark && (
-                                                                    <div className="grid gap-2 border-t border-[var(--reader-border)] pt-4 sm:grid-cols-2">
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={
-                                                                                beginCreateBookmark
-                                                                            }
-                                                                            className={`flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${outlineItemHover}`}
-                                                                        >
-                                                                            <Plus className="size-4" />
-                                                                            Save
-                                                                            another
-                                                                            passage
-                                                                        </button>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                removeBookmark(
-                                                                                    editingBookmark,
-                                                                                )
-                                                                            }
-                                                                            className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 dark:text-red-300 dark:hover:bg-red-950/50"
-                                                                        >
-                                                                            <Trash2 className="size-4" />
-                                                                            Remove
-                                                                            bookmark
-                                                                        </button>
-                                                                    </div>
-                                                                )}
-                                                        </div>
-                                                    )}
-                                                </section>
+                                                <Suspense fallback={null}>
+                                                    <ReaderBookmarksMenu
+                                                        studyPanelClass={
+                                                            studyPanelClass
+                                                        }
+                                                        readerDivider={
+                                                            readerDivider
+                                                        }
+                                                        bookmarkMode={
+                                                            bookmarkMode
+                                                        }
+                                                        book={book}
+                                                        chapter={chapter}
+                                                        readerMutedText={
+                                                            readerMutedText
+                                                        }
+                                                        setBookmarkOpen={
+                                                            setBookmarkOpen
+                                                        }
+                                                        readerControl={
+                                                            readerControl
+                                                        }
+                                                        bookmarks={bookmarks}
+                                                        bookmarkReference={
+                                                            bookmarkReference
+                                                        }
+                                                        beginEditBookmark={
+                                                            beginEditBookmark
+                                                        }
+                                                        outlineItemHover={
+                                                            outlineItemHover
+                                                        }
+                                                        removeBookmark={
+                                                            removeBookmark
+                                                        }
+                                                        beginCreateBookmark={
+                                                            beginCreateBookmark
+                                                        }
+                                                        bookmarkTitle={
+                                                            bookmarkTitle
+                                                        }
+                                                        setBookmarkTitle={
+                                                            setBookmarkTitle
+                                                        }
+                                                        bookmarkVerseStart={
+                                                            bookmarkVerseStart
+                                                        }
+                                                        setBookmarkVerseStart={
+                                                            setBookmarkVerseStart
+                                                        }
+                                                        setBookmarkVerseEnd={
+                                                            setBookmarkVerseEnd
+                                                        }
+                                                        bookmarkVerseEnd={
+                                                            bookmarkVerseEnd
+                                                        }
+                                                        verseNumbers={
+                                                            verseNumbers
+                                                        }
+                                                        typography={typography}
+                                                        bookmarkError={
+                                                            bookmarkError
+                                                        }
+                                                        bookmarkProcessing={
+                                                            bookmarkProcessing
+                                                        }
+                                                        saveBookmark={
+                                                            saveBookmark
+                                                        }
+                                                        setBookmarkMode={
+                                                            setBookmarkMode
+                                                        }
+                                                        editingBookmark={
+                                                            editingBookmark
+                                                        }
+                                                    />
+                                                </Suspense>
                                             )}
                                         </div>,
                                         window.document.body,
@@ -5087,310 +4232,55 @@ export default function Reader({
                             )}
                             {!document && !loadError && <ReaderTextSkeleton />}
                             {comparison ? (
-                                <div
-                                    className={
-                                        comparison.mode === 'passage'
-                                            ? 'h-full min-h-0'
-                                            : undefined
-                                    }
+                                <Suspense
+                                    fallback={<ReaderTextSkeleton comparison />}
                                 >
-                                    {comparisonLoadError && (
-                                        <p className="mb-5 rounded-xl bg-red-50 p-4 font-sans text-sm text-red-800">
-                                            {comparisonLoadError}
-                                        </p>
-                                    )}
-                                    {document &&
-                                        !comparisonDocument &&
-                                        !comparisonLoadError && (
-                                            <ReaderTextSkeleton comparison />
-                                        )}
-                                    {comparisonDocument &&
-                                        (comparisonScrollingLinked ? (
-                                            <div className="relative">
-                                                {comparison.mode ===
-                                                    'translation' && (
-                                                    <div
-                                                        data-comparison-chapter-number
-                                                        className={`pointer-events-none sticky z-10 hidden h-0 w-16 md:block ${focusedPassage ? 'top-[20.75rem] sm:top-[17.65rem]' : 'top-[13.4rem]'}`}
-                                                    >
-                                                        <span
-                                                            className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
-                                                        >
-                                                            {chapter}
-                                                        </span>
-                                                    </div>
-                                                )}
-                                                <div className="md:mr-[2.25rem] md:ml-[4.5rem]">
-                                                    {alignedComparisonRows.map(
-                                                        (row, rowIndex) => (
-                                                            <div
-                                                                key={row.number}
-                                                                data-comparison-aligned-row={
-                                                                    row.number
-                                                                }
-                                                                className="grid gap-0 py-4 md:grid-cols-2 md:gap-8"
-                                                                style={
-                                                                    rowIndex > 0
-                                                                        ? {
-                                                                              borderTop:
-                                                                                  '1px dashed color-mix(in srgb, var(--reader-accent) 24%, transparent)',
-                                                                          }
-                                                                        : undefined
-                                                                }
-                                                            >
-                                                                <div
-                                                                    lang={
-                                                                        edition.language
-                                                                    }
-                                                                    dir={
-                                                                        edition.language ===
-                                                                        'ar'
-                                                                            ? 'rtl'
-                                                                            : 'ltr'
-                                                                    }
-                                                                    className={`${mobileComparisonSide === 'primary' ? 'block' : 'hidden'} md:block`}
-                                                                    style={{
-                                                                        viewTransitionName: `comparison-left-${rowIndex}`,
-                                                                    }}
-                                                                >
-                                                                    {row.primaryHeadings.map(
-                                                                        (
-                                                                            heading,
-                                                                        ) => (
-                                                                            <div
-                                                                                key={
-                                                                                    heading.key
-                                                                                }
-                                                                                id={`section-${heading.key}`}
-                                                                                className={`group/section ms-[1.625rem] flex items-center gap-3 scroll-mt-[9rem] ${isMajorHeading(heading) ? 'mt-1 mb-2' : 'mb-4'}`}
-                                                                            >
-                                                                                <div className="min-w-0">
-                                                                                    <h2
-                                                                                        data-heading-style={
-                                                                                            heading.style
-                                                                                        }
-                                                                                        className={
-                                                                                            heading.style ===
-                                                                                            'd'
-                                                                                                ? `font-serif text-sm italic ${readerMutedText}`
-                                                                                                : heading.style ===
-                                                                                                    'sp'
-                                                                                                  ? 'font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase'
-                                                                                                  : isMajorHeading(
-                                                                                                          heading,
-                                                                                                      )
-                                                                                                    ? 'font-serif text-lg leading-tight font-semibold'
-                                                                                                    : `font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`
-                                                                                        }
-                                                                                    >
-                                                                                        {renderInlineSequence(
-                                                                                            heading.content,
-                                                                                            openFootnote,
-                                                                                        )}
-                                                                                    </h2>
-                                                                                    {parallelReferences(
-                                                                                        heading,
-                                                                                    )}
-                                                                                </div>
-                                                                                {notesForSection(
-                                                                                    heading,
-                                                                                )
-                                                                                    .length >
-                                                                                    0 && (
-                                                                                    <NoteMarker
-                                                                                        notes={notesForSection(
-                                                                                            heading,
-                                                                                        )}
-                                                                                        variant="section"
-                                                                                        onClick={() =>
-                                                                                            openNotesForSection(
-                                                                                                heading,
-                                                                                            )
-                                                                                        }
-                                                                                    />
-                                                                                )}
-                                                                            </div>
-                                                                        ),
-                                                                    )}
-                                                                    <div className="group/verse grid grid-cols-[1.25rem_minmax(0,1fr)_2rem] items-start gap-x-1.5">
-                                                                        <span
-                                                                            className={`pt-1 text-end font-sans text-sm tabular-nums ${readerMutedText}`}
-                                                                        >
-                                                                            {
-                                                                                row.number
-                                                                            }
-                                                                        </span>
-                                                                        <p
-                                                                            data-verse-number={
-                                                                                row.number
-                                                                            }
-                                                                            data-edition={
-                                                                                edition.slug
-                                                                            }
-                                                                        >
-                                                                            {row.primary
-                                                                                ? renderStyledVerseContent(
-                                                                                      row.primary,
-                                                                                      openFootnote,
-                                                                                      originalLanguageToolsEnabled &&
-                                                                                          edition
-                                                                                              .capabilities
-                                                                                              .originalLanguageTools
-                                                                                          ? openWordStudy
-                                                                                          : undefined,
-                                                                                  )
-                                                                                : '—'}
-                                                                        </p>
-                                                                        <NoteMarker
-                                                                            notes={notesForVerse(
-                                                                                row.number,
-                                                                            )}
-                                                                            onClick={() =>
-                                                                                openNotesAt(
-                                                                                    row.number,
-                                                                                )
-                                                                            }
-                                                                        />
-                                                                    </div>
-                                                                </div>
-                                                                <div
-                                                                    data-comparison-readonly
-                                                                    lang={
-                                                                        comparison
-                                                                            .edition
-                                                                            .language
-                                                                    }
-                                                                    dir={
-                                                                        comparison
-                                                                            .edition
-                                                                            .language ===
-                                                                        'ar'
-                                                                            ? 'rtl'
-                                                                            : 'ltr'
-                                                                    }
-                                                                    className={`${mobileComparisonSide === 'comparison' ? 'block' : 'hidden'} md:block`}
-                                                                    style={{
-                                                                        viewTransitionName: `comparison-right-${rowIndex}`,
-                                                                    }}
-                                                                >
-                                                                    {row.secondaryHeadings.map(
-                                                                        (
-                                                                            heading,
-                                                                        ) => (
-                                                                            <div className="min-w-0">
-                                                                                <h2
-                                                                                    key={
-                                                                                        heading.key
-                                                                                    }
-                                                                                    data-heading-style={
-                                                                                        heading.style
-                                                                                    }
-                                                                                    className={`ms-[1.625rem] ${heading.style === 'd' ? `mb-4 font-serif text-sm italic ${readerMutedText}` : heading.style === 'sp' ? 'mb-3 font-serif text-xs font-bold tracking-[0.08em] text-[var(--reader-accent)] uppercase' : isMajorHeading(heading) ? 'mt-1 mb-2 font-serif text-lg leading-tight font-semibold' : `mb-4 font-sans text-[0.68rem] font-semibold tracking-[0.24em] uppercase ${readerMutedText}`}`}
-                                                                                >
-                                                                                    {renderInlineSequence(
-                                                                                        heading.content,
-                                                                                        openFootnote,
-                                                                                    )}
-                                                                                </h2>
-                                                                                <div className="ms-[1.625rem]">
-                                                                                    {parallelReferences(
-                                                                                        heading,
-                                                                                        comparison.edition,
-                                                                                    )}
-                                                                                </div>
-                                                                            </div>
-                                                                        ),
-                                                                    )}
-                                                                    <div className="group/verse grid grid-cols-[1.25rem_minmax(0,1fr)_2rem] items-start gap-x-1.5">
-                                                                        <span
-                                                                            className={`pt-1 text-end font-sans text-sm tabular-nums ${readerMutedText}`}
-                                                                        >
-                                                                            {
-                                                                                row.number
-                                                                            }
-                                                                        </span>
-                                                                        <p
-                                                                            data-verse-number={
-                                                                                row.number
-                                                                            }
-                                                                            data-edition={
-                                                                                comparison
-                                                                                    .edition
-                                                                                    .slug
-                                                                            }
-                                                                        >
-                                                                            {row.secondary
-                                                                                ? renderStyledVerseContent(
-                                                                                      row.secondary,
-                                                                                      openFootnote,
-                                                                                      originalLanguageToolsEnabled &&
-                                                                                          comparison
-                                                                                              .edition
-                                                                                              .capabilities
-                                                                                              .originalLanguageTools
-                                                                                          ? openWordStudy
-                                                                                          : undefined,
-                                                                                  )
-                                                                                : '—'}
-                                                                        </p>
-                                                                        <NoteMarker
-                                                                            notes={notesForVerse(
-                                                                                row.number,
-                                                                            ).filter(
-                                                                                (
-                                                                                    note,
-                                                                                ) =>
-                                                                                    note.anchorType !==
-                                                                                    'selection',
-                                                                            )}
-                                                                            onClick={() =>
-                                                                                openNotesAt(
-                                                                                    row.number,
-                                                                                )
-                                                                            }
-                                                                        />
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        ),
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                className={
-                                                    comparison.mode ===
-                                                    'passage'
-                                                        ? 'relative h-full min-h-0'
-                                                        : 'relative'
-                                                }
-                                            >
-                                                {comparison.mode ===
-                                                    'translation' && (
-                                                    <div
-                                                        data-comparison-chapter-number
-                                                        className="pointer-events-none absolute top-4 z-10 hidden h-0 w-16 md:block"
-                                                    >
-                                                        <span
-                                                            className={`-mt-1 block font-serif leading-none text-[var(--reader-accent)] ${chapter.length >= 3 ? 'text-xl sm:text-[2.75rem]' : 'text-3xl sm:text-[3.5rem]'}`}
-                                                        >
-                                                            {chapter}
-                                                        </span>
-                                                    </div>
-                                                )}
-                                                <div
-                                                    className={`relative grid gap-8 before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:hidden before:w-px before:-translate-x-1/2 md:mr-[2.25rem] md:ml-[4.5rem] md:grid-cols-2 md:before:block ${comparison.mode === 'passage' ? 'h-full min-h-0 grid-rows-[minmax(0,1fr)]' : '-mt-1'} ${readerDividerBackground}`}
-                                                >
-                                                    {renderIndependentComparisonColumn(
-                                                        'primary',
-                                                    )}
-                                                    {renderIndependentComparisonColumn(
-                                                        'comparison',
-                                                    )}
-                                                </div>
-                                            </div>
-                                        ))}
-                                </div>
+                                    <ReaderComparisonView
+                                        comparison={comparison}
+                                        comparisonLoadError={
+                                            comparisonLoadError
+                                        }
+                                        document={document}
+                                        comparisonDocument={comparisonDocument}
+                                        comparisonScrollingLinked={
+                                            comparisonScrollingLinked
+                                        }
+                                        focusedPassage={focusedPassage}
+                                        chapter={chapter}
+                                        alignedComparisonRows={
+                                            alignedComparisonRows
+                                        }
+                                        edition={edition}
+                                        mobileComparisonSide={
+                                            mobileComparisonSide
+                                        }
+                                        readerMutedText={readerMutedText}
+                                        renderInlineSequence={
+                                            renderInlineSequence
+                                        }
+                                        openFootnote={openFootnote}
+                                        parallelReferences={parallelReferences}
+                                        notesForSection={notesForSection}
+                                        openNotesForSection={
+                                            openNotesForSection
+                                        }
+                                        renderStyledVerseContent={
+                                            renderStyledVerseContent
+                                        }
+                                        originalLanguageToolsEnabled={
+                                            originalLanguageToolsEnabled
+                                        }
+                                        openWordStudy={openWordStudy}
+                                        notesForVerse={notesForVerse}
+                                        openNotesAt={openNotesAt}
+                                        readerDividerBackground={
+                                            readerDividerBackground
+                                        }
+                                        renderIndependentComparisonColumn={
+                                            renderIndependentComparisonColumn
+                                        }
+                                    />
+                                </Suspense>
                             ) : (
                                 content.map((item, index) =>
                                     item.kind === 'heading' ? (
@@ -5539,464 +4429,61 @@ export default function Reader({
                 </main>
 
                 {parallelPassage && (
-                    <ParallelPassageDrawer
-                        target={parallelPassage}
-                        open={parallelPassageOpen}
-                        onNavigate={(index) =>
-                            setParallelPassage((current) =>
-                                current ? { ...current, index } : current,
-                            )
-                        }
-                        onClose={() => setParallelPassageOpen(false)}
-                    />
+                    <Suspense fallback={null}>
+                        <ParallelPassageDrawer
+                            target={parallelPassage}
+                            open={parallelPassageOpen}
+                            onNavigate={(index) =>
+                                setParallelPassage((current) =>
+                                    current ? { ...current, index } : current,
+                                )
+                            }
+                            onClose={() => setParallelPassageOpen(false)}
+                        />
+                    </Suspense>
                 )}
 
                 {noteOpen && (
-                    <>
-                        <button
-                            type="button"
-                            aria-label="Close note drawer"
-                            onClick={closeNoteDrawer}
-                            className={`fixed inset-0 z-[75] cursor-default bg-black/20 transition-[opacity,backdrop-filter] duration-300 motion-reduce:transition-none ${noteClosing ? 'opacity-0' : 'opacity-100'}`}
-                            style={{
-                                backdropFilter: noteClosing
-                                    ? 'blur(0px) grayscale(0%)'
-                                    : 'blur(2px) grayscale(55%)',
-                            }}
+                    <Suspense fallback={null}>
+                        <ReaderNoteDrawer
+                            closeNoteDrawer={closeNoteDrawer}
+                            noteClosing={noteClosing}
+                            noteExpanded={noteExpanded}
+                            book={book}
+                            chapter={chapter}
+                            noteMode={noteMode}
+                            noteList={noteList}
+                            setNoteReferenceOpen={setNoteReferenceOpen}
+                            noteReferenceOpen={noteReferenceOpen}
+                            setNoteExpanded={setNoteExpanded}
+                            noteReference={noteReference}
+                            noteAnchor={noteAnchor}
+                            notePassage={notePassage}
+                            renderInlineSequence={renderInlineSequence}
+                            beginEditNote={beginEditNote}
+                            noteListAnchor={noteListAnchor}
+                            beginCreateNote={beginCreateNote}
+                            updateNoteAnchorType={updateNoteAnchorType}
+                            noteTitle={noteTitle}
+                            setNoteTitleAutomatic={setNoteTitleAutomatic}
+                            setNoteTitle={setNoteTitle}
+                            noteOriginVerse={noteOriginVerse}
+                            verseNumbers={verseNumbers}
+                            updateNoteRange={updateNoteRange}
+                            noteBody={noteBody}
+                            setNoteBody={setNoteBody}
+                            noteProcessing={noteProcessing}
+                            libraryBooks={libraryBooks}
+                            edition={edition}
+                            noteTagNames={noteTagNames}
+                            setNoteTagNames={setNoteTagNames}
+                            noteTags={noteTags}
+                            noteError={noteError}
+                            editingNote={editingNote}
+                            removeNote={removeNote}
+                            saveNote={saveNote}
                         />
-                        <aside
-                            aria-label="Notes"
-                            className={`fixed inset-y-0 left-0 z-[80] flex w-full animate-in flex-col border-r border-stone-200 bg-[#fffdf9] text-stone-900 shadow-[18px_0_60px_rgba(30,25,20,0.22)] transition-[transform,max-width] duration-300 ease-out slide-in-from-left motion-reduce:transition-none ${noteExpanded ? 'max-w-none' : 'max-w-[440px]'} ${noteClosing ? '-translate-x-full' : 'translate-x-0'}`}
-                        >
-                            <header
-                                className={`border-b border-stone-200 ${noteExpanded ? 'px-5 py-4 md:px-10 lg:px-16' : 'px-5 py-4'}`}
-                            >
-                                <div
-                                    className={`flex items-center justify-between ${noteExpanded ? 'mx-auto w-full max-w-5xl' : ''}`}
-                                >
-                                    <div>
-                                        <p className="font-sans text-[0.65rem] font-semibold tracking-[0.22em] text-[#9a5428] uppercase">
-                                            {book.name} {chapter}
-                                        </p>
-                                        <h2 className="mt-1 font-serif text-2xl">
-                                            {noteMode === 'list'
-                                                ? `${noteList.length} ${noteList.length === 1 ? 'note' : 'notes'} here`
-                                                : noteMode === 'edit'
-                                                  ? 'Edit note'
-                                                  : 'New note'}
-                                        </h2>
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-                                        {noteMode !== 'list' && (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setNoteReferenceOpen(
-                                                            (open) => !open,
-                                                        )
-                                                    }
-                                                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-3 font-sans text-sm text-stone-600 hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                                    aria-expanded={
-                                                        noteReferenceOpen
-                                                    }
-                                                    aria-controls="note-scripture-reference"
-                                                >
-                                                    <BookOpen className="size-4" />
-                                                    <span className="hidden sm:inline">
-                                                        View passage
-                                                    </span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setNoteExpanded(
-                                                            (expanded) =>
-                                                                !expanded,
-                                                        );
-                                                        setNoteReferenceOpen(
-                                                            false,
-                                                        );
-                                                    }}
-                                                    className="hidden size-10 cursor-pointer place-items-center rounded-full hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-[#9a5428] sm:grid"
-                                                    aria-label={
-                                                        noteExpanded
-                                                            ? 'Exit fullscreen writing'
-                                                            : 'Expand writing area'
-                                                    }
-                                                    title={
-                                                        noteExpanded
-                                                            ? 'Exit fullscreen'
-                                                            : 'Write fullscreen'
-                                                    }
-                                                >
-                                                    {noteExpanded ? (
-                                                        <Minimize2 className="size-5" />
-                                                    ) : (
-                                                        <Maximize2 className="size-5" />
-                                                    )}
-                                                </button>
-                                            </>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={closeNoteDrawer}
-                                            className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                            aria-label="Close notes"
-                                        >
-                                            <X className="size-5" />
-                                        </button>
-                                    </div>
-                                </div>
-                            </header>
-
-                            {noteReferenceOpen && noteMode !== 'list' && (
-                                <section
-                                    id="note-scripture-reference"
-                                    className={`z-10 border-b border-stone-200 bg-[#f7efe3] shadow-[0_18px_45px_rgba(60,45,30,0.13)] ${noteExpanded ? 'absolute top-[89px] right-6 w-[min(28rem,calc(100%-3rem))] rounded-2xl border md:right-10' : ''}`}
-                                    aria-label={`Passage: ${noteReference}`}
-                                >
-                                    <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3">
-                                        <div>
-                                            <p className="font-sans text-[0.62rem] font-semibold tracking-[0.2em] text-[#9a5428] uppercase">
-                                                Attached passage
-                                            </p>
-                                            <h3 className="mt-1 font-serif text-lg font-semibold">
-                                                {noteAnchor.sectionTitle ??
-                                                    noteReference}
-                                            </h3>
-                                            {noteAnchor.sectionTitle && (
-                                                <p className="mt-0.5 font-sans text-xs text-stone-500">
-                                                    {noteReference}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setNoteReferenceOpen(false)
-                                            }
-                                            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                            aria-label="Close passage"
-                                        >
-                                            <X className="size-4" />
-                                        </button>
-                                    </div>
-                                    <div className="max-h-[45vh] overflow-y-auto border-t border-[#dfcdb7] px-5 py-4 font-serif text-[0.98rem] leading-7 text-stone-700">
-                                        {noteAnchor.selectedText ? (
-                                            <blockquote className="border-l-2 border-[#b66b36] pl-4 italic">
-                                                “{noteAnchor.selectedText}”
-                                            </blockquote>
-                                        ) : notePassage.length ? (
-                                            <div className="grid gap-3">
-                                                {notePassage.map((item) =>
-                                                    item.kind === 'verse' ? (
-                                                        <p
-                                                            key={item.key}
-                                                            className="grid grid-cols-[1.75rem_1fr] gap-2"
-                                                        >
-                                                            <span className="pt-0.5 font-sans text-xs text-[#9a5428]">
-                                                                {item.number}
-                                                            </span>
-                                                            <span>
-                                                                {renderInlineSequence(
-                                                                    item.content,
-                                                                )}
-                                                            </span>
-                                                        </p>
-                                                    ) : null,
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <p className="text-stone-500 italic">
-                                                The attached passage will appear
-                                                here once selected.
-                                            </p>
-                                        )}
-                                    </div>
-                                </section>
-                            )}
-
-                            {noteMode === 'list' ? (
-                                <div className="flex-1 overflow-y-auto p-5">
-                                    <p className="mb-4 font-serif text-sm leading-6 text-stone-500">
-                                        {noteList.length === 1
-                                            ? 'A note is attached here. Open it to read or edit, or create another note at the same location.'
-                                            : 'Several notes are attached here. Choose one to read or edit, or create another at the same location.'}
-                                    </p>
-                                    <div className="grid gap-3">
-                                        {noteList.map((note) => (
-                                            <article
-                                                key={note.id}
-                                                className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50/70 transition hover:border-[#c99d78] hover:bg-[#fbf5eb]"
-                                            >
-                                                <div className="p-4">
-                                                    <h3 className="font-serif text-lg font-semibold">
-                                                        {note.title}
-                                                    </h3>
-                                                    {note.selectedText && (
-                                                        <p className="mt-2 border-l-2 border-[#c99d78] pl-3 font-serif text-sm text-stone-500 italic">
-                                                            “{note.selectedText}
-                                                            ”
-                                                        </p>
-                                                    )}
-                                                    <p className="mt-2 line-clamp-3 font-serif text-sm leading-6 text-stone-600">
-                                                        {notePreview(
-                                                            note.bodyMarkdown,
-                                                        )}
-                                                    </p>
-                                                </div>
-                                                <div className="note-card-actions flex items-center justify-end border-t border-stone-200 px-3 py-2">
-                                                    <Link
-                                                        href={`/notes/${note.id}`}
-                                                        className="note-card-action inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm font-semibold text-stone-700 hover:bg-white hover:text-stone-950 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                                    >
-                                                        <BookOpen className="size-4" />
-                                                        Read
-                                                    </Link>
-                                                    <span
-                                                        aria-hidden="true"
-                                                        className="note-card-action-separator mx-1 h-5 w-px bg-stone-300"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            beginEditNote(note)
-                                                        }
-                                                        className="note-card-action inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 font-serif text-sm font-semibold text-stone-700 hover:bg-white hover:text-stone-950 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                                    >
-                                                        <Pencil className="size-4" />
-                                                        Edit
-                                                    </button>
-                                                </div>
-                                            </article>
-                                        ))}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            noteListAnchor &&
-                                            beginCreateNote(noteListAnchor)
-                                        }
-                                        disabled={!noteListAnchor}
-                                        className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-full bg-positive px-5 py-2.5 font-serif text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive"
-                                    >
-                                        <Plus className="size-4" /> Create note
-                                    </button>
-                                </div>
-                            ) : (
-                                <div
-                                    className={`flex-1 overflow-y-auto ${noteExpanded ? 'px-5 py-8 md:px-10 lg:px-16' : 'px-5 py-5'}`}
-                                >
-                                    <div
-                                        className={
-                                            noteExpanded
-                                                ? 'mx-auto w-full max-w-5xl'
-                                                : ''
-                                        }
-                                    >
-                                        {noteAnchor.selectedText && (
-                                            <blockquote className="mb-5 border-l-2 border-[#b66b36] bg-[#f7efe3] px-4 py-3 font-serif text-sm leading-6 text-stone-600">
-                                                “{noteAnchor.selectedText}”
-                                            </blockquote>
-                                        )}
-                                        <div
-                                            className={
-                                                noteExpanded
-                                                    ? 'mb-6 grid gap-5 md:grid-cols-[15rem_minmax(0,1fr)] md:items-end'
-                                                    : ''
-                                            }
-                                        >
-                                            {noteAnchor.type !==
-                                                'selection' && (
-                                                <div
-                                                    className={`${noteExpanded ? '' : 'mb-4'} grid gap-1.5 font-sans text-xs font-semibold tracking-wide text-stone-500 uppercase`}
-                                                >
-                                                    <span>Attach to</span>
-                                                    <CustomSelect
-                                                        label="Attach to"
-                                                        value={noteAnchor.type}
-                                                        onChange={(value) =>
-                                                            updateNoteAnchorType(
-                                                                value as NoteAnchorType,
-                                                            )
-                                                        }
-                                                        options={[
-                                                            {
-                                                                value: 'verse',
-                                                                label: 'This verse',
-                                                            },
-                                                            {
-                                                                value: 'range',
-                                                                label: 'Verse range',
-                                                            },
-                                                            {
-                                                                value: 'section',
-                                                                label: 'This section',
-                                                            },
-                                                        ]}
-                                                        triggerClassName="min-h-[54px] px-4 py-3 font-serif text-lg font-normal tracking-normal normal-case"
-                                                    />
-                                                </div>
-                                            )}
-                                            <label className="grid gap-1.5 font-sans text-xs font-semibold tracking-wide text-stone-500 uppercase">
-                                                Title
-                                                <input
-                                                    value={noteTitle}
-                                                    onChange={(event) => {
-                                                        setNoteTitleAutomatic(
-                                                            false,
-                                                        );
-                                                        setNoteTitle(
-                                                            event.target.value,
-                                                        );
-                                                    }}
-                                                    maxLength={180}
-                                                    autoFocus
-                                                    placeholder="Give this note a title"
-                                                    className="rounded-xl border border-stone-300 bg-white px-4 py-3 font-serif text-lg font-normal tracking-normal text-stone-900 normal-case outline-none focus:border-[#9a5428] focus:ring-2 focus:ring-[#9a5428]/15"
-                                                />
-                                            </label>
-                                        </div>
-                                        {noteAnchor.type === 'range' && (
-                                            <div className="mb-6 grid gap-4 rounded-2xl border border-stone-200 bg-[#faf5ec] p-4 sm:grid-cols-2">
-                                                <div className="grid gap-1.5 font-sans text-xs font-semibold tracking-wide text-stone-500 uppercase">
-                                                    <span>Start verse</span>
-                                                    <CustomSelect
-                                                        label="Start verse"
-                                                        value={
-                                                            noteAnchor.verseStart ??
-                                                            noteOriginVerse ??
-                                                            verseNumbers[0] ??
-                                                            ''
-                                                        }
-                                                        onChange={(value) =>
-                                                            updateNoteRange(
-                                                                'start',
-                                                                value,
-                                                            )
-                                                        }
-                                                        options={verseNumbers.map(
-                                                            (verse) => ({
-                                                                value: verse,
-                                                                label: `Verse ${verse}`,
-                                                            }),
-                                                        )}
-                                                        triggerClassName="font-serif text-sm font-normal tracking-normal normal-case"
-                                                    />
-                                                </div>
-                                                <div className="grid gap-1.5 font-sans text-xs font-semibold tracking-wide text-stone-500 uppercase">
-                                                    <span>End verse</span>
-                                                    <CustomSelect
-                                                        label="End verse"
-                                                        value={
-                                                            noteAnchor.verseEnd ??
-                                                            noteAnchor.verseStart ??
-                                                            ''
-                                                        }
-                                                        onChange={(value) =>
-                                                            updateNoteRange(
-                                                                'end',
-                                                                value,
-                                                            )
-                                                        }
-                                                        options={verseNumbers
-                                                            .slice(
-                                                                Math.max(
-                                                                    0,
-                                                                    verseNumbers.indexOf(
-                                                                        noteAnchor.verseStart ??
-                                                                            '',
-                                                                    ),
-                                                                ),
-                                                            )
-                                                            .map((verse) => ({
-                                                                value: verse,
-                                                                label: `Verse ${verse}`,
-                                                            }))}
-                                                        triggerClassName="font-serif text-sm font-normal tracking-normal normal-case"
-                                                    />
-                                                </div>
-                                            </div>
-                                        )}
-                                        <div className="mt-4">
-                                            <span className="mb-1.5 block font-sans text-xs font-semibold tracking-wide text-stone-500 uppercase">
-                                                Note
-                                            </span>
-                                            <NoteEditor
-                                                value={noteBody}
-                                                onChange={setNoteBody}
-                                                disabled={noteProcessing}
-                                                expanded={noteExpanded}
-                                                scriptureBooks={libraryBooks.map(
-                                                    (item) => ({
-                                                        code: item.code,
-                                                        name: item.name,
-                                                        chapterCount:
-                                                            item.chapterCount,
-                                                        editionSlug:
-                                                            edition.slug,
-                                                    }),
-                                                )}
-                                            />
-                                            <p className="mt-2 font-sans text-xs text-stone-500">
-                                                Use the toolbar or Markdown
-                                                shortcuts such as{' '}
-                                                <code>##</code>,{' '}
-                                                <code>**bold**</code>, lists,
-                                                and quotes.
-                                            </p>
-                                        </div>
-                                        <div className="mt-5">
-                                            <NoteTagsInput
-                                                value={noteTagNames}
-                                                onChange={setNoteTagNames}
-                                                suggestions={noteTags}
-                                                disabled={noteProcessing}
-                                            />
-                                        </div>
-                                        {noteError && (
-                                            <p
-                                                role="alert"
-                                                className="mt-4 text-sm text-red-700"
-                                            >
-                                                {noteError}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-
-                            {noteMode !== 'list' && (
-                                <footer
-                                    className={`flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 bg-stone-50/90 px-5 py-4 ${noteExpanded ? 'md:px-10 lg:px-16' : ''}`}
-                                >
-                                    {editingNote && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                removeNote(editingNote)
-                                            }
-                                            className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-3 font-serif text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-700"
-                                        >
-                                            <Trash2 className="size-4" /> Delete
-                                        </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        disabled={noteProcessing}
-                                        onClick={saveNote}
-                                        className={`ml-auto inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-positive px-5 py-3 font-serif text-sm font-semibold text-positive-foreground hover:bg-positive-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-positive disabled:opacity-55 ${noteExpanded ? 'min-w-40' : ''}`}
-                                    >
-                                        <Save className="size-4" />{' '}
-                                        {noteProcessing
-                                            ? 'Saving…'
-                                            : 'Save note'}
-                                    </button>
-                                </footer>
-                            )}
-                        </aside>
-                    </>
+                    </Suspense>
                 )}
 
                 {pendingHighlight && !highlightOpen && !noteOpen && (
@@ -6076,281 +4563,26 @@ export default function Reader({
                 )}
 
                 {wordStudyPreview && !noteOpen && (
-                    <div
-                        className={`fixed inset-0 z-[73] bg-stone-950/25 backdrop-blur-[2px] transition-[opacity,backdrop-filter] duration-300 motion-reduce:transition-none ${wordStudyClosing ? 'opacity-0 backdrop-blur-none' : 'animate-in fade-in opacity-100'}`}
-                    >
-                        <button
-                            type="button"
-                            className="absolute inset-0 cursor-default"
-                            aria-label="Close word study"
-                            onClick={closeWordStudy}
+                    <Suspense fallback={null}>
+                        <ReaderWordStudyDrawer
+                            wordStudyClosing={wordStudyClosing}
+                            closeWordStudy={closeWordStudy}
+                            wordStudyRef={wordStudyRef}
+                            wordStudyPreview={wordStudyPreview}
+                            wordStudyOccurrencesRef={wordStudyOccurrencesRef}
+                            loadWordStudyOccurrencePage={
+                                loadWordStudyOccurrencePage
+                            }
+                            wordStudyOccurrenceQuery={wordStudyOccurrenceQuery}
+                            setWordStudyOccurrenceQuery={
+                                setWordStudyOccurrenceQuery
+                            }
+                            wordStudyOccurrencesLoading={
+                                wordStudyOccurrencesLoading
+                            }
+                            renderOccurrenceText={renderOccurrenceText}
                         />
-                        <aside
-                            ref={wordStudyRef}
-                            role="dialog"
-                            aria-modal="true"
-                            aria-label={`Word study for ${wordStudyPreview.surface}`}
-                            className={`absolute inset-y-0 right-0 flex w-[min(32rem,94vw)] flex-col border-l border-[#d9cbbb] bg-[#fffdf9] text-stone-800 shadow-[-24px_0_70px_rgba(41,37,36,0.24)] transition-transform duration-300 ease-out motion-reduce:transition-none ${wordStudyClosing ? 'translate-x-full' : 'animate-in slide-in-from-right translate-x-0'}`}
-                        >
-                            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#e6ddd1] bg-[#fffdf9]/95 px-6 py-5 backdrop-blur-sm sm:px-8">
-                                <div>
-                                    <p className="font-sans text-[0.62rem] font-semibold tracking-[0.18em] text-[#9a5428] uppercase">
-                                        Original-language study
-                                    </p>
-                                    <p className="mt-1 font-sans text-xs text-stone-500">
-                                        {wordStudyPreview.strong}
-                                        {wordStudyPreview.entry
-                                            ? ` · ${wordStudyPreview.entry.language}`
-                                            : ''}
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    aria-label="Close word study"
-                                    onClick={closeWordStudy}
-                                    className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-[#ddd0bf] text-stone-500 hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                >
-                                    <X className="size-4" />
-                                </button>
-                            </div>
-                            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                                {wordStudyPreview.loading && (
-                                    <div
-                                        className="space-y-4 px-5 py-5"
-                                        aria-live="polite"
-                                    >
-                                        <span className="sr-only">
-                                            Loading word-study details
-                                        </span>
-                                        <div className="h-9 w-2/3 animate-pulse rounded-lg bg-stone-200" />
-                                        <div className="h-4 w-1/3 animate-pulse rounded bg-stone-200" />
-                                        <div className="space-y-2">
-                                            <div className="h-3 w-full animate-pulse rounded bg-stone-200" />
-                                            <div className="h-3 w-5/6 animate-pulse rounded bg-stone-200" />
-                                        </div>
-                                    </div>
-                                )}
-                                {wordStudyPreview.error && (
-                                    <p className="px-5 py-5 font-serif text-sm text-[#8f302b]">
-                                        {wordStudyPreview.error}
-                                    </p>
-                                )}
-                                {wordStudyPreview.entry && (
-                                    <div className="px-6 py-6 sm:px-8 sm:py-8">
-                                        <p
-                                            className="font-serif text-4xl leading-tight font-semibold"
-                                            lang={
-                                                wordStudyPreview.entry
-                                                    .language === 'Hebrew'
-                                                    ? 'he'
-                                                    : 'grc'
-                                            }
-                                            dir={
-                                                wordStudyPreview.entry
-                                                    .language === 'Hebrew'
-                                                    ? 'rtl'
-                                                    : 'ltr'
-                                            }
-                                        >
-                                            {wordStudyPreview.entry.lemma}
-                                        </p>
-                                        <p className="mt-1 font-sans text-sm text-stone-500">
-                                            {
-                                                wordStudyPreview.entry
-                                                    .transliteration
-                                            }
-                                            {wordStudyPreview.entry
-                                                .pronunciation
-                                                ? ` · ${wordStudyPreview.entry.pronunciation}`
-                                                : ''}
-                                        </p>
-                                        <p className="mt-4 font-serif text-base leading-6">
-                                            {wordStudyPreview.entry
-                                                .definition ||
-                                                wordStudyPreview.entry.usage}
-                                        </p>
-                                        {wordStudyPreview.entry.usage && (
-                                            <p className="mt-2 font-sans text-xs leading-5 text-stone-500">
-                                                Traditionally rendered:{' '}
-                                                {wordStudyPreview.entry.usage}
-                                            </p>
-                                        )}
-                                        <div
-                                            ref={wordStudyOccurrencesRef}
-                                            className="mt-5 scroll-mt-4 border-t border-[#e6ddd1] pt-4"
-                                        >
-                                            <div className="flex items-baseline justify-between gap-3">
-                                                <h3 className="font-serif text-base font-semibold">
-                                                    Occurrences
-                                                </h3>
-                                                <span className="font-sans text-xs text-stone-500">
-                                                    {
-                                                        wordStudyPreview.entry
-                                                            .occurrenceCount
-                                                    }{' '}
-                                                    {wordStudyPreview.entry
-                                                        .occurrenceCount === 1
-                                                        ? 'verse'
-                                                        : 'verses'}{' '}
-                                                    in WEB
-                                                </span>
-                                            </div>
-                                            <form
-                                                className="mt-3 flex gap-2"
-                                                onSubmit={(event) => {
-                                                    event.preventDefault();
-                                                    loadWordStudyOccurrencePage(
-                                                        1,
-                                                    );
-                                                }}
-                                            >
-                                                <label className="min-w-0 flex-1">
-                                                    <span className="sr-only">
-                                                        Filter occurrences by
-                                                        reference or verse text
-                                                    </span>
-                                                    <input
-                                                        type="search"
-                                                        value={
-                                                            wordStudyOccurrenceQuery
-                                                        }
-                                                        onChange={(event) =>
-                                                            setWordStudyOccurrenceQuery(
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
-                                                        placeholder="Filter by reference or verse text"
-                                                        className="h-10 w-full rounded-xl border border-[#d8cab8] bg-white px-3 font-serif text-sm outline-none placeholder:text-stone-400 focus:border-[#9a5428] focus:ring-2 focus:ring-[#9a5428]/15"
-                                                    />
-                                                </label>
-                                                <button
-                                                    type="submit"
-                                                    disabled={
-                                                        wordStudyOccurrencesLoading
-                                                    }
-                                                    className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl bg-[#805a36] text-white transition hover:bg-[#684629] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#805a36] disabled:cursor-wait disabled:opacity-60"
-                                                    aria-label="Filter occurrences"
-                                                >
-                                                    <Search className="size-4" />
-                                                </button>
-                                            </form>
-                                            <div className="mt-2 divide-y divide-[#ece4d9]">
-                                                {wordStudyPreview.entry.occurrences.map(
-                                                    (occurrence) => (
-                                                        <a
-                                                            key={`${wordStudyPreview.strong}-${occurrence.reference}`}
-                                                            href={
-                                                                occurrence.url
-                                                            }
-                                                            className="block py-3 focus-visible:outline-2 focus-visible:outline-[#9a5428]"
-                                                        >
-                                                            <span className="font-sans text-xs font-semibold text-[#9a5428]">
-                                                                {
-                                                                    occurrence.reference
-                                                                }
-                                                            </span>
-                                                            <span className="mt-1 line-clamp-2 block font-serif text-sm leading-5 text-stone-600">
-                                                                {renderOccurrenceText(
-                                                                    occurrence.text,
-                                                                    occurrence.matches,
-                                                                )}
-                                                            </span>
-                                                        </a>
-                                                    ),
-                                                )}
-                                                {wordStudyPreview.entry
-                                                    .occurrences.length ===
-                                                    0 && (
-                                                    <p className="py-6 text-center font-serif text-sm text-stone-500">
-                                                        No other matching
-                                                        occurrences found.
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <p className="mt-4 border-t border-[#e6ddd1] pt-3 font-sans text-[0.65rem] leading-4 text-stone-400">
-                                            {wordStudyPreview.entry.attribution}{' '}
-                                            Definitions are concise study aids,
-                                            not a substitute for a modern
-                                            scholarly lexicon.
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
-                            {wordStudyPreview.entry && (
-                                <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-[#e1d6c8] bg-[#faf4ea] px-6 py-4 shadow-[0_-10px_28px_rgba(61,45,28,0.07)] sm:px-8">
-                                    <p
-                                        className="font-sans text-xs text-stone-500"
-                                        aria-live="polite"
-                                    >
-                                        {wordStudyOccurrencesLoading
-                                            ? 'Loading occurrences…'
-                                            : `Showing ${wordStudyPreview.entry.occurrencePagination.from ?? 0}–${wordStudyPreview.entry.occurrencePagination.to ?? 0} of ${wordStudyPreview.entry.occurrenceCount}`}
-                                    </p>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                loadWordStudyOccurrencePage(
-                                                    wordStudyPreview.entry!
-                                                        .occurrencePagination
-                                                        .currentPage - 1,
-                                                )
-                                            }
-                                            disabled={
-                                                wordStudyOccurrencesLoading ||
-                                                wordStudyPreview.entry
-                                                    .occurrencePagination
-                                                    .currentPage <= 1
-                                            }
-                                            className="grid size-9 cursor-pointer place-items-center rounded-full border border-[#d8cab8] text-stone-700 transition hover:bg-[#f2e8da] focus-visible:outline-2 focus-visible:outline-[#9a5428] disabled:cursor-not-allowed disabled:opacity-35"
-                                            aria-label="Previous occurrences"
-                                        >
-                                            <ArrowLeft className="size-4" />
-                                        </button>
-                                        <span className="min-w-16 text-center font-sans text-xs text-stone-500">
-                                            Page{' '}
-                                            {
-                                                wordStudyPreview.entry
-                                                    .occurrencePagination
-                                                    .currentPage
-                                            }{' '}
-                                            of{' '}
-                                            {
-                                                wordStudyPreview.entry
-                                                    .occurrencePagination
-                                                    .lastPage
-                                            }
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                loadWordStudyOccurrencePage(
-                                                    wordStudyPreview.entry!
-                                                        .occurrencePagination
-                                                        .currentPage + 1,
-                                                )
-                                            }
-                                            disabled={
-                                                wordStudyOccurrencesLoading ||
-                                                wordStudyPreview.entry
-                                                    .occurrencePagination
-                                                    .currentPage >=
-                                                    wordStudyPreview.entry
-                                                        .occurrencePagination
-                                                        .lastPage
-                                            }
-                                            className="grid size-9 cursor-pointer place-items-center rounded-full border border-[#d8cab8] text-stone-700 transition hover:bg-[#f2e8da] focus-visible:outline-2 focus-visible:outline-[#9a5428] disabled:cursor-not-allowed disabled:opacity-35"
-                                            aria-label="Next occurrences"
-                                        >
-                                            <ArrowRight className="size-4" />
-                                        </button>
-                                    </div>
-                                </footer>
-                            )}
-                        </aside>
-                    </div>
+                    </Suspense>
                 )}
 
                 {footnotePreview && !noteOpen && (

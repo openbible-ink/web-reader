@@ -44,8 +44,8 @@ class RecentPassagePresenter
             'reference' => $reference,
             'detail' => $detail,
             'readerUrl' => route('reader.show', $routeParameters, absolute: false),
-            'lastViewedAt' => $passage->last_viewed_at?->diffForHumans(),
-            'lastViewedAtIso' => $passage->last_viewed_at?->toISOString(),
+            'lastViewedAt' => $passage->last_viewed_at->diffForHumans(),
+            'lastViewedAtIso' => $passage->last_viewed_at->toISOString(),
             'visitCount' => $passage->visit_count,
         ];
     }

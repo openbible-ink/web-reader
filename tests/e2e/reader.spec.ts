@@ -220,3 +220,28 @@ test('compares two passages in the active translation', async ({ page }) => {
         .poll(() => page.evaluate(() => window.scrollY))
         .toBeLessThan(2);
 });
+
+test('loads raw OEB only when the reader changes a text variant', async ({
+    page,
+}) => {
+    const rawSourceRequests: string[] = [];
+    const isRawSource = (url: string) =>
+        new URL(url).pathname.endsWith('/43-John.usfm.db');
+    page.on('request', (request) => {
+        if (isRawSource(request.url())) rawSourceRequests.push(request.url());
+    });
+
+    await page.goto('/read/JHN/4');
+    const verse = page.locator('[data-verse-number="44"]');
+    await expect(verse).toContainText('honoured');
+    await page.getByRole('button', { name: 'Edition preferences' }).click();
+    await page.getByRole('button', { name: /Spelling:/ }).click();
+    expect(rawSourceRequests).toHaveLength(0);
+
+    const rawSource = page.waitForResponse((response) =>
+        isRawSource(response.url()),
+    );
+    await page.getByRole('option', { name: 'American' }).click();
+    expect((await rawSource).ok()).toBe(true);
+    await expect(verse).toContainText('honored');
+});

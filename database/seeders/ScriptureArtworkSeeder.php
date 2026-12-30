@@ -74,7 +74,11 @@ class ScriptureArtworkSeeder extends Seeder
         });
     }
 
-    /** @param array{focal_point_x?: int, focal_point_y?: int} $focalPoint */
+    /**
+     * @param  array{edition_id?: string, section_key?: string}  $scope
+     * @param  array{verse_start?: string, verse_end?: string}  $range
+     * @param  array{focal_point_x?: int, focal_point_y?: int}  $focalPoint
+     */
     private function place(
         string $book,
         string $chapter,

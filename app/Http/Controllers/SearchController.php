@@ -187,6 +187,7 @@ class SearchController extends Controller
      * @param  Collection<int, string>  $categoryBookCodes
      * @param  Collection<int, string>  $terms
      * @param  array<int, string>  $searchScopes
+     * @param  Collection<int, string>  $strongNumbers
      * @return array{books: array<int, array{code: string, name: string, testament: string, category: string, count: int}>, testaments: array<int, array{key: string, name: string, count: int}>, total: int}
      */
     private function searchDistribution(BibleEdition $edition, Collection $books, Collection $bookCodes, Collection $testaments, Collection $categoryBookCodes, Collection $terms, string $searchText, array $searchScopes, ?string $regex, ?string $databaseRegex, bool $regexWordAnchored, Collection $strongNumbers): array
@@ -314,6 +315,7 @@ class SearchController extends Controller
      * @param  Collection<int, string>  $categoryBookCodes
      * @param  Collection<int, string>  $terms
      * @param  array<int, string>  $searchScopes
+     * @param  Collection<int, string>  $strongNumbers
      * @return array{books: array<int, array{code: string, name: string, testament: string, category: string, count: int}>, testaments: array<int, array{key: string, name: string, count: int}>, total: int}
      */
     private function databaseSearchDistribution(BibleEdition $edition, Collection $books, Collection $bookCodes, Collection $testaments, Collection $categoryBookCodes, Collection $terms, array $searchScopes, Collection $strongNumbers): array
@@ -436,7 +438,10 @@ class SearchController extends Controller
         ];
     }
 
-    /** @param Collection<int, string> $strongNumbers */
+    /**
+     * @param  Builder<ScriptureSearchVerse>  $builder
+     * @param  Collection<int, string>  $strongNumbers
+     */
     private function applyStrongFilters(Builder $builder, Collection $strongNumbers): void
     {
         foreach ($strongNumbers as $strong) {
@@ -969,11 +974,6 @@ class SearchController extends Controller
             foreach ($terms as $term) {
                 $query->where(function (Builder $match) use ($columns, $term): void {
                     foreach ($columns as $column) {
-                        $vector = match ($column) {
-                            'section_title' => 'heading_search_vector',
-                            'footnote_text' => 'footnote_search_vector',
-                            default => 'text_search_vector',
-                        };
                         if (str_contains($term, ' ')) {
                             $this->addColumnTerm($match, $column, $term);
 
@@ -982,10 +982,12 @@ class SearchController extends Controller
 
                         // Stop words have no English lexemes. Match them as whole words.
                         $wordPattern = '\\m'.preg_quote($term, '/').'\\M';
-                        $match->orWhereRaw(
-                            "(CASE WHEN numnode(plainto_tsquery('english', ?)) = 0 THEN coalesce({$column}, '') ~* ? ELSE {$vector} @@ plainto_tsquery('english', ?) END)",
-                            [$term, $wordPattern, $term],
-                        );
+                        $sql = match ($column) {
+                            'section_title' => "CASE WHEN numnode(plainto_tsquery('english', ?)) = 0 THEN coalesce(section_title, '') ~* ? ELSE heading_search_vector @@ plainto_tsquery('english', ?) END",
+                            'footnote_text' => "CASE WHEN numnode(plainto_tsquery('english', ?)) = 0 THEN coalesce(footnote_text, '') ~* ? ELSE footnote_search_vector @@ plainto_tsquery('english', ?) END",
+                            default => "CASE WHEN numnode(plainto_tsquery('english', ?)) = 0 THEN coalesce(text, '') ~* ? ELSE text_search_vector @@ plainto_tsquery('english', ?) END",
+                        };
+                        $match->orWhereRaw('('.$sql.')', [$term, $wordPattern, $term]);
                     }
                 });
             }
