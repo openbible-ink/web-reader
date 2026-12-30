@@ -2939,7 +2939,7 @@ export default function Reader({
     ) => (
         <div
             data-comparison-scroll-pane={side}
-            className={`${comparison?.mode === 'passage' ? 'h-full min-h-0 max-h-full' : ''} overflow-y-auto overscroll-contain pb-8 [scrollbar-gutter:stable] md:block ${mobileComparisonSide === side ? 'block' : 'hidden'}`}
+            className={`${comparison?.mode === 'passage' ? 'h-full min-h-0 max-h-full [scrollbar-gutter:stable]' : '[scrollbar-width:none]'} overflow-y-auto overscroll-contain pb-8 md:block ${mobileComparisonSide === side ? 'block' : 'hidden'}`}
             style={
                 comparison?.mode === 'passage'
                     ? undefined
