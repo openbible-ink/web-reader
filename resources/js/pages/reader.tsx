@@ -3311,7 +3311,7 @@ export default function Reader({
                         className={`mx-auto px-3 sm:px-7 lg:px-14 ${comparison ? 'min-h-screen max-w-[86rem] pb-0' : 'max-w-[52rem] pb-24'}`}
                     >
                         <div
-                            className={`sticky top-[3.75rem] z-20 -mx-2 flex h-[5.4rem] items-center justify-between gap-1 rounded-t-[2rem] border-b px-2 backdrop-blur-[2px] lg:rounded-t-[1.8rem] ${readerHeaderSurface}`}
+                            className={`sticky top-[3.75rem] z-30 -mx-2 flex h-[5.4rem] items-center justify-between gap-1 rounded-t-[2rem] border-b px-2 backdrop-blur-[2px] lg:rounded-t-[1.8rem] ${readerHeaderSurface}`}
                         >
                             <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
                                 <a

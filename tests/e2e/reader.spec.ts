@@ -161,6 +161,30 @@ test('compares two translations in verse-aligned reader rows', async ({
     await expect(page).toHaveURL(/compare=oeb/);
 });
 
+test('reader appearance controls stay clickable above comparison headers', async ({
+    page,
+}) => {
+    for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/read/JHN/1?compare=webp');
+        await expect(page.getByLabel('Compared translations')).toBeVisible();
+
+        const appearance = page.getByRole('button', {
+            name: 'Typography settings',
+        });
+        await appearance.click();
+        const large = page.getByRole('button', { name: 'Large', exact: true });
+        const relaxed = page.getByRole('button', {
+            name: 'Relaxed',
+            exact: true,
+        });
+        await large.click();
+        await relaxed.click();
+        await expect(large).toHaveAttribute('aria-pressed', 'true');
+        await expect(relaxed).toHaveAttribute('aria-pressed', 'true');
+    }
+});
+
 test('compares two passages in the active translation', async ({ page }) => {
     await page.goto('/read/MAT/6?verses=33-34');
 

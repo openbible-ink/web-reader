@@ -281,7 +281,12 @@ export default function ReaderNoteDrawer({
                                 >
                                     <div className="p-4">
                                         <h3 className="font-serif text-lg font-semibold">
-                                            {note.title}
+                                            <Link
+                                                href={`/notes/${note.id}`}
+                                                className="rounded-sm underline decoration-stone-400 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a5428]"
+                                            >
+                                                {note.title}
+                                            </Link>
                                         </h3>
                                         {note.selectedText && (
                                             <p className="mt-2 border-l-2 border-[#c99d78] pl-3 font-serif text-sm text-stone-500 italic">
