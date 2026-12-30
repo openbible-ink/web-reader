@@ -6,6 +6,7 @@ export type User = {
     avatar?: string;
     email_verified_at: string | null;
     profile_completed_at: string | null;
+    reading_history_enabled: boolean;
     two_factor_enabled?: boolean;
     created_at: string;
     updated_at: string;

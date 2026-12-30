@@ -4,15 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\BibleBook;
 use App\Models\RecentPassage;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class RecentPassageController extends Controller
 {
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): JsonResponse|Response
     {
+        if (! $request->user()->reading_history_enabled) {
+            return response()->noContent();
+        }
+
         $validated = $request->validate([
             'book_code' => ['required', 'string', 'max:12'],
             'chapter' => ['required', 'regex:/^[0-9]{1,3}$/'],
@@ -50,9 +56,15 @@ class RecentPassageController extends Controller
             ]);
         }
 
-        $user = $request->user();
+        $userId = $request->user()->id;
 
-        $passage = DB::transaction(function () use ($user, $bookCode, $chapter, $chapterEnd, $verseStart, $verseEnd, $sectionKey): RecentPassage {
+        $passage = DB::transaction(function () use ($userId, $bookCode, $chapter, $chapterEnd, $verseStart, $verseEnd, $sectionKey): ?RecentPassage {
+            // Serialize recording with clearing history and changing the preference.
+            $user = User::query()->whereKey($userId)->lockForUpdate()->first();
+            if (! $user?->reading_history_enabled) {
+                return null;
+            }
+
             $identity = [
                 'user_id' => $user->id,
                 'book_code' => $bookCode,
@@ -96,6 +108,10 @@ class RecentPassageController extends Controller
 
             return $passage;
         });
+
+        if ($passage === null) {
+            return response()->noContent();
+        }
 
         return response()->json([
             'id' => $passage->id,

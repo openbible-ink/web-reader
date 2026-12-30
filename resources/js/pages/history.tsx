@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import { getBookGradient } from '@/lib/book-gradients';
@@ -24,7 +25,30 @@ interface HistoryPage {
     to: number | null;
 }
 
-export default function History({ history }: { history: HistoryPage }) {
+export default function History({
+    history,
+    recordingEnabled,
+}: {
+    history: HistoryPage;
+    recordingEnabled: boolean;
+}) {
+    const [updating, setUpdating] = useState(false);
+    const options = {
+        preserveScroll: true,
+        onStart: () => setUpdating(true),
+        onFinish: () => setUpdating(false),
+    };
+    const toggleRecording = () =>
+        router.patch('/history', { enabled: !recordingEnabled }, options);
+    const clearHistory = () => {
+        if (
+            !window.confirm(
+                'Clear your reading history? This cannot be undone.',
+            )
+        )
+            return;
+        router.delete('/history', options);
+    };
     const changePage = (page: number) => {
         router.get('/history', { page }, { preserveScroll: false });
     };
@@ -46,6 +70,40 @@ export default function History({ history }: { history: HistoryPage }) {
                             {history.total === 1 ? 'passage' : 'passages'})
                         </p>
                     </div>
+
+                    <section
+                        aria-label="History controls"
+                        className="mt-6 flex flex-wrap items-center gap-3"
+                    >
+                        <button
+                            type="button"
+                            onClick={toggleRecording}
+                            disabled={updating}
+                            className="cursor-pointer rounded-full bg-[var(--ob-soft)] px-4 py-2 font-serif font-semibold focus-visible:outline-2 disabled:opacity-50"
+                        >
+                            {recordingEnabled
+                                ? 'Pause reading history'
+                                : 'Enable reading history'}
+                        </button>
+                        {history.total > 0 && (
+                            <button
+                                type="button"
+                                onClick={clearHistory}
+                                disabled={updating}
+                                className="cursor-pointer rounded-sm font-serif underline underline-offset-4 focus-visible:outline-2 disabled:opacity-50"
+                            >
+                                Clear reading history
+                            </button>
+                        )}
+                        <p
+                            role="status"
+                            className="basis-full font-serif text-sm text-[var(--ob-muted)]"
+                        >
+                            {recordingEnabled
+                                ? 'Reading history is on. New passages are saved to your account.'
+                                : 'Reading history is off. New passages won’t be saved.'}
+                        </p>
+                    </section>
 
                     {history.data.length ? (
                         <>
@@ -144,8 +202,9 @@ export default function History({ history }: { history: HistoryPage }) {
                                 No reading history yet
                             </h2>
                             <p className="mt-2 max-w-md font-serif leading-7 text-[var(--ob-muted-soft)]">
-                                Passages appear here after you spend a little
-                                time reading them.
+                                {recordingEnabled
+                                    ? 'Passages appear here after you spend a little time reading them.'
+                                    : 'Enable reading history to save passages you spend time reading.'}
                             </p>
                             <Link
                                 href="/books"

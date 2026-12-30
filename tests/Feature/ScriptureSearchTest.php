@@ -138,7 +138,11 @@ class ScriptureSearchTest extends TestCase
         ]);
 
         $this->actingAs($user)->get('/search?q=questions+in%3Anotes')
+            ->assertRedirect('/search');
+
+        $this->post('/search/query', ['q' => 'questions in:notes'])
             ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('searchScopes.0', 'notes')
                 ->where('results.total', 1)
@@ -166,12 +170,13 @@ class ScriptureSearchTest extends TestCase
             ]);
         }
 
-        $this->actingAs($user)->get('/search?q=production-scale+in%3Anotes&page=2')
+        $this->actingAs($user)->post('/search/query', ['q' => 'production-scale in:notes', 'page' => 2])
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('results.total', 13)
                 ->where('results.per_page', 12)
                 ->where('results.current_page', 2)
+                ->where('results.prev_page_url', url('/search/query').'?page=1')
                 ->has('results.data', 1));
     }
 

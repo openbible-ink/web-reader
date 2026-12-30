@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\BibleBook;
 use App\Models\RecentPassage;
+use App\Models\User;
 use App\Support\RecentPassagePresenter;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,6 +33,7 @@ class ReadingHistoryController extends Controller
         ));
 
         return Inertia::render('history', [
+            'recordingEnabled' => (bool) $request->user()->reading_history_enabled,
             'history' => [
                 'data' => $passages->items(),
                 'currentPage' => $passages->currentPage(),
@@ -40,5 +44,25 @@ class ReadingHistoryController extends Controller
                 'to' => $passages->lastItem(),
             ],
         ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $request->validate(['enabled' => ['required', 'boolean']]);
+        $request->user()->forceFill([
+            'reading_history_enabled' => $request->boolean('enabled'),
+        ])->save();
+
+        return to_route('history.index');
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        DB::transaction(function () use ($request): void {
+            User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail()
+                ->recentPassages()->delete();
+        });
+
+        return to_route('history.index');
     }
 }

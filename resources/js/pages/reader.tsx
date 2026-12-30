@@ -1402,7 +1402,12 @@ export default function Reader({
         [outline, targetSectionKey],
     );
     useEffect(() => {
-        if (!auth.user || !document || loadError || !readerMainRef.current)
+        if (
+            !auth.user?.reading_history_enabled ||
+            !document ||
+            loadError ||
+            !readerMainRef.current
+        )
             return;
 
         const sectionKey = focusedPassage

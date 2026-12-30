@@ -539,40 +539,27 @@ export default function Notes({
         if (!window.confirm(`Delete “${note.title}”?`)) return;
         router.delete(`/notes/${note.id}`, { preserveScroll: true });
     };
-    const notesUrl = (tag: string, search = query) => {
-        const params = new URLSearchParams();
-        if (search) params.set('q', search);
-        if (tag) params.set('tag', tag);
-        const queryString = params.toString();
-
-        return `/notes${queryString ? `?${queryString}` : ''}`;
+    const notesUrl = (tag: string) =>
+        tag ? `/notes?tag=${encodeURIComponent(tag)}` : '/notes';
+    const visitNotes = (tag: string, search: string) => {
+        const options = {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+        };
+        if (search) {
+            router.post('/notes/search', { q: search, tag }, options);
+        } else {
+            router.get(notesUrl(tag), {}, options);
+        }
     };
     const searchNotes = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        router.get(
-            '/notes',
-            {
-                q: searchValue.trim() || undefined,
-                tag: activeTag || undefined,
-            },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                replace: true,
-            },
-        );
+        visitNotes(activeTag, searchValue.trim());
     };
     const clearSearch = () => {
         setSearchValue('');
-        router.get(
-            '/notes',
-            { tag: activeTag || undefined },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                replace: true,
-            },
-        );
+        visitNotes(activeTag, '');
     };
 
     return (
@@ -657,7 +644,9 @@ export default function Notes({
                             className="mt-4 flex flex-wrap gap-2"
                         >
                             <Link
-                                href={notesUrl('', query)}
+                                href={query ? '/notes/search' : notesUrl('')}
+                                method={query ? 'post' : 'get'}
+                                data={query ? { q: query } : undefined}
                                 preserveScroll
                                 className={`rounded-full border px-4 py-2 font-serif text-sm transition ${!activeTag ? 'border-[#80502f] bg-[#80502f] text-white' : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)] text-[#665d53] hover:border-[#b99473]'}`}
                             >
@@ -666,7 +655,17 @@ export default function Notes({
                             {tags.map((tag) => (
                                 <Link
                                     key={tag.id}
-                                    href={notesUrl(tag.slug, query)}
+                                    href={
+                                        query
+                                            ? '/notes/search'
+                                            : notesUrl(tag.slug)
+                                    }
+                                    method={query ? 'post' : 'get'}
+                                    data={
+                                        query
+                                            ? { q: query, tag: tag.slug }
+                                            : undefined
+                                    }
                                     preserveScroll
                                     className={`rounded-full border px-4 py-2 font-serif text-sm transition ${activeTag === tag.slug ? 'border-[#80502f] bg-[#80502f] text-white' : 'border-[var(--ob-border-strong)] bg-[var(--ob-panel)] text-[#665d53] hover:border-[#b99473]'}`}
                                 >

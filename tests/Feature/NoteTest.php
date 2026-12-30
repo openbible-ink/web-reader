@@ -203,20 +203,23 @@ class NoteTest extends TestCase
                 ->has('tags', 3),
         );
 
-        $this->actingAs($user)->get('/notes?q=question')->assertOk()->assertInertia(
+        $this->actingAs($user)->get('/notes?q=question&tag=questions')
+            ->assertRedirect('/notes?tag=questions');
+
+        $this->post('/notes/search', ['q' => 'question'])->assertOk()->assertInertia(
             fn (Assert $page) => $page
                 ->where('query', 'question')
                 ->has('notes', 1)
                 ->where('notes.0.title', 'Question about the Word'),
         );
 
-        $this->actingAs($user)->get('/notes?q=TAGGED')->assertOk()->assertInertia(
+        $this->actingAs($user)->post('/notes/search', ['q' => 'TAGGED'])->assertOk()->assertInertia(
             fn (Assert $page) => $page
                 ->where('query', 'TAGGED')
                 ->has('notes', 2),
         );
 
-        $this->actingAs($user)->get('/notes?q=question&tag=observation')->assertOk()->assertInertia(
+        $this->actingAs($user)->post('/notes/search', ['q' => 'question', 'tag' => 'observation'])->assertOk()->assertInertia(
             fn (Assert $page) => $page
                 ->where('query', 'question')
                 ->where('activeTag', 'observation')

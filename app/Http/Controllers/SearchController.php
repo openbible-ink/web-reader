@@ -9,7 +9,6 @@ use App\Models\ScriptureSearchVerse;
 use App\Models\User;
 use App\Support\CanonicalBookMetadata;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -18,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 class SearchController extends Controller
 {
@@ -28,14 +27,35 @@ class SearchController extends Controller
 
     private const REGEX_CANDIDATE_LIMIT = 5000;
 
-    public function __invoke(Request $request): Response|JsonResponse
+    public function submit(Request $request): Response
+    {
+        return $this($request);
+    }
+
+    public function __invoke(Request $request): Response
     {
         $query = Str::of($request->string('q')->toString())->squish()->limit(160, '')->toString();
+        if ($request->query->has('q')
+            && preg_match('/(?:^|\s)in:notes?(?=\s|$)/iu', $request->string('q')->toString())) {
+            // Old private search links must not execute or echo their query.
+            return to_route('search')->header('Referrer-Policy', 'no-referrer');
+        }
         $edition = $this->edition($request);
         $bookCode = strtoupper($request->string('book')->limit(12)->toString());
         $books = $edition->books()->orderBy('canon_position')->get(['book_code', 'name', 'long_name', 'canon_position']);
         $parsed = $this->parseSearchQuery($query, $books);
         ['text' => $searchText, 'scopes' => $searchScopes, 'filters' => $searchFilters] = $parsed;
+        if (in_array('notes', $searchScopes, true)) {
+            if (! $request->isMethod('post')) {
+                return to_route('search')->header('Referrer-Policy', 'no-referrer');
+            }
+
+            if (! $request->user()) {
+                return $request->boolean('quick')
+                    ? response()->json(['props' => ['regexError' => 'Sign in to search your notes.']])
+                    : to_route('login');
+            }
+        }
         ['pattern' => $regex, 'databasePattern' => $databaseRegex, 'error' => $regexError, 'wordAnchored' => $regexWordAnchored] = $this->compileRegex($searchText);
         $tokenBookCodes = collect($searchFilters)->where('kind', 'book')->pluck('bookCode')->filter()->values();
         $effectiveBookCodes = $tokenBookCodes->when($bookCode !== '', fn ($codes) => $codes->push($bookCode))->unique()->values();
@@ -47,7 +67,9 @@ class SearchController extends Controller
             $searchText = '';
             $searchScopes = ['verse'];
         }
-        $reference = $searchText !== '' ? $this->reference($searchText, $edition) : null;
+        $reference = $searchText !== '' && ! in_array('notes', $searchScopes, true)
+            ? $this->reference($searchText, $edition)
+            : null;
         $results = null;
         $distribution = null;
 
@@ -177,7 +199,7 @@ class SearchController extends Controller
             'results' => $results,
             'distribution' => $distribution,
             'indexReady' => ScriptureSearchVerse::query()->where('edition_id', $edition->id)->exists(),
-        ]);
+        ])->toResponse($request);
     }
 
     /**
@@ -578,12 +600,6 @@ class SearchController extends Controller
      */
     private function noteSearchResults(Request $request, Collection $bookCodes, Collection $testaments, Collection $categoryBookCodes, Collection $terms, ?string $regex, ?string $databaseRegex, bool $regexWordAnchored): LengthAwarePaginator
     {
-        if (! $request->user()) {
-            return Note::query()->whereRaw('1 = 0')->paginate(self::PAGE_SIZE)->through(
-                fn (Note $note): array => $this->serializeNoteSearchResult($note),
-            );
-        }
-
         $query = $request->user()->notes()
             ->with(['book.edition', 'tags'])
             ->when($bookCodes->isNotEmpty(), fn (Builder $builder) => $builder->whereIn('book_code', $bookCodes))

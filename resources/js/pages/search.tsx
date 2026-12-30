@@ -1,3 +1,7 @@
+import {
+    isPrivateNoteSearch,
+    removePrivateRecentSearches,
+} from '@/lib/private-note-search';
 import CustomSelect from '@/components/custom-select';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import { Head, Link, router } from '@inertiajs/react';
@@ -485,16 +489,7 @@ export default function Search({
     const [recentSearches, setRecentSearches] = useState<RecentSearch[]>(() => {
         if (typeof window === 'undefined') return [];
 
-        try {
-            const stored = JSON.parse(
-                window.localStorage.getItem('open-bible:recent-searches') ??
-                    '[]',
-            );
-
-            return Array.isArray(stored) ? stored.slice(0, 3) : [];
-        } catch {
-            return [];
-        }
+        return removePrivateRecentSearches();
     });
     const searchInputRef = useRef<HTMLInputElement>(null);
     const resultsToolbarSentinelRef = useRef<HTMLDivElement>(null);
@@ -503,7 +498,7 @@ export default function Search({
     useEffect(() => setResultsView('results'), [searchText, edition.slug]);
 
     useEffect(() => {
-        if (!query || regexError) return;
+        if (!query || regexError || isPrivateNoteSearch(query)) return;
 
         setRecentSearches((current) => {
             const next = [
@@ -766,10 +761,11 @@ export default function Search({
         const scopedQuery = [...tokens, search.trim()]
             .filter(Boolean)
             .join(' ');
-        router.get(
-            '/search',
-            { q: scopedQuery, translation: nextTranslation },
+        router.visit(
+            isPrivateNoteSearch(scopedQuery) ? '/search/query' : '/search',
             {
+                method: isPrivateNoteSearch(scopedQuery) ? 'post' : 'get',
+                data: { q: scopedQuery, translation: nextTranslation },
                 preserveState: true,
                 replace: true,
                 onStart: () => setSearching(true),
@@ -794,9 +790,17 @@ export default function Search({
         .filter(Boolean)
         .join(' ');
 
+    const privateSearch = isPrivateNoteSearch(query);
+    const paginationData = (page: number) =>
+        privateSearch
+            ? { q: query, translation: edition.slug, page }
+            : undefined;
+
     return (
         <SavedItemsPageShell active="search">
-            <Head title={query ? `Search: ${query}` : 'Search'} />
+            <Head
+                title={query && !privateSearch ? `Search: ${query}` : 'Search'}
+            />
             <main className="min-h-svh px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
                 <div className="mx-auto max-w-6xl">
                     <header className="relative overflow-visible rounded-[2rem] border border-[var(--ob-border)] bg-[var(--ob-panel)] px-6 py-10 shadow-[0_24px_70px_-50px_rgba(45,34,22,0.55)] sm:px-10 lg:px-14">
@@ -1222,7 +1226,31 @@ export default function Search({
                                         <div className="flex w-full flex-wrap items-center justify-end gap-y-3 sm:w-auto">
                                             {selectedBook && (
                                                 <Link
-                                                    href={`/search?q=${encodeURIComponent(queryWithoutBook)}&translation=${edition.slug}`}
+                                                    href={
+                                                        isPrivateNoteSearch(
+                                                            queryWithoutBook,
+                                                        )
+                                                            ? '/search/query'
+                                                            : `/search?q=${encodeURIComponent(queryWithoutBook)}&translation=${edition.slug}`
+                                                    }
+                                                    method={
+                                                        isPrivateNoteSearch(
+                                                            queryWithoutBook,
+                                                        )
+                                                            ? 'post'
+                                                            : 'get'
+                                                    }
+                                                    data={
+                                                        isPrivateNoteSearch(
+                                                            queryWithoutBook,
+                                                        )
+                                                            ? {
+                                                                  q: queryWithoutBook,
+                                                                  translation:
+                                                                      edition.slug,
+                                                              }
+                                                            : undefined
+                                                    }
                                                     className="mr-4 font-serif text-sm text-[#8f542c] underline decoration-[#caa27f] underline-offset-4"
                                                 >
                                                     Clear book filter
@@ -1286,8 +1314,15 @@ export default function Search({
                                                     >
                                                         <PaginationLink
                                                             href={
-                                                                results.prev_page_url
+                                                                results.prev_page_url &&
+                                                                (privateSearch
+                                                                    ? '/search/query'
+                                                                    : results.prev_page_url)
                                                             }
+                                                            data={paginationData(
+                                                                results.current_page -
+                                                                    1,
+                                                            )}
                                                             label="Previous page"
                                                         >
                                                             <ArrowLeft className="size-4" />
@@ -1302,8 +1337,15 @@ export default function Search({
                                                         </span>
                                                         <PaginationLink
                                                             href={
-                                                                results.next_page_url
+                                                                results.next_page_url &&
+                                                                (privateSearch
+                                                                    ? '/search/query'
+                                                                    : results.next_page_url)
                                                             }
+                                                            data={paginationData(
+                                                                results.current_page +
+                                                                    1,
+                                                            )}
                                                             label="Next page"
                                                         >
                                                             <ArrowRight className="size-4" />
@@ -1600,10 +1642,12 @@ export default function Search({
 
 function PaginationLink({
     href,
+    data,
     label,
     children,
 }: {
     href: string | null;
+    data?: { q: string; translation: string; page: number };
     label: string;
     children: ReactNode;
 }) {
@@ -1612,6 +1656,8 @@ function PaginationLink({
     return href ? (
         <Link
             href={href}
+            method={data ? 'post' : 'get'}
+            data={data}
             preserveScroll
             aria-label={label}
             className={`${classes} hover:bg-[var(--ob-panel)]`}

@@ -31,6 +31,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $updated_at
  * @property bool $red_letter_words
  * @property bool $original_language_tools
+ * @property bool $reading_history_enabled
  * @property bool $osb_fonts
  * @property array<string, string>|null $highlight_colour_labels
  */
@@ -93,6 +94,7 @@ class User extends Authenticatable implements PasskeyUser
             'red_letter_words' => 'boolean',
             'original_language_tools' => 'boolean',
             'osb_fonts' => 'boolean',
+            'reading_history_enabled' => 'boolean',
         ];
     }
 }

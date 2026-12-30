@@ -13,13 +13,18 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class NoteController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): HttpResponse
     {
         $activeTag = Str::slug($request->string('tag')->limit(48)->toString());
+        if ($request->query->has('q')) {
+            return to_route('notes.index', $activeTag === '' ? [] : ['tag' => $activeTag])
+                ->header('Referrer-Policy', 'no-referrer');
+        }
         $search = Str::of($request->string('q')->toString())
             ->squish()
             ->limit(120)
@@ -72,7 +77,7 @@ class NoteController extends Controller
             'tags' => $tags,
             'activeTag' => $activeTag,
             'query' => $search,
-        ]);
+        ])->toResponse($request);
     }
 
     public function show(Request $request, Note $note): Response

@@ -43,6 +43,8 @@ Route::get('/books/{edition}/{book}', fn (string $edition, string $book) => redi
     'book' => $book,
 ]))->name('books.legacy');
 Route::get('/search', SearchController::class)->name('search');
+Route::post('/search/query', [SearchController::class, 'submit'])->middleware('throttle:120,1');
+Route::get('/search/query', fn () => to_route('search'));
 Route::get('/api/v1/editions/{edition}/books/{book}/chapters/{chapter}', ScriptureChapterController::class)
     ->where(['edition' => '[a-z0-9-]+', 'book' => '[A-Za-z0-9]{3}', 'chapter' => '[0-9]+'])
     ->name('api.scripture.chapter');
@@ -53,6 +55,8 @@ Route::get('/api/v1/word-study/{strong}', WordStudyController::class)
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('history', ReadingHistoryController::class)->name('history.index');
+    Route::patch('history', [ReadingHistoryController::class, 'update'])->name('history.update');
+    Route::delete('history', [ReadingHistoryController::class, 'destroy'])->name('history.destroy');
     Route::get('bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
     Route::post('bookmarks', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::patch('bookmarks/{bookmark}', [BookmarkController::class, 'update'])->name('bookmarks.update');
@@ -62,6 +66,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('highlights/{highlight}', [HighlightController::class, 'update'])->name('highlights.update');
     Route::delete('highlights/{highlight}', [HighlightController::class, 'destroy'])->name('highlights.destroy');
     Route::get('notes', [NoteController::class, 'index'])->name('notes.index');
+    Route::post('notes/search', [NoteController::class, 'index'])->name('notes.search');
+    Route::get('notes/search', fn () => to_route('notes.index'));
     Route::get('notes/{note}/export', [NoteController::class, 'export'])->name('notes.export');
     Route::get('notes/{note}', [NoteController::class, 'show'])->name('notes.show');
     Route::post('notes', [NoteController::class, 'store'])->name('notes.store');

@@ -48,10 +48,9 @@ export default function DeleteUser() {
                             Are you sure you want to delete your account?
                         </DialogTitle>
                         <DialogDescription>
-                            Once your account is deleted, all of its resources
-                            and data will also be permanently deleted. Please
-                            enter your password to confirm you would like to
-                            permanently delete your account.
+                            This deletes your account, notes, highlights,
+                            bookmarks and reading history, and signs you out.
+                            Enter your password to confirm.
                         </DialogDescription>
 
                         <Form
@@ -60,6 +59,11 @@ export default function DeleteUser() {
                                 preserveScroll: true,
                             }}
                             onError={() => passwordInput.current?.focus()}
+                            onSuccess={() =>
+                                window.localStorage.removeItem(
+                                    'open-bible:recent-searches',
+                                )
+                            }
                             resetOnSuccess
                             className="space-y-6"
                         >

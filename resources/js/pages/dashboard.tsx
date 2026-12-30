@@ -813,20 +813,14 @@ export default function Dashboard({
                                 <Panel className="p-6">
                                     <SectionHeading
                                         action={
-                                            recentPassageCount ? (
-                                                <div className="flex items-center gap-4 font-serif text-sm">
-                                                    <Link
-                                                        href="/history"
-                                                        className="font-semibold text-[#8f4b27] underline decoration-[#c99a78] underline-offset-4 hover:text-[#6f351c]"
-                                                    >
-                                                        View all
-                                                    </Link>
-                                                </div>
-                                            ) : (
-                                                <span className="font-serif text-sm text-[var(--ob-muted)]">
-                                                    No history yet
-                                                </span>
-                                            )
+                                            <Link
+                                                href="/history"
+                                                className="font-serif text-sm font-semibold text-[#8f4b27] underline decoration-[#c99a78] underline-offset-4 hover:text-[#6f351c]"
+                                            >
+                                                {recentPassageCount
+                                                    ? 'View all'
+                                                    : 'Manage history'}
+                                            </Link>
                                         }
                                     >
                                         Recently viewed

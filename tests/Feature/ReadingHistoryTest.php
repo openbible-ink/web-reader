@@ -42,6 +42,35 @@ class ReadingHistoryTest extends TestCase
         ]);
     }
 
+    public function test_history_is_opt_in_and_can_be_paused_and_cleared(): void
+    {
+        [, $edition] = $this->library();
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $otherUser->recentPassages()->create([
+            'book_code' => $edition->books()->firstOrFail()->book_code,
+            'chapter' => '1',
+            'last_viewed_at' => now(),
+            'visit_count' => 1,
+        ]);
+
+        $this->actingAs($user);
+        $payload = ['book_code' => 'JHN', 'chapter' => '1'];
+        $this->get(route('history.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('recordingEnabled', false));
+        $this->postJson(route('reading-history.store'), $payload)->assertNoContent();
+        $this->patch(route('history.update'), ['enabled' => true])->assertRedirect(route('history.index'));
+        $this->postJson(route('reading-history.store'), $payload)->assertOk();
+        $this->patch(route('history.update'), ['enabled' => false])->assertRedirect(route('history.index'));
+        $this->postJson(route('reading-history.store'), $payload)->assertNoContent();
+        $this->assertSame(1, $user->recentPassages()->firstOrFail()->visit_count);
+
+        $this->delete(route('history.destroy'))->assertRedirect(route('history.index'));
+        $this->assertSame(0, $user->recentPassages()->count());
+        $this->assertSame(1, $otherUser->recentPassages()->count());
+        $this->assertFalse($user->fresh()->reading_history_enabled);
+    }
+
     public function test_dashboard_surfaces_recent_passages_with_canonical_reader_links(): void
     {
         [$user] = $this->library();
@@ -154,7 +183,7 @@ class ReadingHistoryTest extends TestCase
     /** @return array{User, BibleEdition} */
     private function library(): array
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['reading_history_enabled' => true]);
         $edition = BibleEdition::query()->create([
             'slug' => 'oeb',
             'name' => 'Open English Bible',

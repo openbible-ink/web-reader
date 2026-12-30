@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { isPrivateNoteSearch } from '@/lib/private-note-search';
 
 type QuickResult = {
     id: number | string;
@@ -77,16 +78,22 @@ export default function QuickSearch() {
             const controller = new AbortController();
             requestRef.current = controller;
             try {
-                const response = await fetch(
-                    `/search?quick=1&q=${encodeURIComponent(query.trim())}`,
-                    {
-                        signal: controller.signal,
-                        headers: {
-                            Accept: 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                        },
+                const response = await fetch('/search/query', {
+                    signal: controller.signal,
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ quick: true, q: query.trim() }),
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-XSRF-TOKEN': decodeURIComponent(
+                            document.cookie.match(
+                                /(?:^|;\s*)XSRF-TOKEN=([^;]*)/,
+                            )?.[1] ?? '',
+                        ),
+                        'X-Requested-With': 'XMLHttpRequest',
                     },
-                );
+                });
                 if (!response.ok) throw new Error('Search unavailable');
                 const payload = (await response.json()) as SearchPayload;
                 setResults(payload.props?.results?.data?.slice(0, 12) ?? []);
@@ -100,7 +107,10 @@ export default function QuickSearch() {
             }
         }, 240);
 
-        return () => window.clearTimeout(timer);
+        return () => {
+            window.clearTimeout(timer);
+            requestRef.current?.abort();
+        };
     }, [open, query]);
 
     const close = () => setOpen(false);
@@ -112,6 +122,12 @@ export default function QuickSearch() {
         setError(null);
         router.visit(url);
     };
+
+    const trimmedQuery = query.trim();
+    const privateSearch = isPrivateNoteSearch(trimmedQuery);
+    const searchUrl = privateSearch
+        ? '/search/query'
+        : `/search?q=${encodeURIComponent(trimmedQuery)}`;
 
     if (!open) return null;
 
@@ -135,7 +151,11 @@ export default function QuickSearch() {
                     </span>
                     {query.trim() && (
                         <Link
-                            href={`/search?q=${encodeURIComponent(query.trim())}`}
+                            href={searchUrl}
+                            method={privateSearch ? 'post' : 'get'}
+                            data={
+                                privateSearch ? { q: trimmedQuery } : undefined
+                            }
                             onClick={close}
                             className="font-serif font-semibold text-[#96572d] underline decoration-[#c9a17e] underline-offset-4 hover:text-[#713c1d] focus-visible:ring-2 focus-visible:ring-[#a95624] focus-visible:outline-none"
                         >
@@ -157,10 +177,17 @@ export default function QuickSearch() {
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             onKeyDown={(event) => {
-                                if (event.key === 'Enter' && query.trim())
-                                    visit(
-                                        `/search?q=${encodeURIComponent(query.trim())}`,
-                                    );
+                                if (event.key !== 'Enter' || !trimmedQuery)
+                                    return;
+                                if (privateSearch) {
+                                    close();
+                                    setQuery('');
+                                    router.post('/search/query', {
+                                        q: trimmedQuery,
+                                    });
+                                } else {
+                                    visit(searchUrl);
+                                }
                             }}
                             placeholder="Search scripture or enter a reference…"
                             className="min-w-0 flex-1 bg-transparent font-serif text-lg outline-none placeholder:text-[#9b9186]"

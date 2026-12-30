@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -15,6 +17,22 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    public function handle(Request $request, \Closure $next): Response
+    {
+        $authenticated = $request->user() !== null;
+        if ($authenticated) {
+            Inertia::encryptHistory();
+        }
+
+        $response = parent::handle($request, $next);
+        if (($authenticated || $request->is('search', 'search/query', 'notes/search'))
+            && ! $request->routeIs('api.scripture.chapter')) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
+        return $response;
+    }
 
     /**
      * Determines the current asset version.
