@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { parseUsfm } from 'usfm-parser';
-import { parseOeb } from 'usfm-parser/oeb';
+import { parseUsfm } from '@open-bible/usfm-parser';
+import { parseOeb } from '@open-bible/usfm-parser/oeb';
 import { normaliseOsb } from './normalise-osb.mjs';
 
 const manifest = JSON.parse(

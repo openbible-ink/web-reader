@@ -1,4 +1,4 @@
-import type { BibleDocument } from 'usfm-parser';
+import type { BibleDocument } from '@open-bible/usfm-parser';
 
 export interface ScriptureChapterPayload {
     schema: 'open-bible-scripture-chapter';

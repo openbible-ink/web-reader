@@ -25,7 +25,7 @@ Run the real-browser functional and accessibility suite with:
 npm run test:e2e
 ```
 
-GitHub Actions builds the sibling `openbible-ink/usfm-parser` repository first,
+GitHub Actions installs the published `@open-bible/usfm-parser` package,
 runs every non-browser quality gate, installs Chromium, and then runs the full
 Playwright suite. Generated Wayfinder files, build output, vendored code, and
 scripture source files are deliberately excluded from frontend formatting and

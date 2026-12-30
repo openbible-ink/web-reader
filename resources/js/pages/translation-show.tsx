@@ -12,7 +12,7 @@ import {
 import { login } from '@/routes';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, ArrowRight, Check, ExternalLink } from 'lucide-react';
-import type { BibleDocument } from 'usfm-parser';
+import type { BibleDocument } from '@open-bible/usfm-parser';
 import { type TranslationSummary, translationLanguage } from './translations';
 
 interface TranslationDetails extends TranslationSummary {

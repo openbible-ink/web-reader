@@ -21,9 +21,9 @@ import NoteEditor from '@/components/note-editor';
 import NoteTagsInput from '@/components/note-tags-input';
 import SavedItemsPageShell from '@/components/saved-items-page-shell';
 import { loadScriptureSource } from '@/lib/scripture-source-cache';
-import type { BibleDocument, FlowNode } from 'usfm-parser';
-import { parseUsfm } from 'usfm-parser';
-import { parseOeb } from 'usfm-parser/oeb';
+import type { BibleDocument, FlowNode } from '@open-bible/usfm-parser';
+import { parseUsfm } from '@open-bible/usfm-parser';
+import { parseOeb } from '@open-bible/usfm-parser/oeb';
 import { toast } from 'sonner';
 
 interface NoteItem {

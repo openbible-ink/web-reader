@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
-import type { BibleDocument } from 'usfm-parser';
-import type { OebVariantOptions } from 'usfm-parser/oeb';
+import type { BibleDocument } from '@open-bible/usfm-parser';
+import type { OebVariantOptions } from '@open-bible/usfm-parser/oeb';
 
 export interface ReaderEditionIdentity {
     slug: string;
@@ -101,7 +101,7 @@ async function loadProjectedDocument(
 ): Promise<BibleDocument> {
     const [{ loadScriptureSource }, { parseOeb }] = await Promise.all([
         import('@/lib/scripture-source-cache'),
-        import('usfm-parser/oeb'),
+        import('@open-bible/usfm-parser/oeb'),
     ]);
     const source = await loadScriptureSource(config.sourceUrl);
     const fullDocument = parseOeb(source, { variants: preferences });

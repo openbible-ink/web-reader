@@ -1,4 +1,8 @@
-import type { BibleDocument, FlowNode, InlineNode } from 'usfm-parser';
+import type {
+    BibleDocument,
+    FlowNode,
+    InlineNode,
+} from '@open-bible/usfm-parser';
 
 export type ReadingItem =
     | {

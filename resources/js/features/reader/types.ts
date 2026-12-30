@@ -1,4 +1,4 @@
-import type { BibleDocument, NoteNode } from 'usfm-parser';
+import type { BibleDocument, NoteNode } from '@open-bible/usfm-parser';
 
 export interface ScriptureArtwork {
     id: string;

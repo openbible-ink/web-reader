@@ -16,7 +16,7 @@ import {
     Undo2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FlowNode } from 'usfm-parser';
+import type { FlowNode } from '@open-bible/usfm-parser';
 import CustomSelect from '@/components/custom-select';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
 import { toast } from 'sonner';

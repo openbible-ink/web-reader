@@ -45,7 +45,11 @@ import { PassagePicker } from '@/features/reader/passage-picker';
 import { getCanonicalBookMetadata } from '@/lib/book-metadata';
 import { serialiseStructuredData } from '@/lib/seo';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
-import type { InlineNode, NoteFieldNode, NoteNode } from 'usfm-parser';
+import type {
+    InlineNode,
+    NoteFieldNode,
+    NoteNode,
+} from '@open-bible/usfm-parser';
 import { toast } from 'sonner';
 import NoteEditor from '@/components/note-editor';
 import NoteTagsInput from '@/components/note-tags-input';

@@ -12,9 +12,13 @@ import {
     loadScriptureSource,
 } from '@/lib/scripture-source-cache';
 import { loadScriptureChapter } from '@/lib/scripture-chapter-cache';
-import type { BibleDocument, FlowNode, InlineNode } from 'usfm-parser';
-import { parseUsfm } from 'usfm-parser';
-import { parseOeb, type OebVariantOptions } from 'usfm-parser/oeb';
+import type {
+    BibleDocument,
+    FlowNode,
+    InlineNode,
+} from '@open-bible/usfm-parser';
+import { parseUsfm } from '@open-bible/usfm-parser';
+import { parseOeb, type OebVariantOptions } from '@open-bible/usfm-parser/oeb';
 
 interface NotePageProps {
     note: {

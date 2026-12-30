@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { auditBibleDocument } from 'usfm-parser';
-import { parseOeb } from 'usfm-parser/oeb';
+import { auditBibleDocument } from '@open-bible/usfm-parser';
+import { parseOeb } from '@open-bible/usfm-parser/oeb';
 
 const args = new Set(process.argv.slice(2));
 const sourceDirectory = resolve(

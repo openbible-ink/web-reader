@@ -28,13 +28,6 @@ jobs:
                   path: web-reader
                   persist-credentials: false
 
-            - name: Checkout USFM parser
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  repository: openbible-ink/usfm-parser
-                  path: usfm-parser
-                  persist-credentials: false
-
             - name: Setup PHP
               uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
               with:
@@ -47,16 +40,7 @@ jobs:
               with:
                   node-version: '22'
                   cache: npm
-                  cache-dependency-path: |
-                      web-reader/package-lock.json
-                      usfm-parser/package-lock.json
-
-            - name: Build USFM parser
-              working-directory: usfm-parser
-              run: |
-                  npm ci
-                  npm test
-                  npm run build
+                  cache-dependency-path: web-reader/package-lock.json
 
             - name: Setup application
               run: |

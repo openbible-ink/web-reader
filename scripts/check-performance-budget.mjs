@@ -1,16 +1,22 @@
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
 const manifest = JSON.parse(
     readFileSync(resolve(root, 'public/build/manifest.json'), 'utf8'),
 );
 
+const parserKey = relative(
+    root,
+    fileURLToPath(import.meta.resolve('@open-bible/usfm-parser/oeb')),
+);
+
 const budgets = [
     ['application shell', 'resources/js/app.tsx', 60],
     ['reader UI', 'resources/js/pages/reader.tsx', 25],
-    ['lazy OEB parser fallback', '../usfm-parser/dist/oeb/index.js', 20],
+    ['lazy OEB parser fallback', parserKey, 20],
 ];
 
 let failed = false;
@@ -34,7 +40,6 @@ for (const [label, key, limitKb] of budgets) {
 }
 
 const reader = manifest['resources/js/pages/reader.tsx'];
-const parserKey = '../usfm-parser/dist/oeb/index.js';
 if (
     !reader?.dynamicImports?.includes(parserKey) ||
     reader?.imports?.includes(parserKey)

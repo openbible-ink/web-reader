@@ -1,8 +1,8 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { parseUsfm } from 'usfm-parser';
-import { parseOeb } from 'usfm-parser/oeb';
+import { parseUsfm } from '@open-bible/usfm-parser';
+import { parseOeb } from '@open-bible/usfm-parser/oeb';
 import { normaliseOsb } from './normalise-osb.mjs';
 
 const root = resolve(import.meta.dirname, '..');

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppearance } from '@/hooks/use-appearance';
-import type { OebVariantOptions } from 'usfm-parser/oeb';
+import type { OebVariantOptions } from '@open-bible/usfm-parser/oeb';
 import type { TypographyPreferences } from './types';
 import {
     readerPreferencesKey,
